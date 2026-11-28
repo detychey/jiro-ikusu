@@ -2733,7 +2733,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
   - Make the repository public in GitHub's settings, which only you can do (§15, question 15).
   - Then switch CI to the public profile (§1.3, P14): an agent's follow-up PR changes the workflows' triggers (`docs/TOOLING.md`), and you merge it.
 - [x] **F4, critical** (M5.10 ready: its fixtures, fork rehearsal and preflight done): approve deploying generation 2 on Arbitrum Sepolia from M5.10's PR head: `ZkReferee` over RISC Zero's 3.1 emergency stop `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29`, image id `0xc9634ada…15a8`, rules version 2, the deployer as operator and treasury as in generation 1. An agent session with `DEPLOYER_KEY` deploys it and records it in the PR; then merge M5.10. Once M5.10's done-when lines are ticked, M5.9's 3.1.0 GPU session can start (G2b).
-- [ ] **F5, critical** (M5.11 ready): approve the proving-cycle cap's mechanism and value, and testnet-1's grace, by merging M5.11.
+- [x] **F5, critical** (M5.11 ready): approve the proving-cycle cap's mechanism and value, and testnet-1's grace, by merging M5.11. Done on 2026-11-27: the owner merged M5.11 (`0d79d99`) in #105.
 - [x] **F6, critical** (M5.17 ready: M5.12, M5.15 and M5.16 merged, the fork rehearsal and preflight done): approve deploying generation 3 on Arbitrum Sepolia from M5.17's PR head, at rules version 5 with the v1 payout, as generation 2 was deployed. Approved in advance (owner, 2026-11-28: "you have my approval for F6 already"); deployed from `e658bc9` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9).
 - [ ] **F7** (M5.19 ready): play levels 10, 13, 15 and 16 with twin bosses on the PR preview, and approve them.
 
