@@ -28,10 +28,10 @@
 // settleLevel. In the wrong rulesVersion case the prover refuses the run: no proof of it exists.
 //
 // Arbitrum Sepolia (plan M4.14) deploys nothing: the cases named by --cases run on the newest
-// generation of deployments/arbitrum-sepolia.json, in its season testnet-0 (season.mjs open), with
+// generation of deployments/arbitrum-sepolia.json, in its season testnet-1 (season.mjs open), with
 // TESTER_KEY as the player and DEPLOYER_KEY, the operator, as the settler:
-//   - happy-path: a bot run committed, its run file written to seasons/testnet-0/runs/, proven for
-//     real by `zk-host prove --run <run file> --season seasons/testnet-0.json` through RISC Zero's
+//   - happy-path: a bot run committed, its run file written to seasons/testnet-1/runs/, proven for
+//     real by `zk-host prove --run <run file> --season seasons/testnet-1.json` through RISC Zero's
 //     Groth16 verifier, then settled; --short closes every level but the first the bots clear at
 //     tick 30, as a client closes a level early, so that the proof takes about 2 h on 4 CPUs.
 //     --resume <run file> proves and settles a run committed earlier; a proof already made is kept
@@ -107,7 +107,7 @@ const ARB_OWNER_ABI = ["function setMaxTxGasLimit(uint64 limit)"];
 // The live cases (plan M4.14): their season, the latest commit after a reveal (README §7.2), the
 // tick at which --short closes a level, and how many runs the happy path plays for a clear.
 const LIVE_CASES = ["happy-path", "full-commit"];
-const LIVE_SEASON = "testnet-0";
+const LIVE_SEASON = "testnet-1";
 const LIVE_SEASON_FILE = join(REPO_ROOT, "seasons", `${LIVE_SEASON}.json`);
 const MAX_PLAY_SECONDS = 1_080n;
 const SHORT_CLOSE_TICK = 30;
@@ -791,7 +791,7 @@ export async function liveFullCommit(context) {
   return run;
 }
 
-/** The live cases on the newest generation of deployments/<network>.json, in season testnet-0. */
+/** The live cases on the newest generation of deployments/<network>.json, in season testnet-1. */
 async function runLive(network, rpc, cases, { short, resume }) {
   const provider = await connect(network, rpc);
   const keys = { DEPLOYER_KEY: process.env.DEPLOYER_KEY, TESTER_KEY: process.env.TESTER_KEY };
