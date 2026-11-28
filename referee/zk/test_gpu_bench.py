@@ -10,7 +10,7 @@ from pathlib import Path
 
 import gpu_bench
 
-SEGMENTS = {"small": 7, "run1": 13, "mid": 45, "high": 96, "heaviest": 131, "overcap": 177}
+SEGMENTS = {"small": 8, "run1": 18, "mid": 58, "high": 77, "heaviest": 138, "overcap": 157}
 EXPECTED = gpu_bench.expected_proof()
 RUN_1_SHA256 = "0x" + hashlib.sha256(bytes.fromhex(EXPECTED["publicValues"][2:])).hexdigest()
 MACHINE = """=== BEGIN gpu-measure ===
@@ -138,10 +138,10 @@ class PlanTest(BenchDirectory):
         self.write_records(complete_benchmark())
         self.assertEqual(gpu_bench.plan(self.out, 20, 3, ["mid"])[1:-1], ["mid-p20-r1", "mid-p20-r2", "mid-p20-r3"])
 
-    def test_run_1_is_proven_from_its_run_file_and_season(self):
+    def test_run1_is_proven_from_its_run_file_and_season(self):
         self.assertEqual(
             gpu_bench.prove_args("run1-p19-sweep"),
-            ["--run", "seasons/testnet-0/runs/run-1.json", "--season", "seasons/testnet-0.json", "--segment-po2", "19"],
+            ["--run", "contracts/test/fixtures/zk-run.json", "--season", "seasons/testnet-1.json", "--segment-po2", "19"],
         )
 
     def test_every_vector_input_is_six_committed_files(self):
@@ -241,7 +241,7 @@ class SummaryTest(BenchDirectory):
         status, verdicts = self.summarize()
         self.assertEqual((status, verdicts["A2"], "LOUD" in (self.out / "summary.md").read_text()), (1, "FAIL", True))
 
-    def test_run_1_unlike_the_cpu_proof_of_record_fails_loudly(self):
+    def test_run1_unlike_its_cpu_proof_of_record_fails_loudly(self):
         records = [entry(record["id"], public_values_sha256="0xother") if record["input"] == "run1" else record for record in complete_benchmark()]
         self.write_records(records)
         self.assertEqual(self.summarize()[1]["A2"], "FAIL")
@@ -310,17 +310,17 @@ class SummaryTest(BenchDirectory):
         self.write_records(complete_benchmark() + [entry("small-p20-sentinel1", wall_s=wall_of("small") * 1.3)])
         self.assertEqual(self.summarize()[1]["A8"], "FAIL")
 
-    def test_the_onchain_list_starts_with_run_1_and_its_settled_score(self):
+    def test_the_onchain_list_starts_with_run1_and_its_native_score(self):
         self.write_records(complete_benchmark())
         self.summarize()
         first = (self.out / "onchain.txt").read_text().splitlines()[0]
-        self.assertEqual(first, "run1-p20-r1 20310 --run seasons/testnet-0/runs/run-1.json --season seasons/testnet-0.json")
+        self.assertEqual(first, f"run1-p20-r1 {gpu_bench.RUN_1_SCORE} --run contracts/test/fixtures/zk-run.json --season seasons/testnet-1.json")
 
     def test_the_onchain_list_gives_vectors_their_summed_level_scores(self):
         self.write_records(complete_benchmark())
         self.summarize()
         line = next(line for line in (self.out / "onchain.txt").read_text().splitlines() if line.startswith("overcap-p20-r1 "))
-        score = gpu_bench.read_json(gpu_bench.REPO_ROOT / "vectors/levels/10-worst.json")["outcome"]["levelScore"] * 6
+        score = gpu_bench.read_json(gpu_bench.REPO_ROOT / "vectors/levels/12-worst.json")["outcome"]["levelScore"] * 6
         self.assertEqual(line.split()[:3], ["overcap-p20-r1", str(score), "--vectors"])
 
     def test_the_next_segment_size_is_kept_when_it_fits_and_is_faster(self):

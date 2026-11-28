@@ -1,6 +1,6 @@
 # Deployment
 
-The Arbitrum Sepolia deployment of plan M4.14 and its first settled run: the runbook of the round F2 session, what it records, how a redeploy works, and the fork rehearsal that tested the runbook first. The backend is zk (D2). Generation 1, the subject of §3 to §7, runs `ZkReferee` over RISC Zero's emergency stop for its 3.0 Groth16 verifier, `0x724d375B5b622e15f0E64e9Deb76a4cB17877797`, which RISC Zero paused on 2026-11-19 (§4). Since plan M5.10, `scripts/contracts/deploy.mjs` pins, by chain id, the stop for its 3.1 Groth16 verifier, `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29` on Arbitrum Sepolia (`docs/ECONOMY.md`, zk prover trust). Generation 2, deployed on 2026-11-26 after round F4, uses it ([§8](#8-generation-2-risc-zero-31)).
+The Arbitrum Sepolia deployment of plan M4.14 and its first settled run: the runbook of the round F2 session, what it records, how a redeploy works, and the fork rehearsal that tested the runbook first. The backend is zk (D2). Generation 1, the subject of §3 to §7, runs `ZkReferee` over RISC Zero's emergency stop for its 3.0 Groth16 verifier, `0x724d375B5b622e15f0E64e9Deb76a4cB17877797`, which RISC Zero paused on 2026-11-19 (§4). Since plan M5.10, `scripts/contracts/deploy.mjs` pins, by chain id, the stop for its 3.1 Groth16 verifier, `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29` on Arbitrum Sepolia (`docs/ECONOMY.md`, zk prover trust). Generation 2, deployed on 2026-11-26 after round F4, uses it ([§8](#8-generation-2-risc-zero-31)), and so does generation 3, deployed on 2026-11-28 after round F6 for rules version 5 and the v1 payout ([§9](#9-generation-3-rules-version-5-and-the-v1-payout)).
 
 **Status: deployed on 2026-11-09; a run settled.** Round F2 ran §2 end to end on Arbitrum Sepolia. It deployed generation 1 from `ca76f8f` and opened `testnet-0` as season 1. All four sources verified on Sourcify. Run 1, a bot run proven with a real Groth16 proof, settled with 1 clear; run 2 committed six full journals; `isSolvent()` is true ([§3](#3-results)). The whole flow first passed on a fork of Arbitrum Sepolia ([§5](#5-fork-rehearsal)).
 
@@ -300,3 +300,58 @@ The five transactions cost 0.0001003 ETH at about 0.020 gwei, with no L1 gas (`g
 - **The generation:** `ZkReferee` reads `verifier()` `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29`, `imageId()` `0xc9634ada0eab5e9a7bb0a9ddce14df5634f7dddd2caac79416ae3cd8eda915a8`, which is the build's, and `rulesVersion()` 2. The stop reads `paused()` false and `verifier()` `0x8c915b5071206C6E328BC18529586c513408aB3b`, whose `SELECTOR()` is `0xe71e6620`. All four sources are an `exact_match` on Sourcify. `isSolvent()` is true, and `preflight.mjs --check-solvent` reads `ready: yes`.
 - **Run 1 on generation 2:** `verify-proof.mjs` with `run-1.risc0-3.1.proof.json` reads `verifyRun accepts the proof: run score 20310`, 344,156 gas estimated. Run 1's 3.0 proof of record reverts there with `SelectorMismatch(0x73c457ba, 0xe71e6620)` (`0xb8b38d4c…`).
 - **`season.mjs status`** passes at block 332,955,917. It reads generation 2's stop as `PASS`. It reads generation 1's as `FAIL`, since that referee calls the paused 3.0 stop, which is allowed because testnet-0, its only season, is closed.
+
+## 9. Generation 3: rules version 5 and the v1 payout
+
+Plan M5.17 deploys generation 3 after round F6: the `ZkReferee` of rules version 5 (the twin bosses of M5.18 with the separation floor of M5.20), image id `0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd`, over RISC Zero's 3.1 stop `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29`, and the v1 payout's `Season` and `Challenge` (M5.15), from M5.17's PR head at the fixed path. It runs §2's steps 1, 2, 4 and 7, as generation 2 did; it opens no season, since M5.6 opens testnet-1 on it. Generations 1 and 2 stay in the record as they were.
+
+### Before
+
+- **The fixtures**, proven again on rules version 5 ([`VERIFICATION.md`](VERIFICATION.md#generation-3s-fixtures-rules-version-5)): an `eth_call` of `verify` through the stop returns for each of the four seals, and reverts with `VerificationFailed()` when the digest is changed. `challengeRun` is now a run of testnet-1's paid levels, so the rehearsal opens `seasons/testnet-1.json` instead of `testnet-0.json`.
+- **The fork rehearsal** (`node scripts/contracts/fork-rehearsal.mjs`) passed on 2026-11-28 at Arbitrum Sepolia block 333,426,915, with anvil 1.8.6, forge 1.8.6, Node 22.23.5 and ethers 6.17.0: the preflight read `ready: yes`, the level tool passed testnet-1's 16 paid levels, `testnet-1` opened as season 1, `challengeRun` settled through the forked stop with score 9,340, 503 ticks, 1 clear and 15,794 tickets, as the native replay, the six-journal full commit went in, and the closing preflight's `solvency` row and `isSolvent()` were true. Rehearsal gas, no L1 gas on anvil:
+
+  | §2 step | Transaction | Calldata bytes | Gas | Generation 2 on Sepolia |
+  |---|---|---:|---:|---:|
+  | 2 | deploy `ArbBlockhashEntropy` | 2,309 | 496,229 | 496,001 |
+  | 2 | deploy `ZkReferee` | 3,640 | 762,710 | 762,710 |
+  | 2 | deploy `Season` | 8,038 | 1,724,735 | 1,736,804 |
+  | 2 | deploy `Challenge` | 9,699 | 2,068,791 | 1,971,245 |
+  | 2 | `Season.bindChallenge` | 36 | 45,288 | 45,310 |
+  | 3 | `Season.open`, testnet-1 | 1,252 | 924,742 | |
+  | 5 | `Challenge.startRun`, run 1 | 36 | 211,038 | |
+  | 5 | `Challenge.revealRun` | 36 | 63,294 | |
+  | 5 | `Challenge.commitRun`, the fixture's six journals (792 bytes) | 1,284 | 95,485 | |
+  | 5 | `Challenge.settleRun`, through `ZkReferee` and the forked stop | 7,364 | 495,070 | |
+  | 6 | `Challenge.startRun`, run 2 | 36 | 142,638 | |
+  | 6 | `Challenge.revealRun` | 36 | 63,294 | |
+  | 6 | `Challenge.commitRun`, six full journals (49,026 bytes) | 49,604 | 1,940,060 | |
+
+  `ZkReferee.verifyRun` of `challengeRun` took 338,750 gas and `verify` of the `level` fixture 283,146 (`eth_estimateGas`, the transaction's 21,000 and calldata included); the run proof's `verify` took 265,367 through the stop and 256,140 on the Groth16 verifier, 9,227 more. The deployment's five transactions take 5,097,753 gas on the fork, about 0.00010 ETH at Sepolia's 0.020 gwei.
+- **The preflight** on Arbitrum Sepolia (`preflight.mjs --network arbitrum-sepolia --backend zk`) read `ready: yes` at block 333,426,984: the deployer `0xEfEA68dbE0740982789735D007B14D0D8358d1B3` held 0.0698 ETH and the tester `0x534379c3CB4119601811eCFE89DDd50bb4dF11B6` 0.0300 ETH; the stop is not paused, over `0x8c915b5071206C6E328BC18529586c513408aB3b`, selector `0xe71e6620`.
+
+### The deployment
+
+Deployed on 2026-11-28 from `e658bc9`, this PR's head once `ci`, `e2e`, `nightly` and `stylus-gas` were green on it, with §2 step 2's command (`--rules-version 5`, `--image-id 0x9a81…cbdd`, the deployer as treasury). The deployer's key came from the session's environment.
+
+| Contract | Address |
+|---|---|
+| `ArbBlockhashEntropy` | [`0xdDffbD2B74F4e00d2A8D8432f81B364B228895D6`](https://repo.sourcify.dev/421614/0xdDffbD2B74F4e00d2A8D8432f81B364B228895D6) |
+| `ZkReferee` | [`0x535486F299cBafC23c2eea2Ad23829B05AffD825`](https://repo.sourcify.dev/421614/0x535486F299cBafC23c2eea2Ad23829B05AffD825) |
+| `Season` | [`0xD64e8414edFF741509826fC6113E4b818D35D022`](https://repo.sourcify.dev/421614/0xD64e8414edFF741509826fC6113E4b818D35D022) |
+| `Challenge` | [`0x55e3d9a59C3Dde2E8a8084c5D3Ffabc5E0cEE169`](https://repo.sourcify.dev/421614/0x55e3d9a59C3Dde2E8a8084c5D3Ffabc5E0cEE169) |
+
+| Step | Transaction | Block | Gas | Of which L1 | Fee |
+|---|---|---:|---:|---:|---:|
+| deploy ArbBlockhashEntropy | [0xfa5e71c8…93f5](https://sepolia.arbiscan.io/tx/0xfa5e71c8897b2dd094a265b2034eceb7641966ae7154ebad00a6037562f193f5) | 333,453,552 | 574,643 | 78,642 | 0.0000115 ETH |
+| deploy ZkReferee | [0x4c661969…9eb8](https://sepolia.arbiscan.io/tx/0x4c661969c2af1b9f112fc16cf00afd46e3ade82e243e9b5170076b163c749eb8) | 333,453,557 | 892,686 | 129,976 | 0.0000181 ETH |
+| deploy Season | [0x41a76093…f5f0](https://sepolia.arbiscan.io/tx/0x41a76093775c73ce890938b6229b54faecf6fa96815dc5f0c00c3ac5773cf5f0) | 333,453,563 | 2,005,022 | 280,287 | 0.0000401 ETH |
+| deploy Challenge | [0xa1fb2ec2…92d0](https://sepolia.arbiscan.io/tx/0xa1fb2ec22f990880645a086d3766214e7af1eef1df21341740b3cc1518a092d0) | 333,453,569 | 2,380,688 | 311,897 | 0.0000476 ETH |
+| Season.bindChallenge | [0x2c13baf2…c0cb](https://sepolia.arbiscan.io/tx/0x2c13baf24331cdf243f18f88cf1c84cb168186a2abc90353de38b12f50ffc0cb) | 333,453,574 | 53,937 | 8,649 | 0.0000011 ETH |
+
+The five transactions used 5,906,976 gas and cost 0.0001184 ETH at 0.0200 to 0.0203 gwei; the deployer's balance went from 0.0698 to 0.0697 ETH.
+
+- **L1 gas is no longer 0.** Arbitrum Sepolia now charges L1 calldata: the receipts report 809,451 gas of `gasUsedForL1` in all, 13.7% of the total, where generations 1 and 2 reported 0 (§1). Without it, each transaction's L2 gas equals the fork rehearsal's: 496,001 (the precompile's ArbSys, as in generation 2), 762,710, 1,724,735, 2,068,791 and 45,288.
+- **The generation:** `ZkReferee` reads `verifier()` `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29`, `imageId()` `0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd`, which is the build's, and `rulesVersion()` 5. The stop reads `paused()` false and `verifier()` `0x8c915b5071206C6E328BC18529586c513408aB3b`, whose `SELECTOR()` is `0xe71e6620`. `Season.challenge()` is the new `Challenge`, whose `seasons()` and `entropy()` are the new `Season` and `ArbBlockhashEntropy`, over ArbSys `0x64`. All four sources are an `exact_match` on Sourcify (`bash scripts/contracts/sourcify.sh`). `isSolvent()` is true, and `preflight.mjs --check-solvent` reads `ready: yes`.
+- **The fixtures on generation 3:** `verify-proof.mjs --fixture challengeRun` reads `verifyRun accepts the proof: run score 9340`, 451,504 gas estimated, and `--fixture run` reads run score 20, 417,132 gas. Run 1's 3.1.0 proof of rules version 2 reverts there with `VerificationFailed()` (`0x439cc0cd`): only generation 2's image id proves rules version 2.
+- **`season.mjs status`** passes at block 333,453,789 (exit 0). It reads the stops of generations 3 and 2 as `PASS`, and generation 1's as `FAIL`, which is allowed because testnet-0, its only season, is closed.
+
