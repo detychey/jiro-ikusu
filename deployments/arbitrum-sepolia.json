@@ -3,6 +3,19 @@
   "chainId": 421614,
   "generations": [
     {
+      "deployedAt": "2026-11-28T16:37:32.272Z",
+      "sourceCommit": "e658bc9e5c98522ef5e86f7c66f97ad37e06ebb8",
+      "backend": "zk",
+      "operator": "0xEfEA68dbE0740982789735D007B14D0D8358d1B3",
+      "treasury": "0xEfEA68dbE0740982789735D007B14D0D8358d1B3",
+      "ArbSys": "0x0000000000000000000000000000000000000064",
+      "ArbBlockhashEntropy": "0xdDffbD2B74F4e00d2A8D8432f81B364B228895D6",
+      "Referee": "0x535486F299cBafC23c2eea2Ad23829B05AffD825",
+      "Season": "0xD64e8414edFF741509826fC6113E4b818D35D022",
+      "Challenge": "0x55e3d9a59C3Dde2E8a8084c5D3Ffabc5E0cEE169",
+      "seasons": {}
+    },
+    {
       "deployedAt": "2026-11-26T19:24:59.774Z",
       "sourceCommit": "ba5d63bf2c5881cd718f8f4570d0499ac6fdfc4e",
       "backend": "zk",
