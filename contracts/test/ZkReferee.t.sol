@@ -17,8 +17,9 @@ import {ZkFixtures} from "./ZkVerify.t.sol";
 
 /// ZkReferee (plan M4.10) over RISC Zero's 3.1 Groth16 verifier, with the real proofs of
 /// test/fixtures/zk-proofs.json. `.challengeRun` proves the run file test/fixtures/zk-run.json: run 1
-/// of this fixture's deployment, whose run nonce follows from MockArbSys's block hashes, played by
-/// the bold bot and committed as it is. `.level` and `.run` prove game vectors (M4.8).
+/// of this fixture's deployment in a season of testnet-1's paid levels, whose run nonce follows
+/// from MockArbSys's block hashes, played by the bold bot and committed as it is. `.level` and
+/// `.run` prove game vectors (M4.8).
 contract ZkRefereeTest is SettlementFixture, ZkFixtures {
     string private constant RUN = ".challengeRun";
 
@@ -36,10 +37,9 @@ contract ZkRefereeTest is SettlementFixture, ZkFixtures {
         number = openSeason(calibrationParams(zkReferee));
     }
 
-    /// The proof fixtures are of rules version 2 and its calibration; they are proven again on
-    /// the rules that follow twin bosses.
+    /// The run proof is of a run of testnet-1's paid levels and equal weights (plan M5.17).
     function calibrationFile() internal pure override returns (string memory) {
-        return "seasons/calibration-1.json";
+        return "seasons/testnet-1.json";
     }
 
     function imageIdOf(string memory fixture) private view returns (bytes32) {

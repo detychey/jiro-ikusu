@@ -14,14 +14,14 @@ remappings = [
     "openzeppelin/=lib/openzeppelin-contracts/",
 ]
 # The tests read the ethers fixtures (README §6.4, §7.2), settlement tests the calibration
-# season and the Outcomes of its gate-set vectors, and ZkVerify the zk proof fixture and the game
-# vectors it proves.
+# season and the Outcomes of its gate-set vectors, ZkReferee testnet-1's season, whose levels the
+# zk run fixture plays, and ZkVerify the zk proof fixture and the game vectors it proves.
 fs_permissions = [
     { access = "read", path = "../vectors/derivations.json" },
     { access = "read", path = "../vectors/levels" },
     { access = "read", path = "../vectors/game" },
-    { access = "read", path = "../seasons/calibration-1.json" },
     { access = "read", path = "../seasons/calibration-2.json" },
+    { access = "read", path = "../seasons/testnet-1.json" },
     { access = "read", path = "./test/fixtures" },
 ]
 
