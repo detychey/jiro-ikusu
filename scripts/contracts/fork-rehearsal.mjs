@@ -4,8 +4,9 @@
 //   1. the preflight, zk backend, with the RISC Zero verifier row read from the fork;
 //   2-5. deployContracts: ArbBlockhashEntropy, ZkReferee wired to the forked 3.1 emergency stop
 //      0xA1DC…bA29 (the real verifier contracts, not a mock), Season, Challenge; then season.mjs's
-//      openSeason with seasons/testnet-0.json, level tool and stop checks included;
-//   7. the happy path, settled with M4.10's real Groth16 run proof (contracts/test/fixtures);
+//      openSeason with seasons/testnet-1.json, level tool and stop checks included;
+//   7. the happy path, settled with the real Groth16 run proof of contracts/test/fixtures
+//      (challengeRun, a run of testnet-1's paid levels, plan M5.17);
 //   8. the full six-journal commit;
 //   then isSolvent and the preflight's solvency row, its RISC Zero verifier row read through the
 //   new ZkReferee, the gas table and the measurements.
@@ -40,7 +41,7 @@ import {
   rowOf,
   transactions,
 } from "./e2e.mjs";
-import { CALIBRATION, assertEqual, startAnvil } from "./localnet.mjs";
+import { assertEqual, startAnvil } from "./localnet.mjs";
 import { isReady, preflight, renderRows } from "./preflight.mjs";
 import { openSeason } from "./season.mjs";
 import { encodeProof } from "./zk-host.mjs";
@@ -51,6 +52,7 @@ const FIXTURE_CHALLENGE = "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9";
 // deployContracts sends ArbBlockhashEntropy, ZkReferee, Season, then Challenge, at FIXTURE_CHALLENGE's nonce 4.
 const FIXTURE_DEPLOYER_NONCE = 1;
 const FIXTURES = join(REPO_ROOT, "contracts", "test", "fixtures");
+const SEASON_LABEL = "testnet-1";
 const VERIFIER_ABI = ["function verify(bytes seal, bytes32 imageId, bytes32 journalDigest) view"];
 
 /** The fixture's deployer, impersonated and funded, and a MockArbSys at block 1,000 from anvil's account 0. */
@@ -79,6 +81,7 @@ async function rehearse(rpc, workDir) {
   console.log(`[fork] Arbitrum Sepolia forked at block ${await provider.getBlockNumber()}`);
   const proofs = JSON.parse(readFileSync(join(FIXTURES, "zk-proofs.json"), "utf8"));
   const fixtureRun = JSON.parse(readFileSync(join(FIXTURES, "zk-run.json"), "utf8"));
+  const season = JSON.parse(readFileSync(join(REPO_ROOT, "seasons", `${SEASON_LABEL}.json`), "utf8"));
   const artifacts = buildContracts();
   const arbSys = await prepareFork(provider, artifacts);
   const deployer = await provider.getSigner(FIXTURE_DEPLOYER);
@@ -97,16 +100,15 @@ async function rehearse(rpc, workDir) {
     deployer,
     backend: "zk",
     treasury: FIXTURE_DEPLOYER,
-    rulesVersion: CALIBRATION.rulesVersion,
+    rulesVersion: season.rulesVersion,
     imageId: proofs.challengeRun.imageId,
     arbSys,
   });
   assertEqual("the rehearsal's Challenge", generation.Challenge, FIXTURE_CHALLENGE);
   prependGeneration(recordFile, NETWORK, NETWORKS[NETWORK].chainId, generation);
-  const seasonFile = join(workDir, "testnet-0.json");
-  const testnet0 = JSON.parse(readFileSync(join(REPO_ROOT, "seasons", "testnet-0.json"), "utf8"));
-  // testnet-0 records generation 1's referee since it opened; the rehearsal opens it afresh.
-  writeFileSync(seasonFile, `${JSON.stringify({ ...testnet0, referee: null }, null, 2)}\n`);
+  const seasonFile = join(workDir, `${SEASON_LABEL}.json`);
+  // The rehearsal opens a copy, with no referee, whatever the committed file records.
+  writeFileSync(seasonFile, `${JSON.stringify({ ...season, referee: null }, null, 2)}\n`);
   await openSeason({ provider, operator: deployer, seasonFile, recordFile });
   assertEqual("the season file's referee after open", JSON.parse(readFileSync(seasonFile, "utf8")).referee, generation.Referee);
   for (const { label, receipt } of SENT_TRANSACTIONS) transactions.push(await rowOf("deploy", label, receipt));
@@ -118,7 +120,7 @@ async function rehearse(rpc, workDir) {
     settler: deployer,
     artifacts,
     recordFile,
-    seasonLabel: "testnet-0",
+    seasonLabel: SEASON_LABEL,
     runsDir: workDir,
     clockOf: (_, ...rest) => chainClockOf("local", ...rest),
   });

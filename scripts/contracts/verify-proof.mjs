@@ -3,10 +3,13 @@
 // levels come from a run file, scored with its season file's weights, as settle.mjs proves it,
 // or from six game vector files, as `zk-host prove --run <six files>` proves them. The proof is
 // the JSON of a seal and its public values, as realProof keeps it next to a run file, or the
-// output of `zk-host prove`, which prints it between its zk-fixture markers. It prints the image
-// id, each level's Outcome and the call's gas, and exits 1 when verifyRun reverts.
+// output of `zk-host prove`, which prints it between its zk-fixture markers. A run proof of
+// contracts/test/fixtures/zk-proofs.json is named instead, with the run file and season file or
+// the six vectors it proves (plan M5.17). It prints the image id, each level's Outcome and the
+// call's gas, and exits 1 when verifyRun reverts.
 // Usage: node verify-proof.mjs --network <network> --proof <file> --run <run file> --season <season file>
 //        node verify-proof.mjs --network <network> --proof <file> --vectors <six game vector files>
+//        node verify-proof.mjs --network <network> --fixture <run proof of zk-proofs.json>
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -18,7 +21,9 @@ import { encodeProof, fixtureOf } from "./zk-host.mjs";
 const USAGE = [
   "usage: node verify-proof.mjs --network <network> --proof <file> --run <run file> --season <season file>",
   "       node verify-proof.mjs --network <network> --proof <file> --vectors <six game vector files>",
+  "       node verify-proof.mjs --network <network> --fixture <run proof of zk-proofs.json>",
 ].join("\n");
+const PROOF_FIXTURES = join(REPO_ROOT, "contracts", "test", "fixtures", "zk-proofs.json");
 const ZK_REFEREE_ABI = JSON.parse(readFileSync(join(REPO_ROOT, "contracts", "abi", "ZkReferee.json"), "utf8"));
 const RUN_LEVELS = 6;
 // The Outcome's endReason (README §4.10).
@@ -40,6 +45,16 @@ export function vectorInputs(files) {
   return { levels: vectors.map(({ level }) => level), journals: vectors.map(({ journal }) => journal), weightsBp: vectors.map(({ weightBp }) => weightBp) };
 }
 
+/** verifyRun's inputs and the proof of the run proof `name` of zk-proofs.json, from the files it names. */
+export function fixtureInputs(name, fixturesFile = PROOF_FIXTURES) {
+  const fixture = readJson(fixturesFile)[name];
+  if (fixture?.mode !== "run") throw new Error(`${fixturesFile} has no run proof ${name}`);
+  const inputs = fixture.runFile === undefined
+    ? vectorInputs(fixture.vectors.map((file) => join(REPO_ROOT, file)))
+    : runInputs(join(REPO_ROOT, fixture.runFile), join(REPO_ROOT, fixture.season));
+  return { ...inputs, proof: fixture };
+}
+
 /** The seal and public values of a proof file: realProof's JSON, or zk-host prove's output. */
 export function proofOf(file) {
   const text = readFileSync(file, "utf8");
@@ -49,13 +64,25 @@ export function proofOf(file) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { network: { type: "string" }, proof: { type: "string" }, run: { type: "string" }, season: { type: "string" }, vectors: { type: "boolean", default: false } },
+    options: {
+      network: { type: "string" },
+      proof: { type: "string" },
+      run: { type: "string" },
+      season: { type: "string" },
+      vectors: { type: "boolean", default: false },
+      fixture: { type: "string" },
+    },
   });
   const byRun = values.run !== undefined && values.season !== undefined && !values.vectors && positionals.length === 0;
   const byVectors = values.vectors && values.run === undefined && values.season === undefined;
-  if (!NETWORKS[values.network] || values.proof === undefined || byRun === byVectors) throw new Error(USAGE);
-  const { levels, journals, weightsBp } = byRun ? runInputs(values.run, values.season) : vectorInputs(positionals);
-  const proof = encodeProof(proofOf(values.proof));
+  const byFixture = values.fixture !== undefined && values.proof === undefined && values.run === undefined && values.season === undefined && !values.vectors && positionals.length === 0;
+  const byProof = values.fixture === undefined && values.proof !== undefined && byRun !== byVectors;
+  if (!NETWORKS[values.network] || byFixture === byProof) throw new Error(USAGE);
+  const inputs = byFixture
+    ? fixtureInputs(values.fixture)
+    : { ...(byRun ? runInputs(values.run, values.season) : vectorInputs(positionals)), proof: proofOf(values.proof) };
+  const { levels, journals, weightsBp } = inputs;
+  const proof = encodeProof(inputs.proof);
   const provider = await connect(values.network, NETWORKS[values.network].rpc);
   try {
     const [generation] = readDeploymentRecord(deploymentFileOf(values.network)).generations;

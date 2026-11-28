@@ -24,15 +24,15 @@ from operator import or_
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROOF_OF_RECORD = REPO_ROOT / "seasons/testnet-0/runs/run-1.proof.json"
+# The run1 input is the run file of challengeRun, the CPU proof of record of
+# contracts/test/fixtures/zk-proofs.json (plan M5.17): a run of testnet-1's paid levels.
+PROOF_OF_RECORD = json.loads((REPO_ROOT / "contracts/test/fixtures/zk-proofs.json").read_text())["challengeRun"]
 # zk-host of rules version 5 (plan M5.20), built on risc0-zkvm 3.1.0 at the fixed path, and the
-# selector of the 3.1 Groth16 verifier (plan M5.10). Run 1's public values are those of its 3.0
-# proof of record; run 1 is a run of rules version 2, which this image no longer proves, so the
-# next benchmark replaces the run1 input (plan M5.17).
+# selector of the 3.1 Groth16 verifier (plan M5.10).
 IMAGE_ID = "0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd"
 SELECTOR = "0xe71e6620"
 SEASON = REPO_ROOT / "seasons/testnet-1.json"
-RUN_1_SCORE = 20310
+RUN_1_SCORE = PROOF_OF_RECORD["nativeReplay"]["score"]
 SEAL_BYTES = 260
 # RISC Zero's 97-bit security target allows segments of at most 2^21 cycles.
 MIN_PO2, MAX_PO2 = 16, 21
@@ -40,14 +40,14 @@ WARM_ROLES = ("ladder", "sweep")
 MIN_REPEATS = 3
 
 SMALL_VECTORS = ("commit-at-tick-0", "commit-during-cut", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
-# The ladder: committed run-mode inputs of 7 to about 177 segments of 2^20 cycles, smallest first.
+# The ladder: committed run-mode inputs of 8 to 157 segments of 2^20 cycles, smallest first.
 INPUTS = {
     "small": [f"vectors/game/{name}.json" for name in SMALL_VECTORS],
-    "run1": ["seasons/testnet-0/runs/run-1.json", "--season", "seasons/testnet-0.json"],
+    "run1": [PROOF_OF_RECORD["runFile"], "--season", PROOF_OF_RECORD["season"]],
     "mid": [f"vectors/levels/{level:02d}-worst.json" for level in (5, 6, 9, 11, 12, 13)],
     "high": [f"vectors/levels/{level:02d}-synthetic.json" for level in (1, 2, 7, 9, 12, 15)],
-    "heaviest": [f"vectors/levels/{name}.json" for name in ("10-worst", "16-worst", "04-worst", "08-worst", "03-worst", "14-synthetic")],
-    "overcap": ["vectors/levels/10-worst.json"] * 6,
+    "heaviest": [f"vectors/levels/{name}.json" for name in ("12-worst", "14-worst", "07-worst", "03-worst", "08-worst", "13-synthetic")],
+    "overcap": ["vectors/levels/12-worst.json"] * 6,
 }
 # Each round in another order, so that a drift of the card is not tied to the size.
 ROUND_ORDERS = (
@@ -56,10 +56,10 @@ ROUND_ORDERS = (
     ["mid", "overcap", "small", "heaviest", "run1", "high"],
 )
 SWEEP_INPUTS = ("run1", "heaviest")
-# 4 CPUs: docs/VERIFICATION.md (Proving) for small, docs/DEPLOYMENT.md for run 1.
+# 4 CPUs: docs/VERIFICATION.md, Proving for small and Generation 3's fixtures for run1.
 CPU_SECONDS = {
     "small": {"segment_proofs_s": 2772.9, "recursion_s": 357.0, "groth16_s": 167.3, "total_s": 3297.2},
-    "run1": {"segment_proofs_s": 3831.8, "recursion_s": 561.0, "groth16_s": 122.5, "total_s": 4515.3},
+    "run1": {"segment_proofs_s": 6446.8, "recursion_s": 1050.7, "groth16_s": 231.0, "total_s": 7728.5},
 }
 # Proving cycles of scripted players' runs, estimated from cycle fits, not people.
 PLAYER_RUNS = (
@@ -138,7 +138,7 @@ def read_json(path):
 
 
 def expected_proof():
-    return {"imageId": IMAGE_ID, "seal": SELECTOR, "publicValues": read_json(PROOF_OF_RECORD)["publicValues"]}
+    return {"imageId": IMAGE_ID, "seal": SELECTOR, "publicValues": PROOF_OF_RECORD["publicValues"]}
 
 
 def read_records(out):
@@ -337,7 +337,7 @@ def check_local_proofs(records, expected):
     run1 = {entry["public_values_sha256"] for entry in records if entry["input"] == "run1" and entry["status"] == "ok"}
     if run1 - {of_record}:
         problems.append("run1: public values differ from the CPU proof of record")
-    passed = "verified with a 260-byte seal, the same public values per input, run 1's equal to the CPU proof's"
+    passed = "verified with a 260-byte seal, the same public values per input, run1's equal to its CPU proof of record's"
     return verdict(not problems, "; ".join(problems) or passed)
 
 
@@ -534,7 +534,7 @@ def summary(out, po2, price, eth_usd, gas_gwei, l1_gas_gwei):
     criteria = [
         ("A1", "image id", check_image_id(every_record, expected), True),
         ("A2", "local proofs (C2, C3, C4)", check_local_proofs(every_record, expected), True),
-        ("A3", "onchain (C5)", ("PENDING", f"off the pod: bash referee/zk/gpu-onchain.sh {out.name}, run 1 at {RUN_1_SCORE}"), False),
+        ("A3", "onchain (C5)", ("PENDING", f"off the pod: bash referee/zk/gpu-onchain.sh {out.name}, run1 at {RUN_1_SCORE}"), False),
         ("A4", "repeat spread within 5% or 3 s", check_spread(warm), False),
         ("A5", "no slowdown, steady clock, idle card before each proof", check_throttling(included, machine), False),
         ("A6", "linear model", model_verdict, False),
@@ -613,7 +613,7 @@ def summary(out, po2, price, eth_usd, gas_gwei, l1_gas_gwei):
 
 
 def onchain_order(records, po2):
-    """Run 1 first, then each input's first round and the sweep: the calls that matter most."""
+    """run1 first, then each input's first round and the sweep: the calls that matter most."""
 
     def rank(entry):
         if entry["id"] == f"run1-p{po2}-r1":

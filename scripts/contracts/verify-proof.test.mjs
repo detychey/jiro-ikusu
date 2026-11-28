@@ -4,12 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { REPO_ROOT } from "./deploy.mjs";
-import { proofOf, runInputs, vectorInputs } from "./verify-proof.mjs";
+import { fixtureInputs, proofOf, runInputs, vectorInputs } from "./verify-proof.mjs";
 
 const RUN_FILE = join(REPO_ROOT, "seasons", "testnet-0", "runs", "run-1.json");
 const SEASON_FILE = join(REPO_ROOT, "seasons", "testnet-0.json");
 const PROOF_FILE = join(REPO_ROOT, "seasons", "testnet-0", "runs", "run-1.proof.json");
 const vectorFile = (name) => join(REPO_ROOT, "vectors", "levels", `${name}.json`);
+const PROOF_FIXTURES = JSON.parse(readFileSync(join(REPO_ROOT, "contracts", "test", "fixtures", "zk-proofs.json"), "utf8"));
 
 let dir;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), "verify-proof-test-"))));
@@ -40,4 +41,19 @@ test("a proof is read from zk-host prove's output as from realProof's file", () 
   const output = join(dir, "prove.log");
   writeFileSync(output, `segments: 13\n=== BEGIN zk-fixture ===\n${JSON.stringify(proof)}\n=== END zk-fixture ===\n`);
   assert.deepEqual(proofOf(output), proofOf(PROOF_FILE));
+});
+
+test("a run proof fixture is checked with the run file and season file it names", () => {
+  const { runFile, season } = PROOF_FIXTURES.challengeRun;
+  const run = runInputs(join(REPO_ROOT, runFile), join(REPO_ROOT, season));
+  assert.deepEqual(fixtureInputs("challengeRun"), { ...run, proof: PROOF_FIXTURES.challengeRun });
+});
+
+test("a run proof fixture of game vectors is checked with its six vectors", () => {
+  const vectors = vectorInputs(PROOF_FIXTURES.run.vectors.map((file) => join(REPO_ROOT, file)));
+  assert.deepEqual(fixtureInputs("run"), { ...vectors, proof: PROOF_FIXTURES.run });
+});
+
+test("a level proof fixture is refused: verifyRun takes a run proof", () => {
+  assert.throws(() => fixtureInputs("level"), /has no run proof level/);
 });
