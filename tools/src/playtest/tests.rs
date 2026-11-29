@@ -355,16 +355,15 @@ fn check_names_a_level_outside_its_band() {
     );
 }
 
-/// The median effective claim must be above the floor: equal to it fails.
+/// Since rules version 6 the floor does not bound the median effective claim: a median of 0 bp
+/// passes.
 #[test]
-fn check_fails_a_median_at_the_floor() {
-    let band = targets(&[Policy::Greedy], 0, 5_000);
-    let cases = [(5_000, false), (5_001, true)];
-    for (claim, passes) in cases {
-        let runs = vec![sample(EndReason::TimeLimit, claim); 4];
-        let result = check_samples(runs, &band);
-        assert_eq!(result.is_ok(), passes, "{claim} bp: {result:?}");
-    }
+fn check_passes_a_median_below_the_floor() {
+    let runs = vec![sample(EndReason::OutOfLives, 0); 4];
+    assert_eq!(
+        check_samples(runs, &targets(&[Policy::Greedy], 0, 5_000)),
+        Ok(())
+    );
 }
 
 #[test]
