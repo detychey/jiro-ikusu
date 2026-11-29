@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jiro-ikusu Training</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="preload" href="/fonts/jiro-pixel-12.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Draw the line. Claim the field. Practice Jiro-ikusu's 16 levels for free in the browser, with no wallet: Training scores them as a season does." />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Jiro-ikusu Training" />
+    <meta property="og:description" content="Draw the line. Claim the field. Practice Jiro-ikusu's 16 levels for free in the browser, with no wallet: Training scores them as a season does." />
+    <meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Jiro-ikusu (ジロイクス, 极络益克司): a red cut about to close around the name. Cut. Claim. Commit." />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/"><img src="/brand/wordmark.svg" width="368" height="44" alt="Jiro-ikusu" /></a>
+      <nav>
+        <a href="/">Challenge</a>
+        <a href="training.html" aria-current="page">Training</a>
+        <a href="season.html">Season</a>
+        <a href="replay.html">Replay</a>
+        <a href="editor.html">Editor</a>
+        <a href="about.html">About</a>
+      </nav>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title" class="banner">
+        <picture>
+          <source media="(min-width: 512px)" srcset="/brand/banner.svg" />
+          <img src="/brand/lockup-stacked.svg" width="196" height="220" alt="" />
+        </picture>
+        <span class="visually-hidden">Jiro-ikusu <span lang="ja">ジロイクス</span> <span lang="zh-Hans">极络益克司</span></span>
+      </h1>
+      <p>Training: cut the field away from the boss, and claim the level's target to clear it. The 16 levels score as a season scores them, and your bests stay in this browser. <a href="/">Challenge</a> · <a href="replay.html">Replay viewer</a> · <a href="editor.html">Level editor</a></p>
+    </section>
+    <main>
+      <section class="field">
+        <canvas id="field" tabindex="0" aria-label="Playing field"></canvas>
+        <div id="end" class="end" hidden>
+          <h2 id="end-title"></h2>
+          <p id="end-detail"></p>
+          <p id="end-score"></p>
+          <p class="hash">State hash <code id="end-hash"></code></p>
+          <div class="actions">
+            <button id="download" type="button">Download journal (.jrn)</button>
+            <button id="again" type="button">Play again</button>
+          </div>
+        </div>
+      </section>
+      <div id="touch" class="touch" aria-hidden="true">
+        <div id="stick" class="stick"><div id="stick-ring"></div><div id="stick-knob"></div></div>
+        <div class="pads">
+          <div id="pad-x" class="pad"><div><span>COMMIT</span><span>X</span><span id="x-hold"></span></div></div>
+        </div>
+      </div>
+      <aside class="side">
+        <dl id="hud" class="hud">
+          <dt>Claim</dt><dd id="hud-claim">–</dd>
+          <dt>Lives</dt><dd id="hud-lives">–</dd>
+          <dt>Time</dt><dd id="hud-time">–</dd>
+        </dl>
+        <form id="setup" class="setup">
+          <label>Level <select id="level"></select></label>
+          <label>Level file <input id="level-file" type="file" accept=".bin,application/octet-stream" /></label>
+          <button id="play" type="submit">Play</button>
+          <p id="setup-error" class="error" role="alert"></p>
+        </form>
+        <details class="controls">
+          <summary>Controls</summary>
+          <p class="keys-help">Move with the arrow keys; a cut runs two cells a tick. Hold X to bank the level.</p>
+          <p id="layout-note" class="keys-help"></p>
+          <div class="touch-help">
+            <p>Steer with the stick: put your thumb down anywhere in its square and drag; a cut runs two cells a tick. Hold COMMIT (X) until its bar fills to bank the level. A keyboard still plays.</p>
+            <fieldset>
+              <legend>Touch controls</legend>
+              <label><input id="touch-on" type="radio" name="touch" value="on" /> On</label>
+              <label><input id="touch-off" type="radio" name="touch" value="off" /> Off</label>
+              <label><input id="touch-mirrored" type="radio" name="touch" value="mirrored" /> Mirrored, for the left hand</label>
+            </fieldset>
+            <p id="touch-message" role="status"></p>
+          </div>
+          <table id="bindings"></table>
+          <p id="bindings-message" role="status"></p>
+        </details>
+      </aside>
+    </main>
+    <script type="module">
+      import { mount } from "/src/pages/training.ts";
+      mount();
+    </script>
+  </body>
+</html>

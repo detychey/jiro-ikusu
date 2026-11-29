@@ -121,6 +121,7 @@ export function mount(): void {
   const renderer = new Renderer(canvas);
   const effects = new CaptureEffects(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const storage = browserStorage();
+  const pageTitle = document.title;
   let bindings = loadBindings(storage);
   const keys = new HeldKeys(bindings);
   void keyboardLayout().then((layout) => {
@@ -240,7 +241,7 @@ export function mount(): void {
         active = undefined;
         stopButton.hidden = true;
         buyButton.hidden = false;
-        document.title = "Jiro-ikusu Challenge";
+        document.title = pageTitle;
       }
     });
     if (!locked) show("season-error", `Run ${record.runId} is open in another tab: it plays there.`);
@@ -367,7 +368,7 @@ export function mount(): void {
       hiddenDuringRun = true;
       document.title = "Run in progress: come back - Jiro-ikusu Challenge";
     } else {
-      document.title = "Jiro-ikusu Challenge";
+      document.title = pageTitle;
     }
     element("hidden-warning").hidden = !hiddenDuringRun;
   });

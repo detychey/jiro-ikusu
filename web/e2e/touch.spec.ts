@@ -47,7 +47,7 @@ async function playerCell(page: Page): Promise<{ x: number; y: number }> {
 
 /** Opens Training on the open field and starts the level with a tap on Play. */
 async function startByTap(page: Page): Promise<void> {
-  await page.goto("/?level=Open%20field");
+  await page.goto("/training.html?level=Open%20field");
   // The page names the keyboard's layout just before it listens for Play.
   await expect(page.locator("#layout-note")).not.toBeEmpty();
   await expect(page.locator("#touch"), "(pointer: coarse) shows the touch controls").toBeVisible();
@@ -86,7 +86,7 @@ function distance(a: DOMRect, b: DOMRect): number {
 for (const width of [320, 412]) {
   test(`the controls' sizes meet docs/PHONE.md §3.4 at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
+    await page.goto("/training.html");
     const boxes = await page.evaluate(() =>
       Object.fromEntries(["stick", "pad-x"].map((id) => [id, document.getElementById(id)?.getBoundingClientRect().toJSON()])),
     );
@@ -98,7 +98,7 @@ for (const width of [320, 412]) {
 }
 
 test("the mirrored setting puts the stick on the right, and stays after a reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/training.html");
   await page.locator(".controls summary").tap();
   await page.locator("#touch-mirrored").tap();
   await page.reload();

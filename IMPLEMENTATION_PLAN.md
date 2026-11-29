@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 85 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 86 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 20. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 21. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2146,6 +2146,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
+| M5.22 | Challenge as the landing page | M5.21 | S | Merge right after testnet-1's open |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2554,6 +2555,20 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass; the page's unit tests check every number of its prose against its owner; a Playwright test follows the About link from Training and sees the page read its season and its referee; the page renders without horizontal scroll at desktop and phone widths.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
+
+#### M5.22 Challenge as the landing page
+
+- **Goal:** the site lands on the Challenge page once testnet-1 has opened.
+- **Why:** filed on 2026-11-29. The owner: "the default landing should be challenge rather than training when the season starts".
+- **Deliverables:**
+  - a static swap, with no redirect at runtime: the root, `web/index.html`, becomes the Challenge page and keeps the landing's title, description and social meta; Training moves to `web/training.html`, with its own title and description, and keeps `web/src/pages/training.ts` and its "no network call";
+  - the header bar's nav on every page with Challenge first, the wordmark linking to `/`; `vite.config.ts`'s pages; the links to Training in the pages, the editor's Play and the tests;
+  - the Challenge page's intro pointing newcomers to Training and About, as it reads before a season opens;
+  - `web/public/challenge.html`, the old URL, forwarding to `/` with its query and hash;
+  - `docs/TESTNET.md`, `web/README.md`, `docs/STYLE_GUIDE.md` §8 and §16, and the Training URLs of `docs/PHONE.md`.
+- **Done when:** the web typecheck, lint, tests and build pass; `preview-files.mjs absent` passes on the production build, and the brand check; the Playwright suite passes on chromium and chromium-phone, with a test that the root marks Challenge current and links to Training and About, and that `/challenge.html?network=…` lands on `/?network=…`; the root renders without horizontal scroll at 1280 and 390 px.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** merge right after testnet-1 opens (Mon 30 Nov 2026, 18:00 UTC), so the landing switches with the season.
 
 ## 11. Decision schedule
 

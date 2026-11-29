@@ -52,7 +52,7 @@ test(`plays ${VECTOR}'s keys to its final state hash`, async ({ page }) => {
   // through runFor, so no tick runs before its keys are down.
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1_000);
-  await page.goto(`/?level=Open%20field&nonce=${vector.runNonce}&autoplay`);
+  await page.goto(`/training.html?level=Open%20field&nonce=${vector.runNonce}&autoplay`);
   await started(page);
   const masks = events(vector.journal);
   let held = 0;
@@ -89,7 +89,7 @@ test("Training scrolls the field to the top when a game starts", async ({ page }
   // and play()'s canvas.focus() only brings the field's bottom into view: only its scrollIntoView
   // puts the field's top at 8 px.
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto("/index.html?autoplay");
+  await page.goto("/training.html?autoplay");
   await expect.poll(async () => Number((await field(page)).ticksUsed)).toBeGreaterThan(0);
   const top = await page.evaluate(() => document.getElementById("field")?.getBoundingClientRect().top);
   expect(top).toBeCloseTo(8, 0);

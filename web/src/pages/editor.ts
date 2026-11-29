@@ -148,7 +148,7 @@ export function mount(): void {
         .join(", ") || "none";
     hexOut.value = hex(bytes);
     play.hidden = verdict !== "valid";
-    play.href = `./?hex=${hex(bytes)}&autoplay`;
+    play.href = `training.html?hex=${hex(bytes)}&autoplay`;
     showFields();
   }
 

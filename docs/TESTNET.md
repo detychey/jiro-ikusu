@@ -6,7 +6,7 @@ Testnet season 1 runs for 14 days on Arbitrum Sepolia, with test ETH only. You p
 
 - **A desktop browser with a keyboard,** and a browser wallet such as MetaMask. The Challenge page adds Arbitrum Sepolia to the wallet and switches to it.
 - **Test ETH on Arbitrum Sepolia,** from one of the faucets on [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list), which the Challenge page also links. A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs.
-- **Practice first** in Training, on the [home page](https://jiro-ikusu.win): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
+- **Practice first** in [Training](https://jiro-ikusu.win/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls
 
@@ -27,7 +27,7 @@ X is the key that prints that letter on your keyboard layout, where the browser 
 
 ## 4. A Challenge run, step by step
 
-1. **Buy.** On the [Challenge page](https://jiro-ikusu.win/challenge.html), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee.
+1. **Buy.** On the Challenge page, the [home page](https://jiro-ikusu.win), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee.
 2. **Reveal.** The page waits 10 to 20 s for the run's entropy block, then asks you to confirm `revealRun`. Confirm it within about a minute: a reveal that comes too late forfeits the run. Keep the page open from the purchase until level 1 starts.
 3. **Play** the six levels. The clock runs from the reveal: the run must commit within its playing time plus 120 s, which covers the level transitions, a reload and the transactions.
 4. **Commit.** After level 6, confirm `commitRun` at once. The page shows how many seconds were left before the deadline.

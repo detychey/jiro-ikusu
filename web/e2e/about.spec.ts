@@ -13,7 +13,7 @@ test("the About link leads from Training to the About page, which reads its seas
     const answer = ({ id, method }: { id: number; method: string }) => ({ jsonrpc: "2.0", id, result: method === "eth_call" ? ZERO_WORD : "0x1" });
     await route.fulfill({ json: Array.isArray(body) ? body.map(answer) : answer(body as { id: number; method: string }) });
   });
-  await page.goto("/");
+  await page.goto("/training.html");
   await page.locator("header.bar nav").getByRole("link", { name: "About" }).click();
   await expect(page).toHaveURL(/\/about(\.html)?$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("About Jiro-ikusu");
