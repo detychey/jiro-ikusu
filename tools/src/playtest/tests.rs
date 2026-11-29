@@ -68,12 +68,12 @@ fn check_samples(samples: Vec<Sample>, targets: &Targets) -> Result<(), String> 
     .check(targets)
 }
 
-/// `cleared` clears and a Committed claim of 5,000 bp for the rest.
+/// `cleared` clears and a claim of 5,000 bp kept at the time limit for the rest.
 fn clears(cleared: usize, runs: usize) -> Vec<Sample> {
     (0..runs)
         .map(|i| match i < cleared {
             true => sample(EndReason::Cleared, 7_500),
-            false => sample(EndReason::Committed, 5_000),
+            false => sample(EndReason::TimeLimit, 5_000),
         })
         .collect()
 }
@@ -260,11 +260,11 @@ fn stats_count_the_ends_and_take_quartiles_of_unsorted_runs() {
     let samples = [
         sample(EndReason::OutOfLives, 0),
         sample(EndReason::Cleared, 9_000),
-        sample(EndReason::Committed, 3_000),
+        sample(EndReason::TimeLimit, 3_000),
         sample(EndReason::TimeLimit, 6_000),
         sample(EndReason::WorkBudget, 7_000),
         sample(EndReason::Cleared, 8_000),
-        sample(EndReason::Committed, 1_000),
+        sample(EndReason::WorkBudget, 1_000),
         sample(EndReason::OutOfLives, 0),
     ];
     let stats = Stats::of(samples.iter());
@@ -273,14 +273,13 @@ fn stats_count_the_ends_and_take_quartiles_of_unsorted_runs() {
             [
                 stats.cleared,
                 stats.died,
-                stats.committed,
                 stats.timed_out,
                 stats.work_budget
             ],
             stats.effective_bp,
             stats.per_mille(stats.cleared)
         ),
-        ([2, 2, 2, 1, 1], [0, 3_000, 7_000], 250)
+        ([2, 2, 2, 2], [0, 3_000, 7_000], 250)
     );
 }
 
@@ -362,7 +361,7 @@ fn check_fails_a_median_at_the_floor() {
     let band = targets(&[Policy::Greedy], 0, 5_000);
     let cases = [(5_000, false), (5_001, true)];
     for (claim, passes) in cases {
-        let runs = vec![sample(EndReason::Committed, claim); 4];
+        let runs = vec![sample(EndReason::TimeLimit, claim); 4];
         let result = check_samples(runs, &band);
         assert_eq!(result.is_ok(), passes, "{claim} bp: {result:?}");
     }
@@ -724,18 +723,4 @@ fn a_nonce_refuses_a_level_its_run_does_not_draw() {
     ];
     let error = run(&args).expect_err("the drawn level is missing");
     assert!(error.contains("is missing"), "{error}");
-}
-
-#[test]
-fn random_walk_never_commits() {
-    let level = l01();
-    let committed = (0..20).any(|k| {
-        let header = header(&level.level, nonce(1, k));
-        play_level(&level, &header, Policy::RandomWalk)
-            .expect("play")
-            .1
-            .end
-            == EndReason::Committed
-    });
-    assert!(!committed);
 }

@@ -42,14 +42,8 @@ impl Rng {
 }
 
 /// Random masks: a new mask on about one tick in `hold`, with each direction bit set at
-/// random, the ignored bits 4 and 5 (with `all_bits`) set one time in three, and X one time in
-/// `commit_odds`.
-pub fn random_play(
-    seed: u64,
-    hold: u64,
-    commit_odds: u64,
-    all_bits: bool,
-) -> impl FnMut(&Game) -> InputMask {
+/// random, and the ignored bits 4, 5 and 6 (with `all_bits`) each set one time in three.
+pub fn random_play(seed: u64, hold: u64, all_bits: bool) -> impl FnMut(&Game) -> InputMask {
     let mut rng = Rng::new(seed);
     move |game| {
         if game.ticks_used > 0 && !rng.one_in(hold) {
@@ -63,9 +57,9 @@ pub fn random_play(
             if rng.one_in(3) {
                 bits |= InputMask::IGNORED_B.bits();
             }
-        }
-        if rng.one_in(commit_odds) {
-            bits |= InputMask::X.bits();
+            if rng.one_in(3) {
+                bits |= InputMask::IGNORED_X.bits();
+            }
         }
         InputMask::new(bits).expect("bit 7 clear")
     }

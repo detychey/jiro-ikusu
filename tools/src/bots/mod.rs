@@ -22,15 +22,15 @@ const NIBBLE_LEG: u8 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Policy {
-    /// Small U-shaped cuts from the rail; never commits.
+    /// Small U-shaped cuts from the rail.
     EdgeNibbler,
-    /// The largest rectangle out of the boss's reach and away from the minions; never commits.
+    /// The largest rectangle out of the boss's reach and away from the minions.
     Greedy,
-    /// Greedy with a thin margin: it starts cuts the boss can reach while they are open, and
-    /// never commits.
+    /// Greedy with a thin margin: it starts cuts the boss can reach while they are open.
     Bold,
-    /// Bold's cuts, and banks the claim with X once a lost life leaves it at its last one,
-    /// rather than risk a level that scores zero (D5).
+    /// Bold's cuts until a lost life leaves it at its last one, then Greedy's, which keep the
+    /// claim rather than risk a level that scores zero (D5). Until rules version 6 it banked
+    /// the claim with X there.
     Committer,
     /// Random directions, the baseline.
     RandomWalk,
@@ -97,13 +97,12 @@ impl Policy {
                 Box::new(move |game| {
                     let start = *start_lives.get_or_insert(game.player.lives);
                     if game.player.lives == 1 && start > 1 {
-                        InputMask::X
-                    } else {
-                        bot.mask(game)
+                        bot.set_caution(Caution::CAREFUL);
                     }
+                    bot.mask(game)
                 })
             }
-            Self::RandomWalk => Box::new(random_play(seed, 8, u64::MAX, false)),
+            Self::RandomWalk => Box::new(random_play(seed, 8, false)),
             Self::Search => {
                 let mut bot = Search::new(search::UNITS_PER_TICK);
                 Box::new(move |game| bot.mask(game))

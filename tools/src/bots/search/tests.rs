@@ -152,9 +152,9 @@ fn two_plays_of_one_level_write_the_same_journal() {
 }
 
 #[test]
-fn with_no_line_found_the_bot_commits_at_its_last_life() {
+fn with_no_line_found_the_bot_stands_at_its_last_life() {
     let game = start(&Level { lives: 1, ..l01() });
-    assert_eq!(Search::new(0).mask(&game), InputMask::X);
+    assert_eq!(Search::new(0).mask(&game), InputMask::NONE);
 }
 
 #[test]

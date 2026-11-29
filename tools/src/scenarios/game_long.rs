@@ -80,8 +80,8 @@ fn worst_case() -> Result<GameCase, String> {
     ))
 }
 
-/// The worst case's policy: small captures, an event on every tick, and never a commit. M2.9's
-/// gate set also plays it on each season level.
+/// The worst case's policy: small captures and an event on every tick. M2.9's gate set also
+/// plays it on each season level.
 pub fn worst_case_policy() -> impl FnMut(&Game) -> InputMask {
     let mut bot = CaptureBot::new(3, 5);
     every_tick(move |game: &Game| bot.direction(game).mask())
@@ -186,7 +186,7 @@ fn random_games() -> Result<Vec<GameCase>, String> {
                 level,
                 || {
                     seed += 1;
-                    Box::new(random_play(seed, 6, 1_500, all_bits))
+                    Box::new(random_play(seed, 6, all_bits))
                 },
                 |run| run.last().ticks_used >= 500,
             )?;

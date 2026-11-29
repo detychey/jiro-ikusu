@@ -258,21 +258,22 @@ fn player_respawns_at_the_cut_start_after_the_bottom_border_was_captured() {
     assert_eq!(game.grid.count(Cell::Trail), 0);
 }
 
-/// [R4.4-7] [R4.10-2] X during a cut ends the level as committed: the trail is erased, the
-/// player returns to the cut start, and nothing is captured.
+/// README §6.1: bit 6, X until rules version 6, is ignored: a cut goes on with it held, and
+/// the level does not end.
 #[test]
-fn x_during_a_cut_erases_the_trail_and_keeps_the_claim() {
-    let mut game = game();
-    game.captured = 100;
-    cutting(&mut game, at(30, 57), at(30, 59), &[(30, 58), (30, 57)]);
-    let end = game.step(InputMask::X).unwrap();
-    let after = (
-        end,
-        game.player.pos,
-        game.grid.count(Cell::Trail),
-        game.captured,
+fn x_during_a_cut_changes_nothing() {
+    let mut with_x = game();
+    let mut without = game();
+    for game in [&mut with_x, &mut without] {
+        cutting(game, at(30, 57), at(30, 59), &[(30, 58), (30, 57)]);
+    }
+    let up_and_x = InputMask::new(InputMask::UP.bits() | InputMask::IGNORED_X.bits()).unwrap();
+    let ends = (
+        with_x.step(up_and_x).unwrap(),
+        without.step(InputMask::UP).unwrap(),
     );
-    assert_eq!(after, (Some(EndReason::Committed), at(30, 59), 0, 100));
+    assert_eq!(ends, (None, None));
+    assert_eq!(with_x.grid, without.grid);
 }
 
 /// [PIN-09] A clear wins the tick: the cut that reaches the target closes onto the cell where
@@ -305,12 +306,14 @@ fn losing_the_last_life_ends_the_level() {
 #[test]
 fn ended_level_does_not_change() {
     let mut game = game();
-    game.step(InputMask::X).unwrap();
+    game.player.lives = 1;
+    minion(&mut game, 0, at(31, 59), Dir::Left, 1);
+    game.step(InputMask::NONE).unwrap();
     let ticks_used = game.ticks_used;
     let end = game.step(InputMask::UP).unwrap();
     assert_eq!(
         (end, game.ticks_used),
-        (Some(EndReason::Committed), ticks_used)
+        (Some(EndReason::OutOfLives), ticks_used)
     );
 }
 

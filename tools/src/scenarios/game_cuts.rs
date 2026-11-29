@@ -7,7 +7,9 @@ use jiro_core::types::{Cell, InputMask};
 
 use super::game::{GameCase, calm, check, recorded};
 use super::level::{open_field, with_obstacles};
-use super::play::{CaptureBot, Run, at, first_run, header, record, script};
+use super::play::{
+    CaptureBot, Run, at, first_run, first_run_until, record_until, script_then_stop,
+};
 
 pub fn cases() -> Result<Vec<GameCase>, String> {
     let mut cases = capture_shapes()?;
@@ -17,11 +19,14 @@ pub fn cases() -> Result<Vec<GameCase>, String> {
     Ok(cases)
 }
 
-/// Plays `steps` on `level` with the example nonce, then commits.
-fn scripted(level: &Level, steps: &[(InputMask, u16)]) -> Result<(Header, Run), String> {
-    let header = header(level, super::journal::header().run_nonce);
-    let run = record(level, &header, script(steps, InputMask::X))?;
-    Ok((header, run))
+/// Plays `steps` on `level` with the example nonce, and ends the level on its time limit after
+/// the last step.
+fn scripted(level: &Level, steps: &[(InputMask, u16)]) -> Result<(Level, Header, Run), String> {
+    record_until(
+        level,
+        super::journal::header().run_nonce,
+        script_then_stop(steps),
+    )
 }
 
 /// A scripted cut, and the cells its capture must claim.
@@ -92,7 +97,7 @@ fn capture_shapes() -> Result<Vec<GameCase>, String> {
                  size,
                  tags,
              }| {
-                let (header, run) = scripted(&level, steps)?;
+                let (level, header, run) = scripted(&level, steps)?;
                 check(
                     name,
                     run.last().captured == size,
@@ -102,7 +107,7 @@ fn capture_shapes() -> Result<Vec<GameCase>, String> {
                     .into_iter()
                     .chain(tags.iter().copied())
                     .collect();
-                recorded(name, &covers, &level, header, run, EndReason::Committed)
+                recorded(name, &covers, &level, header, run, EndReason::TimeLimit)
             },
         )
         .collect()
@@ -163,7 +168,7 @@ fn cut_moves() -> Result<Vec<GameCase>, String> {
     );
     let calm = calm((25, 10));
 
-    let (fast_header, fast) = scripted(&calm, &[(up, 6)])?;
+    let (fast_level, fast_header, fast) = scripted(&calm, &[(up, 6)])?;
     check(
         "fast-cut",
         fast.ticks()
@@ -178,7 +183,7 @@ fn cut_moves() -> Result<Vec<GameCase>, String> {
     )?;
 
     let blocked = with_obstacles(calm, [(30, 51)]);
-    let (close_header, close) = scripted(&blocked, &[(up, 5)])?;
+    let (close_level, close_header, close) = scripted(&blocked, &[(up, 5)])?;
     let closing = close.ticks().nth(4).ok_or("fast-cut-close: too short")?;
     let (before, _, after) = closing;
     check(
@@ -214,7 +219,7 @@ fn cut_moves() -> Result<Vec<GameCase>, String> {
         (right, 3),
         (down, 2),
     ];
-    let (stranded_header, stranded) = scripted(&stranding, &walk)?;
+    let (stranded_level, stranded_header, stranded) = scripted(&stranding, &walk)?;
     check(
         "stranded-off-rail",
         stranded.ticks().any(|(before, _, after)| {
@@ -230,37 +235,36 @@ fn cut_moves() -> Result<Vec<GameCase>, String> {
         recorded(
             "fast-cut",
             &["§4.5", "R4.5-6", "R4.4-8"],
-            &calm,
+            &fast_level,
             fast_header,
             fast,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
         recorded(
             "fast-cut-close-first-sub-step",
             &["§4.5", "R4.5-5", "R4.5-6", "PIN-04", "COV-05"],
-            &blocked,
+            &close_level,
             close_header,
             close,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
         recorded(
             "stranded-off-rail",
             &["§4.5", "R4.5-3", "R4.2-1", "R4.2-2", "COV-08"],
-            &stranding,
+            &stranded_level,
             stranded_header,
             stranded,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
     ])
 }
 
-/// The capture bot: several captures on the open-field level, then a commit; and a level
-/// cleared at a low target.
+/// The capture bot: several captures on the open-field level, which then ends on its time limit;
+/// and a level cleared at a low target.
 fn bot_captures() -> Result<Vec<GameCase>, String> {
-    let open_field = open_field();
-    let (capture_header, capture) = first_run(
+    let (capture_level, capture_header, capture) = first_run_until(
         "open-field-capture",
-        &open_field,
+        &open_field(),
         || {
             let mut bot = CaptureBot::new(1, 6);
             let mut captures = 0;
@@ -270,14 +274,10 @@ fn bot_captures() -> Result<Vec<GameCase>, String> {
                     captures += 1;
                     captured = game.captured;
                 }
-                if captures >= 5 {
-                    InputMask::X
-                } else {
-                    bot.direction(game).mask()
-                }
+                (captures < 5).then(|| bot.direction(game).mask())
             })
         },
-        |run| run.captures() >= 5 && run.last().end == Some(EndReason::Committed),
+        |run| run.captures() >= 5 && run.last().end == Some(EndReason::TimeLimit),
     )?;
 
     let low_target = Level {
@@ -297,12 +297,12 @@ fn bot_captures() -> Result<Vec<GameCase>, String> {
         recorded(
             "open-field-capture",
             &[
-                "§4.8", "R4.5-2", "R4.5-5", "R4.8-1", "R4.8-4", "R4.10-2", "R4.1-8",
+                "§4.8", "R4.5-2", "R4.5-5", "R4.8-1", "R4.8-4", "R4.10-4", "R4.1-8",
             ],
-            &open_field,
+            &capture_level,
             capture_header,
             capture,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
         recorded(
             "clear-the-level",

@@ -96,6 +96,69 @@ pub fn record(
     })
 }
 
+/// Plays `level` like `record` until `policy` returns `None` on a tick, then ends the level
+/// there: no input ends a level since rules version 6 (README §4.10), so the run returns with
+/// `level` given that tick as its time limit, and its last tick is the one before. A run that
+/// ends before `policy` stops keeps `level`. The time limit changes neither the level seed nor
+/// any tick before the last (README §4.4, §6.4), so the shorter level replays the same ticks.
+pub fn record_until(
+    level: &Level,
+    run_nonce: [u8; 32],
+    mut policy: impl FnMut(&Game) -> Option<InputMask>,
+) -> Result<(Level, Header, Run), String> {
+    let full_header = header(level, run_nonce);
+    let mut recorder = Recorder::new(level, &full_header).map_err(|error| format!("{error:?}"))?;
+    let mut masks = Vec::new();
+    let mut states = vec![recorder.game().clone()];
+    let stop = loop {
+        let Some(mask) = policy(recorder.game()) else {
+            break recorder.game().ticks_used;
+        };
+        masks.push(mask);
+        let end = recorder
+            .step(mask)
+            .map_err(|error| format!("recorder: {error:?}"))?;
+        states.push(recorder.game().clone());
+        if end.is_some() {
+            let run = Run {
+                journal: recorder.journal().to_vec(),
+                states,
+            };
+            return Ok((*level, full_header, run));
+        }
+    };
+    if stop == 0 {
+        return Err("record_until: the policy stops before tick 0".to_string());
+    }
+    let stopped = Level {
+        time_limit: stop,
+        ..*level
+    };
+    let stopped_header = header(&stopped, run_nonce);
+    let mut masks = masks.into_iter();
+    let run = record(&stopped, &stopped_header, move |_| {
+        masks.next().unwrap_or(InputMask::NONE)
+    })?;
+    Ok((stopped, stopped_header, run))
+}
+
+/// The first run, over the nonces of `name`, that `wanted` accepts, with its level ended where
+/// the policy stops (`record_until`).
+pub fn first_run_until(
+    name: &str,
+    level: &Level,
+    mut policy: impl FnMut() -> Box<dyn FnMut(&Game) -> Option<InputMask>>,
+    wanted: impl Fn(&Run) -> bool,
+) -> Result<(Level, Header, Run), String> {
+    for k in 0..200 {
+        let (stopped, header, run) = record_until(level, nonce(name, k), policy())?;
+        if wanted(&run) {
+            return Ok((stopped, header, run));
+        }
+    }
+    Err(format!("{name}: no run nonce among 200 gives the scenario"))
+}
+
 /// The first run, over the nonces of `name`, that `wanted` accepts.
 pub fn first_run(
     name: &str,
@@ -121,6 +184,16 @@ pub fn script(steps: &[(InputMask, u16)], then: InputMask) -> impl FnMut(&Game) 
         .collect();
     schedule.reverse();
     move |_| schedule.pop().unwrap_or(then)
+}
+
+/// Holds each mask of `steps` for its number of ticks, then stops (`record_until`).
+pub fn script_then_stop(steps: &[(InputMask, u16)]) -> impl FnMut(&Game) -> Option<InputMask> {
+    let mut schedule = script(steps, InputMask::NONE);
+    let mut left: u32 = steps.iter().map(|&(_, ticks)| u32::from(ticks)).sum();
+    move |game| {
+        left = left.checked_sub(1)?;
+        Some(schedule(game))
+    }
 }
 
 /// Changes the mask on every tick: when `policy` repeats the mask in force, the ignored bit 4 is

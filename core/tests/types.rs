@@ -12,7 +12,7 @@ fn input_mask_bits_are_the_readme_bits() {
         (InputMask::RIGHT, 3),
         (InputMask::IGNORED_A, 4),
         (InputMask::IGNORED_B, 5),
-        (InputMask::X, 6),
+        (InputMask::IGNORED_X, 6),
     ];
     for (mask, bit) in bits {
         assert_eq!(mask.bits(), 1 << bit, "bit {bit}");
