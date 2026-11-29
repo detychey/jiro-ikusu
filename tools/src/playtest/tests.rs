@@ -159,8 +159,8 @@ fn each_policy_plays_run_0_of_l01_as_pinned() {
         (Policy::EdgeNibbler, EndReason::Cleared, 7761, 1203),
         (Policy::Greedy, EndReason::Cleared, 8299, 315),
         (Policy::Bold, EndReason::Cleared, 7630, 365),
-        (Policy::Committer, EndReason::Cleared, 7630, 365),
-        (Policy::RandomWalk, EndReason::Cleared, 8275, 79),
+        (Policy::Hedger, EndReason::Cleared, 7630, 365),
+        (Policy::RandomWalk, EndReason::Cleared, 8466, 1266),
     ];
     for (policy, end, effective_bp, ticks_used) in cases {
         let (_, played) =
@@ -385,7 +385,7 @@ fn check_measures_only_a_report_of_the_mix() {
 fn check_measures_only_the_mix_of_its_targets() {
     let error = check_samples(
         clears(20, 20),
-        &targets(&[Policy::Greedy, Policy::Committer], 95, 500),
+        &targets(&[Policy::Greedy, Policy::Hedger], 95, 500),
     );
     assert!(error.is_err());
 }

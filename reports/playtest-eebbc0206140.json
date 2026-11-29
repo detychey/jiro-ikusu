@@ -4,17 +4,16 @@
       "index": 1,
       "levelId": "0x73b1224cbb7c3f5cfbdd2ee95895a9189c65470c8ddd2760fd675ae2753205fe",
       "mix": {
-        "areaClearRatePerMille": 916,
-        "clearRatePerMille": 916,
-        "commitRatePerMille": 56,
-        "deathRatePerMille": 27,
+        "areaClearRatePerMille": 945,
+        "clearRatePerMille": 945,
+        "deathRatePerMille": 55,
         "effectiveClaimQuartilesBp": [
-          7604,
-          7818,
-          8151
+          7609,
+          7832,
+          8162
         ],
-        "medianTicksUsed": 291,
-        "runs": 2000,
+        "medianTicksUsed": 299,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -24,7 +23,6 @@
         "bold": {
           "areaClearRatePerMille": 945,
           "clearRatePerMille": 945,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 55,
           "effectiveClaimQuartilesBp": [
             7609,
@@ -36,22 +34,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 888,
-          "clearRatePerMille": 888,
-          "commitRatePerMille": 112,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            7586,
-            7800,
-            8142
-          ],
-          "medianTicksUsed": 284,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -59,17 +41,16 @@
       "index": 2,
       "levelId": "0x375f7c990d1dcc86b0be8ef4457fa00b1493e275d2058116ced5b37d7b694e6c",
       "mix": {
-        "areaClearRatePerMille": 828,
-        "clearRatePerMille": 828,
-        "commitRatePerMille": 112,
-        "deathRatePerMille": 60,
+        "areaClearRatePerMille": 880,
+        "clearRatePerMille": 880,
+        "deathRatePerMille": 120,
         "effectiveClaimQuartilesBp": [
-          7553,
-          7749,
-          8091
+          7577,
+          7776,
+          8109
         ],
-        "medianTicksUsed": 269,
-        "runs": 2000,
+        "medianTicksUsed": 283,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -79,7 +60,6 @@
         "bold": {
           "areaClearRatePerMille": 880,
           "clearRatePerMille": 880,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 120,
           "effectiveClaimQuartilesBp": [
             7577,
@@ -91,22 +71,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 776,
-          "clearRatePerMille": 776,
-          "commitRatePerMille": 224,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            7520,
-            7705,
-            8052
-          ],
-          "medianTicksUsed": 260,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -114,17 +78,16 @@
       "index": 3,
       "levelId": "0x0c3bc3b8170d4abf0f4f99b5e8292f85f27a19e9b3de75e5022c29f33b205cbd",
       "mix": {
-        "areaClearRatePerMille": 789,
-        "clearRatePerMille": 789,
-        "commitRatePerMille": 135,
-        "deathRatePerMille": 75,
+        "areaClearRatePerMille": 849,
+        "clearRatePerMille": 849,
+        "deathRatePerMille": 151,
         "effectiveClaimQuartilesBp": [
-          7511,
-          7627,
-          7841
+          7529,
+          7642,
+          7865
         ],
-        "medianTicksUsed": 393,
-        "runs": 2000,
+        "medianTicksUsed": 403,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -134,7 +97,6 @@
         "bold": {
           "areaClearRatePerMille": 849,
           "clearRatePerMille": 849,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 151,
           "effectiveClaimQuartilesBp": [
             7529,
@@ -146,22 +108,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 730,
-          "clearRatePerMille": 730,
-          "commitRatePerMille": 270,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            7360,
-            7604,
-            7824
-          ],
-          "medianTicksUsed": 381,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -169,17 +115,16 @@
       "index": 4,
       "levelId": "0xd722b95f38fe3457f0468c2fadcf1970d85eb6a580b05d5dbb5bfda2830b376a",
       "mix": {
-        "areaClearRatePerMille": 754,
-        "clearRatePerMille": 754,
-        "commitRatePerMille": 160,
-        "deathRatePerMille": 85,
+        "areaClearRatePerMille": 830,
+        "clearRatePerMille": 830,
+        "deathRatePerMille": 170,
         "effectiveClaimQuartilesBp": [
-          7500,
-          7648,
-          7957
+          7523,
+          7687,
+          7996
         ],
-        "medianTicksUsed": 325,
-        "runs": 2000,
+        "medianTicksUsed": 345,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -189,7 +134,6 @@
         "bold": {
           "areaClearRatePerMille": 830,
           "clearRatePerMille": 830,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 170,
           "effectiveClaimQuartilesBp": [
             7523,
@@ -201,22 +145,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 679,
-          "clearRatePerMille": 679,
-          "commitRatePerMille": 321,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            6893,
-            7604,
-            7919
-          ],
-          "medianTicksUsed": 306,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -224,17 +152,16 @@
       "index": 5,
       "levelId": "0xb040ea303d18553f574e40f3bf93636e8501932ef0c2aadd91e926264c4faf00",
       "mix": {
-        "areaClearRatePerMille": 649,
-        "clearRatePerMille": 649,
-        "commitRatePerMille": 214,
-        "deathRatePerMille": 136,
+        "areaClearRatePerMille": 728,
+        "clearRatePerMille": 728,
+        "deathRatePerMille": 272,
         "effectiveClaimQuartilesBp": [
-          5452,
-          7553,
-          7933
+          0,
+          7579,
+          8082
         ],
-        "medianTicksUsed": 377,
-        "runs": 2000,
+        "medianTicksUsed": 398,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -244,7 +171,6 @@
         "bold": {
           "areaClearRatePerMille": 728,
           "clearRatePerMille": 728,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 272,
           "effectiveClaimQuartilesBp": [
             0,
@@ -256,22 +182,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 571,
-          "clearRatePerMille": 571,
-          "commitRatePerMille": 429,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            5664,
-            7525,
-            7835
-          ],
-          "medianTicksUsed": 355,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -279,17 +189,16 @@
       "index": 6,
       "levelId": "0xed7870d82f99c44fef7b96e93115f24092c0575359b940aaef7b1b81fb6d4523",
       "mix": {
-        "areaClearRatePerMille": 630,
-        "clearRatePerMille": 630,
-        "commitRatePerMille": 225,
-        "deathRatePerMille": 144,
+        "areaClearRatePerMille": 711,
+        "clearRatePerMille": 711,
+        "deathRatePerMille": 289,
         "effectiveClaimQuartilesBp": [
-          5663,
-          7560,
-          7805
+          0,
+          7591,
+          7839
         ],
-        "medianTicksUsed": 297,
-        "runs": 2000,
+        "medianTicksUsed": 311,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -299,7 +208,6 @@
         "bold": {
           "areaClearRatePerMille": 711,
           "clearRatePerMille": 711,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 289,
           "effectiveClaimQuartilesBp": [
             0,
@@ -311,22 +219,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 550,
-          "clearRatePerMille": 550,
-          "commitRatePerMille": 450,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            6081,
-            7526,
-            7740
-          ],
-          "medianTicksUsed": 281,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -334,17 +226,16 @@
       "index": 7,
       "levelId": "0x29aff2c9a509266323092ec0f62beb2b41cf2362e91296a8704bde301512dbba",
       "mix": {
-        "areaClearRatePerMille": 480,
-        "clearRatePerMille": 480,
-        "commitRatePerMille": 301,
-        "deathRatePerMille": 218,
+        "areaClearRatePerMille": 563,
+        "clearRatePerMille": 563,
+        "deathRatePerMille": 437,
         "effectiveClaimQuartilesBp": [
-          3344,
-          7737,
-          8118
+          0,
+          8014,
+          8162
         ],
-        "medianTicksUsed": 501,
-        "runs": 2000,
+        "medianTicksUsed": 536,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -354,7 +245,6 @@
         "bold": {
           "areaClearRatePerMille": 563,
           "clearRatePerMille": 563,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 437,
           "effectiveClaimQuartilesBp": [
             0,
@@ -366,22 +256,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 398,
-          "clearRatePerMille": 398,
-          "commitRatePerMille": 602,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            5493,
-            7303,
-            8076
-          ],
-          "medianTicksUsed": 463,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -389,17 +263,16 @@
       "index": 8,
       "levelId": "0xe657d92152f173a09413204c8ba84739054d4e197485ed51adfa6ed1ef2557b8",
       "mix": {
-        "areaClearRatePerMille": 430,
-        "clearRatePerMille": 430,
-        "commitRatePerMille": 333,
-        "deathRatePerMille": 236,
+        "areaClearRatePerMille": 527,
+        "clearRatePerMille": 527,
+        "deathRatePerMille": 473,
         "effectiveClaimQuartilesBp": [
-          2398,
-          7315,
-          8073
+          0,
+          8005,
+          8106
         ],
-        "medianTicksUsed": 513,
-        "runs": 2000,
+        "medianTicksUsed": 555,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -409,7 +282,6 @@
         "bold": {
           "areaClearRatePerMille": 527,
           "clearRatePerMille": 527,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 473,
           "effectiveClaimQuartilesBp": [
             0,
@@ -421,22 +293,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 333,
-          "clearRatePerMille": 333,
-          "commitRatePerMille": 667,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            5520,
-            7116,
-            8038
-          ],
-          "medianTicksUsed": 474,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -444,17 +300,16 @@
       "index": 9,
       "levelId": "0x5061c11b9d0b64a353fcfed17a0ca2f20dc9bdbd1c13c65ae2e24b191185a393",
       "mix": {
-        "areaClearRatePerMille": 398,
-        "clearRatePerMille": 398,
-        "commitRatePerMille": 347,
-        "deathRatePerMille": 254,
+        "areaClearRatePerMille": 492,
+        "clearRatePerMille": 492,
+        "deathRatePerMille": 508,
         "effectiveClaimQuartilesBp": [
           0,
-          6592,
-          8092
+          0,
+          8134
         ],
-        "medianTicksUsed": 324,
-        "runs": 2000,
+        "medianTicksUsed": 373,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -464,7 +319,6 @@
         "bold": {
           "areaClearRatePerMille": 492,
           "clearRatePerMille": 492,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 508,
           "effectiveClaimQuartilesBp": [
             0,
@@ -476,22 +330,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 305,
-          "clearRatePerMille": 305,
-          "commitRatePerMille": 695,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            4465,
-            6644,
-            8037
-          ],
-          "medianTicksUsed": 280,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -499,18 +337,17 @@
       "index": 10,
       "levelId": "0x45e8a6bb2549fb218e00cab36535f7438a04a83a2616fcecf294a7185ae16f6c",
       "mix": {
-        "areaClearRatePerMille": 223,
-        "clearRatePerMille": 299,
-        "commitRatePerMille": 395,
-        "deathRatePerMille": 306,
+        "areaClearRatePerMille": 289,
+        "clearRatePerMille": 388,
+        "deathRatePerMille": 612,
         "effectiveClaimQuartilesBp": [
           0,
-          4495,
-          7000
+          0,
+          7024
         ],
-        "medianTicksUsed": 335,
-        "runs": 2000,
-        "separationClearRatePerMille": 75,
+        "medianTicksUsed": 381,
+        "runs": 1000,
+        "separationClearRatePerMille": 99,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
       },
@@ -519,7 +356,6 @@
         "bold": {
           "areaClearRatePerMille": 289,
           "clearRatePerMille": 388,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 612,
           "effectiveClaimQuartilesBp": [
             0,
@@ -531,22 +367,6 @@
           "separationClearRatePerMille": 99,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 158,
-          "clearRatePerMille": 210,
-          "commitRatePerMille": 790,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3969,
-            5082,
-            6666
-          ],
-          "medianTicksUsed": 297,
-          "runs": 1000,
-          "separationClearRatePerMille": 52,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -554,17 +374,16 @@
       "index": 11,
       "levelId": "0x4aeda7cb5ca8f300130c26ccb5c47721928b32c1fc5ba95052d3c9a0e45d759f",
       "mix": {
-        "areaClearRatePerMille": 260,
-        "clearRatePerMille": 260,
-        "commitRatePerMille": 419,
-        "deathRatePerMille": 320,
+        "areaClearRatePerMille": 360,
+        "clearRatePerMille": 360,
+        "deathRatePerMille": 640,
         "effectiveClaimQuartilesBp": [
           0,
-          4626,
-          8005
+          0,
+          8064
         ],
-        "medianTicksUsed": 202,
-        "runs": 2000,
+        "medianTicksUsed": 242,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -574,7 +393,6 @@
         "bold": {
           "areaClearRatePerMille": 360,
           "clearRatePerMille": 360,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 640,
           "effectiveClaimQuartilesBp": [
             0,
@@ -586,22 +404,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 161,
-          "clearRatePerMille": 161,
-          "commitRatePerMille": 839,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            4019,
-            5382,
-            7389
-          ],
-          "medianTicksUsed": 162,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -609,17 +411,16 @@
       "index": 12,
       "levelId": "0x0ce0e37a7a91efdabe56e4f073cf7dbd09d4f8ffb4e50d15f1ca6d64960a44c9",
       "mix": {
-        "areaClearRatePerMille": 259,
-        "clearRatePerMille": 259,
-        "commitRatePerMille": 408,
-        "deathRatePerMille": 332,
+        "areaClearRatePerMille": 335,
+        "clearRatePerMille": 335,
+        "deathRatePerMille": 665,
         "effectiveClaimQuartilesBp": [
           0,
-          3928,
-          7651
+          0,
+          7696
         ],
-        "medianTicksUsed": 240,
-        "runs": 2000,
+        "medianTicksUsed": 295,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -629,7 +430,6 @@
         "bold": {
           "areaClearRatePerMille": 335,
           "clearRatePerMille": 335,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 665,
           "effectiveClaimQuartilesBp": [
             0,
@@ -641,22 +441,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 184,
-          "clearRatePerMille": 184,
-          "commitRatePerMille": 816,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3217,
-            5350,
-            6981
-          ],
-          "medianTicksUsed": 194,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -664,18 +448,17 @@
       "index": 13,
       "levelId": "0x722a8f08ce2ae9023eed65c63f3c041e2f40c2a651410b1afbf10f07de0931dc",
       "mix": {
-        "areaClearRatePerMille": 161,
-        "clearRatePerMille": 228,
-        "commitRatePerMille": 426,
-        "deathRatePerMille": 345,
+        "areaClearRatePerMille": 224,
+        "clearRatePerMille": 309,
+        "deathRatePerMille": 691,
         "effectiveClaimQuartilesBp": [
           0,
-          3340,
-          6593
+          0,
+          7000
         ],
-        "medianTicksUsed": 297,
-        "runs": 2000,
-        "separationClearRatePerMille": 66,
+        "medianTicksUsed": 343,
+        "runs": 1000,
+        "separationClearRatePerMille": 85,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
       },
@@ -684,7 +467,6 @@
         "bold": {
           "areaClearRatePerMille": 224,
           "clearRatePerMille": 309,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 691,
           "effectiveClaimQuartilesBp": [
             0,
@@ -696,22 +478,6 @@
           "separationClearRatePerMille": 85,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 99,
-          "clearRatePerMille": 147,
-          "commitRatePerMille": 853,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3044,
-            4483,
-            6030
-          ],
-          "medianTicksUsed": 255,
-          "runs": 1000,
-          "separationClearRatePerMille": 48,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -719,17 +485,16 @@
       "index": 14,
       "levelId": "0xb4e94c1cc587baa759a528758c934fcae418e9926a55838740f69e189f2d7cd1",
       "mix": {
-        "areaClearRatePerMille": 165,
-        "clearRatePerMille": 165,
-        "commitRatePerMille": 445,
-        "deathRatePerMille": 389,
+        "areaClearRatePerMille": 221,
+        "clearRatePerMille": 221,
+        "deathRatePerMille": 779,
         "effectiveClaimQuartilesBp": [
           0,
-          3269,
-          6792
+          0,
+          0
         ],
-        "medianTicksUsed": 398,
-        "runs": 2000,
+        "medianTicksUsed": 470,
+        "runs": 1000,
         "separationClearRatePerMille": 0,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
@@ -739,7 +504,6 @@
         "bold": {
           "areaClearRatePerMille": 221,
           "clearRatePerMille": 221,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 779,
           "effectiveClaimQuartilesBp": [
             0,
@@ -751,22 +515,6 @@
           "separationClearRatePerMille": 0,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 109,
-          "clearRatePerMille": 109,
-          "commitRatePerMille": 891,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3519,
-            5332,
-            7003
-          ],
-          "medianTicksUsed": 343,
-          "runs": 1000,
-          "separationClearRatePerMille": 0,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -774,18 +522,17 @@
       "index": 15,
       "levelId": "0x26b27ec8b90462bb59c5572fa47d15eb219c8a270c98453279e10516df194feb",
       "mix": {
-        "areaClearRatePerMille": 114,
-        "clearRatePerMille": 140,
-        "commitRatePerMille": 457,
-        "deathRatePerMille": 402,
+        "areaClearRatePerMille": 161,
+        "clearRatePerMille": 195,
+        "deathRatePerMille": 805,
         "effectiveClaimQuartilesBp": [
           0,
-          2975,
-          5343
+          0,
+          0
         ],
-        "medianTicksUsed": 310,
-        "runs": 2000,
-        "separationClearRatePerMille": 25,
+        "medianTicksUsed": 356,
+        "runs": 1000,
+        "separationClearRatePerMille": 34,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
       },
@@ -794,7 +541,6 @@
         "bold": {
           "areaClearRatePerMille": 161,
           "clearRatePerMille": 195,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 805,
           "effectiveClaimQuartilesBp": [
             0,
@@ -806,22 +552,6 @@
           "separationClearRatePerMille": 34,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 68,
-          "clearRatePerMille": 85,
-          "commitRatePerMille": 915,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3249,
-            4345,
-            5618
-          ],
-          "medianTicksUsed": 261,
-          "runs": 1000,
-          "separationClearRatePerMille": 17,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     },
@@ -829,18 +559,17 @@
       "index": 16,
       "levelId": "0xa05cf301bc7b75d21bdaf467c3ccb501a988f1ca00cf7d9810cb6ce5f35cf1aa",
       "mix": {
-        "areaClearRatePerMille": 75,
-        "clearRatePerMille": 104,
-        "commitRatePerMille": 469,
-        "deathRatePerMille": 426,
+        "areaClearRatePerMille": 109,
+        "clearRatePerMille": 148,
+        "deathRatePerMille": 852,
         "effectiveClaimQuartilesBp": [
           0,
-          2682,
-          4836
+          0,
+          0
         ],
-        "medianTicksUsed": 292,
-        "runs": 2000,
-        "separationClearRatePerMille": 29,
+        "medianTicksUsed": 344,
+        "runs": 1000,
+        "separationClearRatePerMille": 39,
         "timeLimitRatePerMille": 0,
         "workBudgetRatePerMille": 0
       },
@@ -849,7 +578,6 @@
         "bold": {
           "areaClearRatePerMille": 109,
           "clearRatePerMille": 148,
-          "commitRatePerMille": 0,
           "deathRatePerMille": 852,
           "effectiveClaimQuartilesBp": [
             0,
@@ -861,33 +589,16 @@
           "separationClearRatePerMille": 39,
           "timeLimitRatePerMille": 0,
           "workBudgetRatePerMille": 0
-        },
-        "committer": {
-          "areaClearRatePerMille": 42,
-          "clearRatePerMille": 61,
-          "commitRatePerMille": 939,
-          "deathRatePerMille": 0,
-          "effectiveClaimQuartilesBp": [
-            3125,
-            4199,
-            5430
-          ],
-          "medianTicksUsed": 250,
-          "runs": 1000,
-          "separationClearRatePerMille": 19,
-          "timeLimitRatePerMille": 0,
-          "workBudgetRatePerMille": 0
         }
       }
     }
   ],
   "levelsHash": "eebbc0206140",
   "policies": [
-    "bold",
-    "committer"
+    "bold"
   ],
   "referenceMix": true,
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "runs": 1000,
   "seed": 1
 }

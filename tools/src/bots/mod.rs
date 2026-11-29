@@ -29,9 +29,9 @@ pub enum Policy {
     /// Greedy with a thin margin: it starts cuts the boss can reach while they are open.
     Bold,
     /// Bold's cuts until a lost life leaves it at its last one, then Greedy's, which keep the
-    /// claim rather than risk a level that scores zero (D5). Until rules version 6 it banked
-    /// the claim with X there.
-    Committer,
+    /// claim rather than risk a level that scores zero (D5). Until rules version 6 this was the
+    /// committer, which banked the claim with X there.
+    Hedger,
     /// Random directions, the baseline.
     RandomWalk,
     /// Searches the level's future with the core, within its compute budget (plan M4.13).
@@ -49,7 +49,7 @@ impl Policy {
         Self::EdgeNibbler,
         Self::Greedy,
         Self::Bold,
-        Self::Committer,
+        Self::Hedger,
         Self::RandomWalk,
     ];
 
@@ -58,7 +58,7 @@ impl Policy {
             Self::EdgeNibbler => "edge-nibbler",
             Self::Greedy => "greedy",
             Self::Bold => "bold",
-            Self::Committer => "committer",
+            Self::Hedger => "hedger",
             Self::RandomWalk => "random-walk",
             Self::Search => "search",
             Self::Splitter => "splitter",
@@ -91,7 +91,7 @@ impl Policy {
                 let mut bot = Greedy::new(seed, Caution::BOLD);
                 Box::new(move |game| bot.mask(game))
             }
-            Self::Committer => {
+            Self::Hedger => {
                 let mut bot = Greedy::new(seed, Caution::BOLD);
                 let mut start_lives = None;
                 Box::new(move |game| {

@@ -80,7 +80,7 @@ const SEASON = {
 const BACKEND_OF = { local: "mock", "nitro-devnode": "stylus" };
 const FUNDING = parseEther("1");
 // The reference mix of levels/targets.json first; a level keeps the first journal that clears.
-const POLICIES = ["bold", "committer", "greedy", "edge-nibbler"];
+const POLICIES = ["bold", "hedger", "greedy", "edge-nibbler"];
 const CALIBRATION_FILE = join(REPO_ROOT, "seasons", "calibration-2.json");
 // The level directories a season may draw from, in index order: the 16 levels and their paid
 // copies (README §8.2, D17).

@@ -44,11 +44,11 @@ const SETTLER = 3;
 const FORWARDER_OWNER = 8;
 const CLOSER = 9;
 /** The bot of each level index: a mix of the playtest policies, for a mix of end reasons. */
-const POLICIES = ["greedy", "random-walk", "committer", "bold", "edge-nibbler", "greedy"];
+const POLICIES = ["greedy", "random-walk", "hedger", "bold", "edge-nibbler", "greedy"];
 /** For --reload-after-end: the end reason wanted, and the policies to try for it, in order. */
 const ENDS = {
   "out-of-lives": { endReason: "Out of lives", policies: ["random-walk", "edge-nibbler", "bold", "greedy"] },
-  cleared: { endReason: "Cleared", policies: ["greedy", "bold", "committer", "edge-nibbler"] },
+  cleared: { endReason: "Cleared", policies: ["greedy", "bold", "hedger", "edge-nibbler"] },
 };
 
 class Reload extends Error {}
