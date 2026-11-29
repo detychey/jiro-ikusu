@@ -3,17 +3,17 @@
 
 import { load, save, type Storage } from "./storage";
 
-export const CONTROLS = ["up", "down", "left", "right", "x"] as const;
+export const CONTROLS = ["up", "down", "left", "right"] as const;
 export type Control = (typeof CONTROLS)[number];
 export type Bindings = Record<Control, string>;
 
-/** The input-mask bit of each control (README §6.1). */
+/** The input-mask bit of each control (README §6.1). Bits 4 to 6 are unused: X, bit 6, was the
+ *  commit until rules version 6. */
 export const CONTROL_BITS: Record<Control, number> = {
   up: 1 << 0,
   down: 1 << 1,
   left: 1 << 2,
   right: 1 << 3,
-  x: 1 << 6,
 };
 
 /** The controls a mask holds, in the order of CONTROLS. */
@@ -21,14 +21,13 @@ export function controlsOf(mask: number): Control[] {
   return CONTROLS.filter((control) => (mask & CONTROL_BITS[control]) !== 0);
 }
 
-/** KeyboardEvent.code of each control on a QWERTY keyboard: the arrows, and the key X.
- *  A code names a key by its place on a QWERTY keyboard, whatever the layout prints on it. */
+/** KeyboardEvent.code of each control: the arrows. A code names a key by its place on a QWERTY
+ *  keyboard, whatever the layout prints on it. */
 export const DEFAULT_BINDINGS: Bindings = {
   up: "ArrowUp",
   down: "ArrowDown",
   left: "ArrowLeft",
   right: "ArrowRight",
-  x: "KeyX",
 };
 
 const STORAGE_KEY = "jiro-ikusu.bindings";
@@ -48,16 +47,6 @@ export async function keyboardLayout(): Promise<KeyboardLayout | undefined> {
     // The API refuses outside a top-level page, as in an iframe: the layout stays unknown there.
     return undefined;
   }
-}
-
-/** The default bindings under `layout`: the arrows, and the key that prints X. A letter the
- *  layout doesn't print, or an unknown layout, keeps its QWERTY place. */
-export function defaultBindings(layout: KeyboardLayout | undefined): Bindings {
-  const letterKeys = [...(layout ?? [])].filter(([code]) => /^Key[A-Z]$/.test(code));
-  const keyPrinting = (letter: string) => letterKeys.find(([, printed]) => printed.toLowerCase() === letter)?.[0];
-  const bindings = { ...DEFAULT_BINDINGS };
-  bindings.x = keyPrinting("x") ?? DEFAULT_BINDINGS.x;
-  return isBindings(bindings) ? bindings : { ...DEFAULT_BINDINGS };
 }
 
 /** A key as the controls panel names it: what `layout` prints on it; with no layout, the letter

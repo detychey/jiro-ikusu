@@ -72,12 +72,26 @@ fn short_level(time_limit: u16) -> Level {
     }
 }
 
-/// [PIN-07] [PIN-08] X at tick 0 commits the level with claim 0, and ticks used is 1.
+/// The open-field level with one life and a minion on the bottom border at (40, 59), moving
+/// every tick: it walks onto the still player at (30, 59) within the first 20 ticks.
+fn one_life_minion_level() -> Level {
+    Level {
+        lives: 1,
+        minion_count: 1,
+        minion_spawns: [Pos { x: 40, y: 59 }, Pos { x: 0, y: 0 }, Pos { x: 0, y: 0 }],
+        minion_period: 1,
+        respawn_delay: 20,
+        ..open_field()
+    }
+}
+
+/// [PIN-08] README §6.1: bit 6, X until rules version 6, is ignored: with it held from tick 0
+/// the level runs to its time limit, as with no event.
 #[test]
-fn x_at_tick_0_commits_with_claim_0_after_one_tick() {
-    let outcome = replay_events(&open_field(), &[(0, InputMask::X)]).unwrap();
+fn x_at_tick_0_plays_on_to_the_time_limit() {
+    let outcome = replay_events(&short_level(10), &[(0, InputMask::IGNORED_X)]).unwrap();
     let ended = (outcome.end_reason, outcome.claim_bp, outcome.ticks_used);
-    assert_eq!(ended, (EndReason::Committed, 0, 1));
+    assert_eq!(ended, (EndReason::TimeLimit, 0, 10));
 }
 
 /// [R4.10-4] An empty journal runs T ticks and ends on time.
@@ -106,8 +120,8 @@ fn event_at_the_time_limit_is_rejected() {
 
 /// README §6.3: an event after the tick on which the level ended is rejected (14).
 #[test]
-fn event_after_a_commit_is_rejected() {
-    let result = replay_events(&open_field(), &[(0, InputMask::X), (5, InputMask::UP)]);
+fn event_after_the_last_life_is_rejected() {
+    let result = replay_events(&one_life_minion_level(), &[(100, InputMask::UP)]);
     assert_eq!(result, Err(Error::EventAfterEnd));
 }
 
@@ -148,7 +162,7 @@ fn open_field_empty_outcome() {
         level_index: 0,
         draw_slot: draw(&example_nonce())[0],
         mode: Mode::Training,
-        rules_version: 5,
+        rules_version: 6,
         end_reason: EndReason::TimeLimit,
         claim_bp: 0,
         ticks_used: 2_700,
@@ -320,13 +334,18 @@ fn hex(bytes: &[u8]) -> String {
     format!("0x{digits}")
 }
 
-/// [R4.4-6] README §6.4: on the commit tick, step 1 has run: the hash records X as the mask in
-/// force and 2 as the next event index.
+/// [R4.4-6] README §6.4: the hash records the mask in force, ignored bit 6 included, and the
+/// next event index.
 #[test]
-fn commit_tick_records_its_mask_and_event_index() {
+fn hash_records_the_mask_and_event_index() {
     let level = open_field();
     let mut game = Game::new(&level, &example_nonce(), 0).unwrap();
-    for mask in [InputMask::UP, InputMask::UP, InputMask::UP, InputMask::X] {
+    for mask in [
+        InputMask::UP,
+        InputMask::UP,
+        InputMask::UP,
+        InputMask::IGNORED_X,
+    ] {
         game.step(mask).unwrap();
     }
     let preimage = preimage(&game);
@@ -402,13 +421,13 @@ fn level_id_is_checked_before_late_events() {
     );
 }
 
-/// README §6.2: an ended level journals nothing more: a mask after the commit changes neither
-/// the journal nor the ticks used.
+/// README §6.2: an ended level journals nothing more: a mask after the end changes neither the
+/// journal nor the ticks used.
 #[test]
 fn recorder_after_the_end_records_nothing() {
-    let level = open_field();
+    let level = short_level(1);
     let mut recorder = Recorder::new(&level, &header(&level, 0)).unwrap();
-    recorder.step(InputMask::X).unwrap();
+    recorder.step(InputMask::LEFT).unwrap();
     let (journal, ticks_used) = (recorder.journal().to_vec(), recorder.game().ticks_used);
     recorder.step(InputMask::UP).unwrap();
     assert_eq!(

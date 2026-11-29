@@ -24,41 +24,31 @@ fn greedy_clears_the_open_field_level() {
     }
 }
 
-#[test]
-fn committer_banks_once_a_lost_life_leaves_its_last() {
-    let level = l01();
-    let mut game = Game::new(&level, &[1; 32], 0).expect("game");
-    let mut bot = Policy::Committer.bot(1);
-    assert_ne!(bot(&game), InputMask::X);
-    game.player.lives = 1;
-    assert_eq!(bot(&game), InputMask::X);
+/// The masks of a fresh `policy` bot on `game`, then on `game` at `lives`.
+fn masks_at(policy: Policy, game: &Game, lives: u8) -> [InputMask; 2] {
+    let mut bot = policy.bot(1);
+    let first = bot(game);
+    let mut later = game.clone();
+    later.player.lives = lives;
+    [first, bot(&later)]
 }
 
 #[test]
-fn bold_plays_on_at_its_last_life() {
-    let level = l01();
-    let mut game = Game::new(&level, &[1; 32], 0).expect("game");
-    let mut bot = Policy::Bold.bot(1);
-    bot(&game);
-    game.player.lives = 1;
-    assert_ne!(bot(&game), InputMask::X);
+fn hedger_cuts_like_greedy_once_a_lost_life_leaves_its_last() {
+    let game = Game::new(&l01(), &[1; 32], 0).expect("game");
+    let mut last_life = game.clone();
+    last_life.player.lives = 1;
+    let greedy = Policy::Greedy.bot(1)(&last_life);
+    assert_eq!(masks_at(Policy::Hedger, &game, 1)[1], greedy);
 }
 
 #[test]
-fn committer_plays_on_at_two_lives() {
-    let level = l01();
-    let mut game = Game::new(&level, &[1; 32], 0).expect("game");
-    let mut bot = Policy::Committer.bot(1);
-    bot(&game);
-    game.player.lives = 2;
-    assert_ne!(bot(&game), InputMask::X);
-}
-
-#[test]
-fn committer_plays_on_a_level_that_starts_with_one_life() {
-    let level = Level { lives: 1, ..l01() };
-    let game = Game::new(&level, &[1; 32], 0).expect("game");
-    assert_ne!(Policy::Committer.bot(1)(&game), InputMask::X);
+fn hedger_cuts_like_bold_at_two_lives() {
+    let game = Game::new(&l01(), &[1; 32], 0).expect("game");
+    assert_eq!(
+        masks_at(Policy::Hedger, &game, 2),
+        masks_at(Policy::Bold, &game, 2)
+    );
 }
 
 #[test]

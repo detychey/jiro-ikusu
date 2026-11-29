@@ -12,8 +12,9 @@ export const OUTCOME_LEN = 110;
 /** The levels of a Challenge run (README §8.2). */
 export const RUN_LEVELS = 6;
 
-/** README §4.10 and the Outcome's endReason (§7.3). */
-export const END_REASONS = ["Committed", "Cleared", "Out of lives", "Time limit", "Work budget"] as const;
+/** README §4.10 and the Outcome's endReason (§7.3), codes 2 to 5; code 1, Committed, ended a level
+ *  on X until rules version 6. */
+export const END_REASONS = ["Cleared", "Out of lives", "Time limit", "Work budget"] as const;
 export type EndReason = (typeof END_REASONS)[number];
 
 interface Exports {
@@ -230,7 +231,8 @@ export class Core {
   }
 
   endReason(): EndReason | undefined {
-    return END_REASONS[this.wasm.end_reason() - 1];
+    const code = this.wasm.end_reason();
+    return code === 0 ? undefined : endReasonOf(code);
   }
 
   /** The 3,600 cell values, row-major, as a view valid until the next call. */
@@ -337,10 +339,16 @@ function decodeOutcome(bytes: Uint8Array): Outcome {
   };
 }
 
-function endReasonOf(code: number): EndReason {
-  const reason = END_REASONS[code - 1];
+/** The end reason of an Outcome's endReason code. */
+export function endReasonOf(code: number): EndReason {
+  const reason = END_REASONS[code - 2];
   if (reason === undefined) throw new Error(`the core returned end reason ${code}`);
   return reason;
+}
+
+/** The Outcome's endReason code of an end reason. */
+export function endReasonCode(reason: EndReason): number {
+  return END_REASONS.indexOf(reason) + 2;
 }
 
 export function hex(bytes: Uint8Array): string {

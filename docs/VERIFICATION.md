@@ -1122,6 +1122,10 @@ The native replay gives a run score of 9,340, 503 ticks and 1 clear, which `ZkRe
 
 **Onchain.** An `eth_call` of `verify(seal, imageId, sha256(publicValues))` on the 3.1 stop `0xA1DC…bA29` on Arbitrum Sepolia returns for all four (block 333,451,585), at 287,588 to 287,612 gas (`cast estimate`, the transaction included); with the digest changed to `0x…01`, each reverts with `VerificationFailed()`.
 
+## Rules version 6: the gate set without the commit
+
+Plan M5.24, 2026-11-29, image id `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` ([`reports/rules-v6-2026-11-29.md`](../reports/rules-v6-2026-11-29.md)). `zk-host execute vectors/levels/`: all 32 vectors pass. The heaviest vector is now `13-worst`, at 34,021,451 user and 35,651,584 proving cycles in 34 segments, within the work budget's bound of about 62 million a level. The heaviest vectors of the six heaviest levels take 163,872,768 proving cycles, against 144,179,200 on rules version 5; over the 8,008 draws, a run takes 96.7 to 163.9 million, median 126.1 million. The reference mix's runs on the paid copies are those of rules version 5, 36.3 million proving cycles on average over 20 runs. The four fixtures stay proofs of rules version 5 until generation 4's owner round proves them again.
+
 ## Proving on a GPU
 
 Plan M5.9, measured on 2026-11-26 with [`referee/zk/gpu-measure.sh`](../referee/zk/README.md#proving-on-a-gpu) at commit `0d5f7c6`: `zk-host` with the `cuda` feature on RISC Zero 3.1.0, on a rented card. The summary, the record of each proof, the machine and the archive are in [`reports/gpu-bench-2026-11-26/`](../reports/gpu-bench-2026-11-26/summary.md); `gpu-run-1.log` and `gpu-heaviest.log` at the repository's root hold the first proof of `run1` and of `heaviest`.

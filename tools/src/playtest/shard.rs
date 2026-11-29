@@ -110,7 +110,6 @@ impl Played {
     fn read(value: &Value) -> Result<Self, String> {
         let code = field::<u8>(value, "endReason")?;
         let end = [
-            EndReason::Committed,
             EndReason::Cleared,
             EndReason::OutOfLives,
             EndReason::TimeLimit,

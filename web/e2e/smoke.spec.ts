@@ -14,8 +14,8 @@ const trace = readFileSync(new URL(`vectors/game/${vector.trace}`, repo));
 const finalHash = "0x" + trace.subarray(trace.length - 32).toString("hex");
 
 /** The default binding of each input-mask bit (README §6.1, web/README.md); bits 4 and 5 have
- *  none since rules version 3. */
-const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", undefined, undefined, "KeyX"];
+ *  none since rules version 3, and bit 6 none since rules version 6. */
+const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 /** The mask the journal sets at each tick (README §6.2). */
 function events(journalHex: string): Map<number, number> {

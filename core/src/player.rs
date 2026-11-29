@@ -101,7 +101,7 @@ impl Player {
     }
 
     /// Erases the trail, and a player still cutting returns to the cut start and stops cutting:
-    /// a commit (R4.4-7) and a lost life (R4.9-17) both discard the unfinished cut this way.
+    /// a lost life (R4.9-17) discards the unfinished cut this way.
     pub fn abandon_cut(&mut self, grid: &mut Grid) {
         grid.replace(Cell::Trail, Cell::Empty);
         if self.cutting {
@@ -509,10 +509,14 @@ mod tests {
     }
 
     /// [R4.5-6]: the fast cut needs no key, and the bits of A and B, unused since rules
-    /// version 3, change nothing.
+    /// version 3, and of X, unused since rules version 6, change nothing.
     #[test]
-    fn player_fast_cut_ignores_bits_4_and_5() {
-        for ignored in [InputMask::IGNORED_A, InputMask::IGNORED_B] {
+    fn player_fast_cut_ignores_bits_4_to_6() {
+        for ignored in [
+            InputMask::IGNORED_A,
+            InputMask::IGNORED_B,
+            InputMask::IGNORED_X,
+        ] {
             let mut grid = grid(&[]);
             let mut player = Player::start(3);
             step(&mut player, &mut grid, InputMask::UP);

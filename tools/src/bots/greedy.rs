@@ -101,6 +101,11 @@ impl Greedy {
         }
     }
 
+    /// The margin of the cuts started from now on.
+    pub fn set_caution(&mut self, caution: Caution) {
+        self.caution = caution;
+    }
+
     pub fn mask(&mut self, game: &Game) -> InputMask {
         if game.player.cutting
             && let Some(cut) = &mut self.cut

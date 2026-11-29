@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CONTROL_BITS } from "../src/input";
 import { loadTouchSetting, PAGE_RELEASES, POINTER_RELEASES, saveTouchSetting, stickBits, TOUCH_DEFAULTS, type TouchSetting } from "../src/touch";
-import { centerOf, fingers } from "./fingers";
+import { fingers, STICK_CENTER } from "./fingers";
 
-const { up: UP, down: DOWN, left: LEFT, right: RIGHT, x: X } = CONTROL_BITS;
+const { up: UP, down: DOWN, left: LEFT, right: RIGHT } = CONTROL_BITS;
 const STICK = 1;
-const BUTTON = 2;
-const CENTER = centerOf("stick");
+const OTHER = 2;
+const CENTER = STICK_CENTER;
 /** A point `dx`, `dy` px from the stick pad's center. */
 const fromCenter = (dx: number, dy: number) => ({ x: CENTER.x + dx, y: CENTER.y + dy });
 /** A point 30 px from the stick pad's center, `degrees` counterclockwise from right. */
@@ -106,34 +106,21 @@ describe("the stick's directions", () => {
   });
 });
 
-describe("the buttons", () => {
-  it("one finger steers while another holds X", () => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold: 0 });
-    hand.down(STICK, CENTER);
-    hand.move(STICK, fromCenter(30, 0));
-    hand.down(BUTTON, centerOf("x"));
-    expect(hand.controls.sample()).toBe(RIGHT | X);
-  });
-
-  it("a finger slides off X, and holds nothing from the next sample", () => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold: 0 });
-    hand.down(BUTTON, centerOf("x"));
-    const x = hand.controls.sample();
-    hand.move(BUTTON, { x: 400, y: 400 });
-    expect([x, hand.controls.sample()]).toEqual([X, 0]);
-  });
-
+describe("other pointers", () => {
   it("a finger that went down elsewhere on the page holds nothing it moves over", () => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold: 0 });
-    hand.move(BUTTON, centerOf("x"));
+    const hand = fingers();
+    hand.down(OTHER, { x: 400, y: 400 });
+    hand.move(OTHER, CENTER);
     expect(hand.controls.sample()).toBe(0);
   });
 
-  it.each([["x", 4, 0], ["x", 0, X]] as const)("a tap on %s shorter than a tick, at xHold %i, gives mask %i in the next sample only", (pad, xHold, bit) => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold });
-    hand.down(BUTTON, centerOf(pad));
-    hand.up(BUTTON);
-    expect([hand.controls.sample(), hand.controls.sample()]).toEqual([bit, 0]);
+  it("a second finger on the stick's pad does not steer while the first does", () => {
+    const hand = fingers();
+    hand.down(STICK, CENTER);
+    hand.move(STICK, fromCenter(30, 0));
+    hand.down(OTHER, CENTER);
+    hand.move(OTHER, fromCenter(0, -30));
+    expect(hand.controls.sample()).toBe(RIGHT);
   });
 
   it("a stick flick shorter than a tick counts in the next sample only", () => {
@@ -144,57 +131,16 @@ describe("the buttons", () => {
     expect([hand.controls.sample(), hand.controls.sample()]).toEqual([UP, 0]);
   });
 
-  it("a press on X cancelled within a tick counts nothing", () => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold: 0 });
-    hand.down(BUTTON, centerOf("x"));
-    hand.send("pointercancel", BUTTON);
+  it("a flick cancelled within a tick counts nothing", () => {
+    const hand = fingers();
+    hand.down(STICK, CENTER);
+    hand.move(STICK, fromCenter(0, -30));
+    hand.send("pointercancel", STICK);
     expect(hand.controls.sample()).toBe(0);
   });
 });
 
-describe("X's hold", () => {
-  /** The samples of X held for `samples` samples, at `xHold`. */
-  function holdX(xHold: number, samples: number): number[] {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold });
-    hand.down(BUTTON, centerOf("x"));
-    return Array.from({ length: samples }, () => hand.controls.sample());
-  }
-
-  it.each([2, 4, 8])("X held through xHold − 1 earlier samples commits nothing, at xHold %i", (xHold) => {
-    expect(holdX(xHold, xHold)).toEqual(Array<number>(xHold).fill(0));
-  });
-
-  it.each([0, 2, 4, 8])("X held through xHold earlier samples commits, at xHold %i", (xHold) => {
-    expect(holdX(xHold, xHold + 1).at(-1)).toBe(X);
-  });
-
-  it("starts again when X is pressed again", () => {
-    const hand = fingers();
-    hand.down(BUTTON, centerOf("x"));
-    for (let held = 1; held < TOUCH_DEFAULTS.xHold; held += 1) hand.controls.sample();
-    hand.up(BUTTON);
-    hand.down(BUTTON, centerOf("x"));
-    const samples = Array.from({ length: TOUCH_DEFAULTS.xHold + 1 }, () => hand.controls.sample());
-    expect(samples.map((mask) => mask & X)).toEqual([0, 0, 0, 0, X]);
-  });
-
-  it("shows X's hold in whole ticks, full on the sample X enters the mask on", () => {
-    const hand = fingers();
-    hand.down(BUTTON, centerOf("x"));
-    const shown = Array.from({ length: TOUCH_DEFAULTS.xHold + 2 }, () => [hand.controls.sample(), hand.controls.xHeld]);
-    expect(shown).toEqual([[0, 1], [0, 2], [0, 3], [0, 4], [X, 5], [X, 5]]);
-  });
-});
-
 describe("releases", () => {
-  it.each(POINTER_RELEASES)("%s releases the pointer's button by the next sample", (type) => {
-    const hand = fingers({ ...TOUCH_DEFAULTS, xHold: 0 });
-    hand.down(BUTTON, centerOf("x"));
-    const held = hand.controls.sample();
-    hand.send(type, BUTTON);
-    expect([held, hand.controls.sample()]).toEqual([X, 0]);
-  });
-
   it.each(POINTER_RELEASES)("%s stands the stick still by the next sample", (type) => {
     const hand = fingers();
     hand.down(STICK, CENTER);
@@ -204,33 +150,32 @@ describe("releases", () => {
     expect([held, hand.controls.sample()]).toEqual([LEFT, 0]);
   });
 
-  /** A finger on the stick and one on X, held through a sample. */
-  function twoFingers() {
+  /** A finger on the stick, held right through a sample. */
+  function steering() {
     const hand = fingers();
     hand.down(STICK, CENTER);
     hand.move(STICK, fromCenter(30, 0));
-    hand.down(BUTTON, centerOf("x"));
     hand.controls.sample();
     return hand;
   }
 
   it.each(PAGE_RELEASES)("%s on the page releases every control by the next sample", (type) => {
-    const hand = twoFingers();
+    const hand = steering();
     hand.page.dispatchEvent(new Event(type));
-    expect([hand.controls.sample(), hand.controls.xHeld]).toEqual([0, 0]);
+    expect(hand.controls.sample()).toBe(0);
   });
 
   it("the page turning hidden releases every control by the next sample", () => {
-    const hand = twoFingers();
+    const hand = steering();
     hand.doc.visibilityState = "hidden";
     hand.doc.dispatchEvent(new Event("visibilitychange"));
-    expect([hand.controls.sample(), hand.controls.xHeld]).toEqual([0, 0]);
+    expect(hand.controls.sample()).toBe(0);
   });
 
   it("the page turning visible releases nothing", () => {
-    const hand = twoFingers();
+    const hand = steering();
     hand.doc.dispatchEvent(new Event("visibilitychange"));
-    expect([hand.controls.sample(), hand.controls.xHeld]).toEqual([RIGHT, 2]);
+    expect(hand.controls.sample()).toBe(RIGHT);
   });
 });
 

@@ -1,4 +1,5 @@
-//! A level in play (README §4.4): the whole state, and one tick of the seven steps.
+//! A level in play (README §4.4): the whole state, and one tick of its steps; step 2, the
+//! commit, is gone since rules version 6.
 
 use core::num::NonZeroU16;
 
@@ -16,8 +17,8 @@ use crate::types::InputMask;
 /// How a level ended (README §4.10), with the `endReason` codes of the Outcome (§7.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
+/// Code 1, Committed, ended a level on X until rules version 6, and is never reused.
 pub enum EndReason {
-    Committed = 1,
     Cleared = 2,
     OutOfLives = 3,
     TimeLimit = 4,
@@ -99,8 +100,8 @@ impl Game {
         self.target_bp / 2
     }
 
-    /// Processes the next tick with `mask` in force, steps 1 to 7, and returns how the level
-    /// ended, if it did on this tick or before. An ended level does not change.
+    /// Processes the next tick with `mask` in force, steps 1 and 3 to 7, and returns how the
+    /// level ended, if it did on this tick or before. An ended level does not change.
     pub fn step(&mut self, mask: InputMask) -> Result<Option<EndReason>, Error> {
         if self.end.is_none() {
             let tick = self.ticks_used;
@@ -114,10 +115,6 @@ impl Game {
     /// The steps of R4.4-5, stopping at the first that ends the level [R4.4-4].
     fn tick(&mut self, tick: u16, mask: InputMask) -> Result<Option<EndReason>, Error> {
         self.input(mask);
-        if mask.contains(InputMask::X) {
-            self.player.abandon_cut(&mut self.grid);
-            return Ok(Some(EndReason::Committed));
-        }
         let moves = self
             .player
             .step(&mut self.grid, &self.bosses, mask, &mut self.stack)

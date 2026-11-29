@@ -49,11 +49,11 @@ export function closedRun(core: Core, levels: Uint8Array[]): RunRecord {
   return { ...record, journals: runLevels(record, levels).map((level, levelIndex) => hex(closed(level, levelIndex))) };
 }
 
-/** Controls that claim a little of each level, then commit it at tick 60. */
+/** Controls that claim a little of each level, then stand still from tick 60 until it ends. */
 const CLAIM_STEPS: [number, Control[]][] = [
   [0, ["up"]],
   [40, ["right"]],
-  [60, ["x"]],
+  [60, []],
 ];
 
 /** `revealedRun` with its six levels played by CLAIM_STEPS. */

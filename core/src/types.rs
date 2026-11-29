@@ -90,7 +90,8 @@ impl InputMask {
     pub const IGNORED_A: Self = Self(1 << 4);
     /// Bit 5, B (the slow shield) until rules version 3: the rules ignore it.
     pub const IGNORED_B: Self = Self(1 << 5);
-    pub const X: Self = Self(1 << 6);
+    /// Bit 6, X (the commit) until rules version 6: the rules ignore it.
+    pub const IGNORED_X: Self = Self(1 << 6);
     const RESERVED: u8 = 1 << 7;
 
     /// The mask of these bits, or `None` if the reserved bit 7 is set.

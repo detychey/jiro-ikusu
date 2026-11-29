@@ -3,7 +3,7 @@
     "source": "zk-prove.yml run 46141462459, job prove (level), on a 4-CPU runner, segment_po2 19 (plan M5.17)",
     "mode": "level",
     "vectors": [
-      "vectors/game/commit-at-tick-0.json"
+      "contracts/test/fixtures/rules-v5/commit-at-tick-0.json"
     ],
     "imageId": "0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd",
     "seal": "0xe71e662018e50382c09d3687e4c2eebc1a4f70d6ce0e5f346005c46647d8169de81c953521538f547dc00fd732932bb77e573b605a6a5b10277440d3733d1aaf73cd5ece2370d6481fd567cfeca8c858c8bad6876298ecafb186620eb60be4f024cc53d6066ae8ccfb179c799920a386a49e565f74719180ddd2bae7043117c0a45e7c8726771d2b2a85f129477902fb6c278023d52dcdb14b0f8a9309dfa09db71418bc2add8396640059852916257c0406c9f94d06635a8aa01a665fb0c280986ddd9806aca74508b6b4bdcf0151c4e02b125fb079008c5692d4d51fc74e97fee197b02beb72bd9e12639be4b2e0a54cf3c690fdfbdfbe07e8f46dad7476dfe9109e31",
@@ -13,12 +13,12 @@
     "source": "zk-prove.yml run 46141462459, job prove (run), on a 4-CPU runner, segment_po2 19 (plan M5.17)",
     "mode": "run",
     "vectors": [
-      "vectors/game/commit-at-tick-0.json",
-      "vectors/game/commit-during-cut.json",
-      "vectors/game/fast-cut.json",
-      "vectors/game/event-at-last-tick.json",
-      "vectors/game/fast-cut-close-first-sub-step.json",
-      "vectors/game/last-life-on-last-tick.json"
+      "contracts/test/fixtures/rules-v5/commit-at-tick-0.json",
+      "contracts/test/fixtures/rules-v5/commit-during-cut.json",
+      "contracts/test/fixtures/rules-v5/fast-cut.json",
+      "contracts/test/fixtures/rules-v5/event-at-last-tick.json",
+      "contracts/test/fixtures/rules-v5/fast-cut-close-first-sub-step.json",
+      "contracts/test/fixtures/rules-v5/last-life-on-last-tick.json"
     ],
     "imageId": "0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd",
     "seal": "0xe71e66201ed9da1c02060cde70b5a71fbad9565338ea42d2d91f02d42a9a921f087aa9132a0b91345e44e3934be2d114b50db08273937c7fefc6594d8632d62eb5c044f4161e967fe3e7969f8f996275fb1ab3d2b0fd18edc3896e909f18848f8b1befd7132ca3ba0603eabbd65e0458c8c4690e56b2cde24c31e56dc76d41b2c3cb079e0f7274a20767987ff97ede295817171111c05e80f2707d198c6c76f60268f9c928b40344f19258e82564abfd8ec6c0ba479bad77cadb6efa609d063fe62e115716cb6795bc3db4f4d5ace3364192a82a369bc88bad01e9204d0f6fb68a84b4b912878d282f143dc6c472e652d79fc170ffdebfa64b948ecd1c7b2fad0bd42a9a",
@@ -28,7 +28,7 @@
     "source": "zk-prove.yml run 46141465035, job prove (level), on a 4-CPU runner, segment_po2 20 (plan M5.17)",
     "mode": "level",
     "vectors": [
-      "vectors/game/worst-case.json"
+      "contracts/test/fixtures/rules-v5/worst-case.json"
     ],
     "imageId": "0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd",
     "seal": "0xe71e662014b3d3db989072e354f8b09cf33a80a1fd715a2db596d6220ebec965509d763620321ef61dd8fe024db982de3f6e990f6156e15891735fdb0bebb077e3b6730511f3a618bdc9372094cdde1d1df138e22e56f5b28a9fd8a27d9a75efff276fa62400c88c861d22d619cfd42fd2af237f0f8095e7a7f56be64422ce48fd70027708a9d7ebf729850181309c0b4dce41c06212b15e0f77a29ac4cdc44b9e28dbb00d79b0ee992d7422ae99f07f422b609b49f4d29eaf1e79b3206bb8e8be2c3a5b1f429b0c9862c8d2f4c5e8b294fcead97e285f3918865dd017da0e25b7e7d8c518f05da6e1eb8ceec472c9c9befe6121aeb206de6fd0747c9d9160b66ff9e7fb",

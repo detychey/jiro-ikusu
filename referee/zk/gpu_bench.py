@@ -27,9 +27,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # The run1 input is the run file of challengeRun, the CPU proof of record of
 # contracts/test/fixtures/zk-proofs.json (plan M5.17): a run of testnet-1's paid levels.
 PROOF_OF_RECORD = json.loads((REPO_ROOT / "contracts/test/fixtures/zk-proofs.json").read_text())["challengeRun"]
-# zk-host of rules version 5 (plan M5.20), built on risc0-zkvm 3.1.0 at the fixed path, and the
-# selector of the 3.1 Groth16 verifier (plan M5.10).
-IMAGE_ID = "0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd"
+# zk-host of rules version 6 (plan M5.24), built on risc0-zkvm 3.1.0 at the fixed path, and the
+# selector of the 3.1 Groth16 verifier (plan M5.10). The proof of record and its run file are of
+# rules version 5 until the fixtures are proven again on rules version 6 (plan M5.24's owner round).
+IMAGE_ID = "0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22"
 SELECTOR = "0xe71e6620"
 SEASON = REPO_ROOT / "seasons/testnet-1.json"
 RUN_1_SCORE = PROOF_OF_RECORD["nativeReplay"]["score"]
@@ -39,7 +40,7 @@ MIN_PO2, MAX_PO2 = 16, 21
 WARM_ROLES = ("ladder", "sweep")
 MIN_REPEATS = 3
 
-SMALL_VECTORS = ("commit-at-tick-0", "commit-during-cut", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
+SMALL_VECTORS = ("ignored-x-during-cut", "capture-edge-rectangle", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
 # The ladder: committed run-mode inputs of 8 to 157 segments of 2^20 cycles, smallest first.
 INPUTS = {
     "small": [f"vectors/game/{name}.json" for name in SMALL_VECTORS],
