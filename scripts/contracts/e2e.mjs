@@ -73,7 +73,7 @@ const SEASON = {
   runFee: 50_000_000_000_000n,
   rakeBp: 1_000,
   length: 30n,
-  grace: 300n,
+  grace: 420n,
   commitSlack: 30n,
 };
 const BACKEND_OF = { local: "mock", "nitro-devnode": "stylus" };
@@ -326,6 +326,15 @@ function playRun(context, runNonce) {
   });
 }
 
+/** The bots' run with the fewest ticks: on each level, the policy's journal that ends soonest. */
+function shortestRun(context, runNonce) {
+  return [0, 1, 2, 3, 4, 5].map((levelIndex) =>
+    POLICIES.map((policy) => ({ ...scored(context, playtest(context, runNonce, levelIndex, policy)), policy })).reduce((best, played) =>
+      played.outcome.ticksUsed < best.outcome.ticksUsed ? played : best,
+    ),
+  );
+}
+
 /** The six drawn levels closed unplayed: the core's header and no event (README §7.2). */
 function unplayedJournals(context, runNonce) {
   return [0, 1, 2, 3, 4, 5].map((levelIndex) => {
@@ -417,9 +426,9 @@ async function runCases(context) {
 
   happy.levels = playRun(context, happy.runNonce);
   fallback.levels = playRun(context, fallback.runNonce);
-  // Unplayed levels play on to their end since rules version 6, so the late run is played: its
-  // deadline stays within the season's grace.
-  late.levels = playRun(context, late.runNonce);
+  // Unplayed levels play on to their end since rules version 6, so the late run is played, with
+  // the journals that end soonest: its deadline stays within the season's grace.
+  late.levels = shortestRun(context, late.runNonce);
   copied.levels = happy.levels;
   wrongRules.levels = unplayedJournals(context, wrongRules.runNonce).map((level) => withRulesVersion(level, CALIBRATION.rulesVersion + 1));
   for (const run of Object.values(runs)) {
