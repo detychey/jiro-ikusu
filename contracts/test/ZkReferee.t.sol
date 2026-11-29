@@ -37,9 +37,11 @@ contract ZkRefereeTest is SettlementFixture, ZkFixtures {
         number = openSeason(calibrationParams(zkReferee));
     }
 
-    /// The run proof is of a run of testnet-1's paid levels and equal weights (plan M5.17).
+    /// The run proof is of a run of testnet-1's paid levels and equal weights on rules version 5
+    /// (plan M5.17), whose season file is frozen beside the fixtures until they are proven again
+    /// on rules version 6 (plan M5.24).
     function calibrationFile() internal pure override returns (string memory) {
-        return "seasons/testnet-1.json";
+        return "contracts/test/fixtures/rules-v5/testnet-1.json";
     }
 
     function imageIdOf(string memory fixture) private view returns (bytes32) {
