@@ -25,11 +25,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # The run1 input is the run file of challengeRun, the CPU proof of record of
-# contracts/test/fixtures/zk-proofs.json (plan M5.17): a run of testnet-1's paid levels.
+# contracts/test/fixtures/zk-proofs.json (plan M5.25): a run of testnet-1's paid levels on rules
+# version 6, its six clears kept whole.
 PROOF_OF_RECORD = json.loads((REPO_ROOT / "contracts/test/fixtures/zk-proofs.json").read_text())["challengeRun"]
 # zk-host of rules version 6 (plan M5.24), built on risc0-zkvm 3.1.0 at the fixed path, and the
-# selector of the 3.1 Groth16 verifier (plan M5.10). The proof of record and its run file are of
-# rules version 5 until the fixtures are proven again on rules version 6 (plan M5.24's owner round).
+# selector of the 3.1 Groth16 verifier (plan M5.10).
 IMAGE_ID = "0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22"
 SELECTOR = "0xe71e6620"
 SEASON = REPO_ROOT / "seasons/testnet-1.json"
@@ -40,15 +40,15 @@ MIN_PO2, MAX_PO2 = 16, 21
 WARM_ROLES = ("ladder", "sweep")
 MIN_REPEATS = 3
 
-SMALL_VECTORS = ("ignored-x-during-cut", "capture-edge-rectangle", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
-# The ladder: committed run-mode inputs of 8 to 157 segments of 2^20 cycles, smallest first.
+SMALL_VECTORS = ("ignored-x-during-cut", "clear-and-last-life", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
+# The ladder: committed run-mode inputs of 8 to 204 segments of 2^20 cycles, smallest first.
 INPUTS = {
     "small": [f"vectors/game/{name}.json" for name in SMALL_VECTORS],
     "run1": [PROOF_OF_RECORD["runFile"], "--season", PROOF_OF_RECORD["season"]],
-    "mid": [f"vectors/levels/{level:02d}-worst.json" for level in (5, 6, 9, 11, 12, 13)],
-    "high": [f"vectors/levels/{level:02d}-synthetic.json" for level in (1, 2, 7, 9, 12, 15)],
-    "heaviest": [f"vectors/levels/{name}.json" for name in ("12-worst", "14-worst", "07-worst", "03-worst", "08-worst", "13-synthetic")],
-    "overcap": ["vectors/levels/12-worst.json"] * 6,
+    "mid": [f"vectors/levels/{level:02d}-synthetic.json" for level in (1, 2, 7, 9, 12, 15)],
+    "high": [f"vectors/levels/{level:02d}-worst.json" for level in (5, 6, 9, 11, 12, 13)],
+    "heaviest": [f"vectors/levels/{name}.json" for name in ("13-worst", "04-worst", "12-worst", "14-worst", "03-worst", "10-worst")],
+    "overcap": ["vectors/levels/13-worst.json"] * 6,
 }
 # Each round in another order, so that a drift of the card is not tied to the size.
 ROUND_ORDERS = (
@@ -57,10 +57,10 @@ ROUND_ORDERS = (
     ["mid", "overcap", "small", "heaviest", "run1", "high"],
 )
 SWEEP_INPUTS = ("run1", "heaviest")
-# 4 CPUs: docs/VERIFICATION.md, Proving for small and Generation 3's fixtures for run1.
+# 4 CPUs: docs/VERIFICATION.md, Proving for small and Generation 4's fixtures for run1.
 CPU_SECONDS = {
     "small": {"segment_proofs_s": 2772.9, "recursion_s": 357.0, "groth16_s": 167.3, "total_s": 3297.2},
-    "run1": {"segment_proofs_s": 6446.8, "recursion_s": 1050.7, "groth16_s": 231.0, "total_s": 7728.5},
+    "run1": {"segment_proofs_s": 13853.8, "recursion_s": 2014.1, "groth16_s": 219.1, "total_s": 16087.0},
 }
 # Proving cycles of scripted players' runs, estimated from cycle fits, not people.
 PLAYER_RUNS = (
