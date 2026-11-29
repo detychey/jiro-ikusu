@@ -1,7 +1,7 @@
 {
   "network": "arbitrum-sepolia",
   "calibration": null,
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "levelIds": [
     "0x127654524bc975e3e69dae2059a65e743a3c770da7fc3fb06bb9efc3b9ae4853",
     "0x6bbe6d7340a1282c2668c3db0ef2924e3fda4340bd390cb77bfb1be63a07d787",

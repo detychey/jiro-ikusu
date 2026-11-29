@@ -5,7 +5,17 @@ Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at
 ## 1. Before you play
 
 - **A desktop browser with a keyboard,** and a browser wallet such as MetaMask. The Challenge page adds Arbitrum Sepolia to the wallet and switches to it.
-- **Test ETH on Arbitrum Sepolia,** from one of the faucets on [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list), which the Challenge page also links. A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs.
+- **Test ETH on Arbitrum Sepolia.** A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs. When your wallet holds less than one run needs, the Challenge page shows how much, and these options (requirements as each faucet's page stated them on 2026-11-29):
+
+  | Option | What it requires | What it gives |
+  |---|---|---|
+  | [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/), then the [Arbitrum bridge](https://bridge.arbitrum.io/?sourceChain=sepolia&destinationChain=arbitrum-sepolia) | No mainnet ETH and no account: a captcha and some minutes of mining in the browser tab | At least 0.05 Sepolia ETH a claim, on Ethereum's Sepolia; a deposit on the bridge moves it to Arbitrum Sepolia in about 15 to 30 minutes, and pays a little Sepolia gas |
+  | [Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) | At least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address | 0.1 ETH every 24 hours |
+  | [QuickNode](https://faucet.quicknode.com/arbitrum/sepolia) | A small ETH balance on Ethereum mainnet, at the same address (the amount is not stated) | A drip every 12 hours, its size shown once the address is entered |
+  | [GetBlock](https://getblock.io/faucet/arb-sepolia/) | A GetBlock account, and at least 0.005 ETH on Arbitrum One at the same address | 0.1 ETH every 24 hours |
+  | [Ask us](https://github.com/detychey/jiro-ikusu/issues/new?title=Test%20ETH%20on%20Arbitrum%20Sepolia) | A GitHub account: open an issue with your address | Enough for a few runs |
+
+  If you have no mainnet history, the first or the last is your way in. [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list) has more.
 - **Practice first** in Training, on the [home page](https://jiro-ikusu.win): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls
@@ -13,14 +23,13 @@ Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at
 | Key | Control |
 |---|---|
 | Arrow keys | Move: on the border, or into the field to cut; a cut runs two cells per tick |
-| X | Commit: end the level now and keep its claim |
 
-X is the key that prints that letter on your keyboard layout, where the browser reports it (Chrome and Edge). Elsewhere it sits at the QWERTY place of that letter; the Controls panel shows which. Every control can be rebound there, and the choice is kept in your browser.
+There is no other control: no key ends a level early (rules version 6). Every direction can be rebound in the Controls panel, and the choice is kept in your browser.
 
 ## 3. Rules that matter for a run
 
 - **You capture the field** by cutting from the border and back. A Challenge level is cleared at its target claim, 50 % of the field, and gives you 3 more lives than the same level in Training, whose targets are 70 % to 81.5 %. On the four levels with two bosses, a capture that separates them also clears the level once you hold half the target, 25 % of the field. A level lasts at most 3 minutes.
-- **Running out of lives scores 0 for the level.** X banks the claim you have: commit when the rest of the level is not worth the risk.
+- **Running out of lives scores 0 for the level.** A level ends when it is cleared, at its time limit, or when the last life is lost; there is no key to bank a claim, so every cut until the end risks the claim you hold.
 - **A run is six levels,** drawn from the 16 paid levels by the chain after you pay, and played back to back. Each level is one paid game.
 - **Every game earns a ticket:** your claim over the level's target, capped at 1, or 0 when you ran out of lives. A cleared level is a full ticket.
 - **The house bot plays too.** One bot run a day comes from `0x534379c3CB4119601811eCFE89DDd50bb4dF11B6`, the operator's tester key (README §7.4, D22). Its games share the pot like yours, and the season's report counts people's games apart from the bot's.

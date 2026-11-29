@@ -8,7 +8,9 @@ use jiro_core::types::{Dir, InputMask, Pos};
 
 use super::game::{GameCase, calm, check, minion_pos, recorded};
 use super::level::{open_field, with_minions};
-use super::play::{Run, at, first_run, header, in_boss, neighbor, record, script};
+use super::play::{
+    Run, at, first_run_until, header, in_boss, neighbor, record, record_until, script_then_stop,
+};
 
 pub fn cases() -> Result<Vec<GameCase>, String> {
     let mut cases = boss_body_steps()?;
@@ -23,7 +25,7 @@ pub fn cases() -> Result<Vec<GameCase>, String> {
 
 /// A minion on the bottom border at (40, 59), moving W every tick from tick 0: at the start of
 /// tick t it stands at (40 − t, 59).
-fn with_border_minion(level: Level) -> Level {
+pub fn with_border_minion(level: Level) -> Level {
     Level {
         minion_period: 1,
         respawn_delay: 20,
@@ -35,27 +37,23 @@ fn lost_a_life(before: &Game, after: &Game) -> bool {
     after.player.lives < before.player.lives
 }
 
-/// Commits on the tick after the first life lost; until then, plays `policy`.
-fn until_hit(mut policy: impl FnMut(&Game) -> InputMask) -> impl FnMut(&Game) -> InputMask {
+/// Plays `policy` until the first life lost, then stops (`record_until`): the tick of the hit is
+/// the level's last.
+fn until_hit(mut policy: impl FnMut(&Game) -> InputMask) -> impl FnMut(&Game) -> Option<InputMask> {
     let mut lives = None;
     move |game| {
         let start = *lives.get_or_insert(game.player.lives);
-        if game.player.lives < start {
-            InputMask::X
-        } else {
-            policy(game)
-        }
+        (game.player.lives >= start).then(|| policy(game))
     }
 }
 
 /// COV-03: the player steps onto the bottom-right cell of the still boss's body, from below and
 /// from the right.
 fn boss_body_steps() -> Result<Vec<GameCase>, String> {
-    let level = calm((25, 40));
-    let level_header = header(&level, super::journal::header().run_nonce);
-    let below = record(
-        &level,
-        &level_header,
+    let run_nonce = super::journal::header().run_nonce;
+    let (level, level_header, below) = record_until(
+        &calm((25, 40)),
+        run_nonce,
         until_hit(|game| {
             let (boss, player) = (game.bosses.first.pos, game.player.pos);
             toward_column(player, boss.x + 4).unwrap_or(InputMask::UP)
@@ -63,11 +61,9 @@ fn boss_body_steps() -> Result<Vec<GameCase>, String> {
     )?;
     // The fast cut climbs from row 58 two rows a tick, so it stops on even rows: from below, the
     // body's bottom row must be odd, and from the right, even.
-    let right_level = calm((25, 41));
-    let right_header = header(&right_level, super::journal::header().run_nonce);
-    let right = record(
-        &right_level,
-        &right_header,
+    let (right_level, right_header, right) = record_until(
+        &calm((25, 41)),
+        run_nonce,
         until_hit(|game| {
             let (boss, player) = (game.bosses.first.pos, game.player.pos);
             // Tick 0 moves the boss, so the corner's column is known from tick 1.
@@ -110,7 +106,7 @@ fn boss_body_steps() -> Result<Vec<GameCase>, String> {
             &level,
             level_header,
             below,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
         recorded(
             "step-onto-boss-from-right",
@@ -118,7 +114,7 @@ fn boss_body_steps() -> Result<Vec<GameCase>, String> {
             &right_level,
             right_header,
             right,
-            EndReason::Committed,
+            EndReason::TimeLimit,
         )?,
     ])
 }
@@ -136,11 +132,9 @@ fn toward_column(player: Pos, column: u8) -> Option<InputMask> {
 
 /// COV-04: the swap on the rail.
 fn minion_meetings() -> Result<GameCase, String> {
-    let level = with_border_minion(calm((25, 10)));
-    let level_header = header(&level, super::journal::header().run_nonce);
-    let swap = record(
-        &level,
-        &level_header,
+    let (level, level_header, swap) = record_until(
+        &with_border_minion(calm((25, 10))),
+        super::journal::header().run_nonce,
         until_hit(|game| {
             if minion_pos(game, 0) == Some(at(game.player.pos.x + 1, 59)) {
                 InputMask::RIGHT
@@ -168,7 +162,7 @@ fn minion_meetings() -> Result<GameCase, String> {
         &level,
         level_header,
         swap,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }
 
@@ -200,7 +194,7 @@ fn several_hits() -> Result<Vec<GameCase>, String> {
     variants
         .into_iter()
         .map(|(name, first_hit_at, tags)| {
-            let (level_header, run) = first_run(
+            let (level, level_header, run) = first_run_until(
                 name,
                 &level,
                 || {
@@ -212,12 +206,12 @@ fn several_hits() -> Result<Vec<GameCase>, String> {
                             _ => 31,
                         };
                         if pressed == 2 || (pressed == 1 && first_hit_at.is_none()) {
-                            InputMask::X
+                            None
                         } else if minion_x == Some(press_at) {
                             pressed += 1;
-                            InputMask::UP
+                            Some(InputMask::UP)
                         } else {
-                            InputMask::NONE
+                            Some(InputMask::NONE)
                         }
                     })
                 },
@@ -243,7 +237,7 @@ fn several_hits() -> Result<Vec<GameCase>, String> {
                 &level,
                 level_header,
                 run,
-                EndReason::Committed,
+                EndReason::TimeLimit,
             )
         })
         .collect()
@@ -323,13 +317,11 @@ fn same_tick_ends() -> Result<Vec<GameCase>, String> {
 /// cut's start.
 fn respawn_after_bottom_captured() -> Result<GameCase, String> {
     let name = "respawn-after-bottom-captured";
-    let level = calm((40, 20));
-    let level_header = header(&level, super::journal::header().run_nonce);
     let mut captures = 0;
     let mut captured = 0;
-    let run = record(
-        &level,
-        &level_header,
+    let (level, level_header, run) = record_until(
+        &calm((40, 20)),
+        super::journal::header().run_nonce,
         until_hit(move |game: &Game| {
             if game.captured > captured {
                 captures += 1;
@@ -361,7 +353,7 @@ fn respawn_after_bottom_captured() -> Result<GameCase, String> {
         &level,
         level_header,
         run,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }
 
@@ -369,18 +361,20 @@ fn respawn_after_bottom_captured() -> Result<GameCase, String> {
 /// rail cell in row-major order, (0, 0), since its spawn is off the rail too.
 fn minion_stranded_respawns() -> Result<GameCase, String> {
     let name = "minion-stranded-respawns";
-    let level = Level {
-        minion_period: 255,
-        respawn_delay: 20,
-        ..with_minions(calm((25, 10)), &[(41, 59)])
-    };
-    let level_header = header(&level, super::journal::header().run_nonce);
     let steps = [
         (InputMask::UP, 3),
         (InputMask::RIGHT, 29),
         (InputMask::NONE, 25),
     ];
-    let run = record(&level, &level_header, script(&steps, InputMask::X))?;
+    let (level, level_header, run) = record_until(
+        &Level {
+            minion_period: 255,
+            respawn_delay: 20,
+            ..with_minions(calm((25, 10)), &[(41, 59)])
+        },
+        super::journal::header().run_nonce,
+        script_then_stop(&steps),
+    )?;
     let destroyed_at = run
         .ticks()
         .position(|(before, _, after)| {
@@ -410,7 +404,7 @@ fn minion_stranded_respawns() -> Result<GameCase, String> {
         &level,
         level_header,
         run,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }
 
@@ -427,17 +421,12 @@ fn boss_bumps_trail() -> Result<GameCase, String> {
         },
         ..open_field()
     };
-    let (level_header, run) = first_run(
+    let (level, level_header, run) = first_run_until(
         name,
         &level,
         || {
-            Box::new(until_hit(|game: &Game| {
-                if game.ticks_used > 200 {
-                    InputMask::X
-                } else {
-                    InputMask::UP
-                }
-            }))
+            let mut up = until_hit(|_: &Game| InputMask::UP);
+            Box::new(move |game: &Game| (game.ticks_used <= 200).then(|| up(game)).flatten())
         },
         |run| {
             run.ticks().any(|(before, ran, after)| {
@@ -457,6 +446,6 @@ fn boss_bumps_trail() -> Result<GameCase, String> {
         &level,
         level_header,
         run,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }

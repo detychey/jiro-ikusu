@@ -10,7 +10,7 @@ from pathlib import Path
 
 import gpu_bench
 
-SEGMENTS = {"small": 8, "run1": 18, "mid": 58, "high": 77, "heaviest": 138, "overcap": 157}
+SEGMENTS = {"small": 8, "run1": 36, "mid": 77, "high": 99, "heaviest": 156, "overcap": 204}
 EXPECTED = gpu_bench.expected_proof()
 RUN_1_SHA256 = "0x" + hashlib.sha256(bytes.fromhex(EXPECTED["publicValues"][2:])).hexdigest()
 MACHINE = """=== BEGIN gpu-measure ===
@@ -320,7 +320,7 @@ class SummaryTest(BenchDirectory):
         self.write_records(complete_benchmark())
         self.summarize()
         line = next(line for line in (self.out / "onchain.txt").read_text().splitlines() if line.startswith("overcap-p20-r1 "))
-        score = gpu_bench.read_json(gpu_bench.REPO_ROOT / "vectors/levels/12-worst.json")["outcome"]["levelScore"] * 6
+        score = gpu_bench.read_json(gpu_bench.REPO_ROOT / "vectors/levels/13-worst.json")["outcome"]["levelScore"] * 6
         self.assertEqual(line.split()[:3], ["overcap-p20-r1", str(score), "--vectors"])
 
     def test_the_next_segment_size_is_kept_when_it_fits_and_is_faster(self):

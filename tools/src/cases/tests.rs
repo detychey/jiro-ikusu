@@ -56,7 +56,6 @@ fn the_fixed_set_ends_in_every_way() {
         })
         .collect();
     let all = [
-        EndReason::Committed,
         EndReason::Cleared,
         EndReason::OutOfLives,
         EndReason::TimeLimit,

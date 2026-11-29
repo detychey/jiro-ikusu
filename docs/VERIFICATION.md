@@ -1122,6 +1122,40 @@ The native replay gives a run score of 9,340, 503 ticks and 1 clear, which `ZkRe
 
 **Onchain.** An `eth_call` of `verify(seal, imageId, sha256(publicValues))` on the 3.1 stop `0xA1DC…bA29` on Arbitrum Sepolia returns for all four (block 333,451,585), at 287,588 to 287,612 gas (`cast estimate`, the transaction included); with the digest changed to `0x…01`, each reverts with `VerificationFailed()`.
 
+## Rules version 6: the gate set without the commit
+
+Plan M5.24, 2026-11-29, image id `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` ([`reports/rules-v6-2026-11-29.md`](../reports/rules-v6-2026-11-29.md)). `zk-host execute vectors/levels/`: all 32 vectors pass. The heaviest vector is now `13-worst`, at 34,021,451 user and 35,651,584 proving cycles in 34 segments, within the work budget's bound of about 62 million a level. The heaviest vectors of the six heaviest levels take 163,872,768 proving cycles, against 144,179,200 on rules version 5; over the 8,008 draws, a run takes 96.7 to 163.9 million, median 126.1 million. The reference mix's runs on the paid copies are those of rules version 5, 36.3 million proving cycles on average over 20 runs. Plan M5.25 proved the four fixtures again on rules version 6 ([Generation 4's fixtures](#generation-4s-fixtures-rules-version-6)).
+
+## Generation 4's fixtures: rules version 6
+
+Plan M5.25, 2026-11-29: the four proofs of [`contracts/test/fixtures/zk-proofs.json`](../contracts/test/fixtures/zk-proofs.json) proven again on rules version 6 (M5.24, no commit), from `343ebc6`, the M5.24 branch at `4fb528e` with `zk-prove.yml`'s new defaults. Every input is byte-identical on `main` at `7aacf52`, where M5.24 merged, and the guest has not changed since `4fb528e`. The verify guest's image id is `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` at the fixed path, on the runners and in the container (a bind mount of the worktree at `/home/runner/work/jiro-ikusu/jiro-ikusu`, in a private mount namespace). RISC Zero 3.1.0, the Groth16 image `risczero/risc0-groth16-prover:v2026-10-20.1`. The proofs commit the live files of `vectors/game/`, so `contracts/test/fixtures/rules-v5/`, M5.24's copies of rules version 5's inputs, is gone.
+
+| Proof | Source, 4 CPUs | Inputs | Segment limit | Segments | Proving cycles (user) | Segment proofs | Recursion | Groth16 | Total | Peak memory |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `level` | dispatch run [46274125335](https://github.com/detychey/jiro-ikusu/actions/runs/46274125335) of `zk-prove.yml`, job `prove (level)` | `ignored-x-during-cut` | 2^19 | 3 | 1,310,720 (1,059,681) | 597.3 s | 251.1 s | 248.8 s | 1,097.1 s | 7,550 MiB |
+| `run` | the same run, job `prove (run)` | the six small vectors | 2^19 | 16 | 8,388,608 (7,340,752) | 3,834.7 s | 1,558.5 s | 246.5 s | 5,639.8 s | 7,630 MiB |
+| `worstCase` | dispatch run [46274128447](https://github.com/detychey/jiro-ikusu/actions/runs/46274128447), job `prove (level)` | `worst-case` | 2^20 | 30 | 31,457,280 (29,628,827) | 11,609.7 s | 1,940.9 s | 163.5 s | 13,714.1 s | 9,412 MiB |
+| `challengeRun` | the agent container | `zk-run.json`, `seasons/testnet-1.json` | 2^20 | 36 | 36,765,696 (34,954,171) | 13,853.8 s | 2,014.1 s | 219.1 s | 16,087.0 s | 9,406 MiB |
+
+All four say `verified: yes` and have a 260-byte seal of selector `0xe71e6620` and the image id above. The six small vectors, `zk-prove.yml`'s new default, are `ignored-x-during-cut`, `clear-and-last-life`, `fast-cut`, `event-at-last-tick`, `fast-cut-close-first-sub-step` and `last-life-on-last-tick`. `commit-at-tick-0` and `commit-during-cut` went with the commit: `ignored-x-during-cut`, M5.24's replacement for both, is the level proof, and `clear-and-last-life`, 8 ticks, adds a clear. The public values of the three Actions proofs are byte-identical to those of a dev-mode proof of the same inputs, sha256 `0x558f10f0…0ecb` (`level`), `0x1128894d…88f1` (`run`) and `0xe9a7a583…6572` (`worstCase`); `challengeRun`'s, `0x9ef83fa4…e0fd`, too. `challengeRun` ran from 15:22 to 19:50 UTC, while another session's builds and tests shared the four CPUs, so its times are slower than an idle machine's.
+
+**The run file** [`zk-run.json`](../contracts/test/fixtures/zk-run.json) is again run 1 of `ZkRefereeTest`'s deployment, at `Challenge` `0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9` on chain 31337, with the nonce `0xaab42536…68a9` and the draw slots 1, 9, 2, 7, 13 and 3, in a season of testnet-1's paid levels at equal weights of 10,000 bp, which `ZkReferee.t.sol` opens from [`seasons/testnet-1.json`](../seasons/testnet-1.json). The `bold` bot cleared all six on rules version 6 (`jiro-tools playtest --levels levels/paid --policy bold --nonce … --level-index i`), with the same events as on rules version 5. Generation 3's fixture closed five levels at tick 30 with an X, which rules version 6 ignores, and a level now plays on to its end. So all six stay whole, in 36 segments instead of 18, and every clear is in the proof.
+
+| Level index | Level | Draw slot | Weight | End reason | Claim | Ticks used | Score | Journal |
+|---:|---|---:|---:|---|---:|---:|---:|---:|
+| 0 | `02-sentry` (paid) | 1 | 10,000 | Cleared | 5,315 | 280 | 5,315 | 140 B |
+| 1 | `10-maze` (paid, twin bosses) | 9 | 10,000 | Cleared | 6,443 | 348 | 6,443 | 350 B |
+| 2 | `03-heavy` (paid) | 2 | 10,000 | Cleared | 5,912 | 161 | 5,912 | 122 B |
+| 3 | `08-storm` (paid) | 7 | 10,000 | Cleared | 6,082 | 389 | 6,082 | 356 B |
+| 4 | `14-titan` (paid) | 13 | 10,000 | Cleared | 5,083 | 203 | 5,083 | 185 B |
+| 5 | `04-pair` (paid) | 3 | 10,000 | Cleared | 5,755 | 227 | 5,755 | 170 B |
+
+The native replay gives a run score of 34,590, 1,608 ticks and 6 clears, which `ZkReferee.t.sol` expects in `RunSettled`.
+
+**Tests and gas.** `cd contracts && forge test --match-contract 'ZkVerify|ZkReferee' --gas-report`, forge 1.8.6, solc 0.8.28: all 24 tests pass, 9 of `ZkVerify` and 15 of `ZkReferee`. Groth16 `verify` takes 227,591 gas at most and `verifyProof` 215,599, as before. `ZkReferee.verifyRun` of `challengeRun` takes 251,328 gas called directly and 268,153 through the emergency stop (`test_Gas_VerifyRunThroughTheEmergencyStop`), and `settleRun` 498,941 in the test's call frame, 8,031 more than generation 3's fixture: its six journals are 1,323 bytes instead of 792.
+
+**Onchain.** An `eth_call` of `verify(seal, imageId, sha256(publicValues))` on the 3.1 stop `0xA1DC…bA29` on Arbitrum Sepolia returns for all four (block 333,735,883), at 292,702 to 292,726 gas (`cast estimate`, the transaction included). With the digest changed to `0x…01`, each reverts with `VerificationFailed()`.
+
 ## Proving on a GPU
 
 Plan M5.9, measured on 2026-11-26 with [`referee/zk/gpu-measure.sh`](../referee/zk/README.md#proving-on-a-gpu) at commit `0d5f7c6`: `zk-host` with the `cuda` feature on RISC Zero 3.1.0, on a rented card. The summary, the record of each proof, the machine and the archive are in [`reports/gpu-bench-2026-11-26/`](../reports/gpu-bench-2026-11-26/summary.md); `gpu-run-1.log` and `gpu-heaviest.log` at the repository's root hold the first proof of `run1` and of `heaviest`.

@@ -124,7 +124,7 @@ impl Search {
         self.expected = line.as_ref().map(|line| state_hash(&line.game));
         self.plan = match line {
             Some(line) => line.plan.stack(),
-            None => vec![fallback(game)],
+            None => vec![InputMask::NONE],
         };
     }
 }
@@ -132,15 +132,6 @@ impl Search {
 /// The ticks left beyond the reserve.
 fn spare_ticks(game: &Game) -> u16 {
     (game.time_limit - game.ticks_used).saturating_sub(RESERVE_TICKS)
-}
-
-/// The mask when no line keeps every life: X at the last life, which banks the claim rather
-/// than lose the level (D5), and otherwise one tick standing.
-fn fallback(game: &Game) -> InputMask {
-    match game.player.lives {
-        1 => InputMask::X,
-        _ => InputMask::NONE,
-    }
 }
 
 /// Masks, run-length: each with the ticks it is held for.

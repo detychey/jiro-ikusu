@@ -6,7 +6,7 @@
 //      0xA1DC…bA29 (the real verifier contracts, not a mock), Season, Challenge; then season.mjs's
 //      openSeason with seasons/testnet-1.json, level tool and stop checks included;
 //   7. the happy path, settled with the real Groth16 run proof of contracts/test/fixtures
-//      (challengeRun, a run of testnet-1's paid levels, plan M5.17);
+//      (challengeRun, a run of testnet-1's paid levels on rules version 6, plan M5.25);
 //   8. the full six-journal commit;
 //   then isSolvent and the preflight's solvency row, its RISC Zero verifier row read through the
 //   new ZkReferee, the gas table and the measurements.

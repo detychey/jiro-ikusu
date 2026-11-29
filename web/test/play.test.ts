@@ -14,13 +14,12 @@ async function playVector(name: string) {
 }
 
 /** A scripted Training run on the open-field level: a cut up, left and down that captures, then
- *  a commit. */
+ *  standing still until the time limit. */
 const SCRIPT: [number, Control[]][] = [
   [0, ["up"]],
   [10, ["left"]],
   [20, ["down"]],
   [32, []],
-  [40, ["x"]],
 ];
 const scripted = (tick: number) => SCRIPT.find(([at]) => at === tick)?.[1];
 

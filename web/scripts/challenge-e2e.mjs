@@ -44,11 +44,11 @@ const SETTLER = 3;
 const FORWARDER_OWNER = 8;
 const CLOSER = 9;
 /** The bot of each level index: a mix of the playtest policies, for a mix of end reasons. */
-const POLICIES = ["greedy", "random-walk", "committer", "bold", "edge-nibbler", "greedy"];
+const POLICIES = ["greedy", "random-walk", "hedger", "bold", "edge-nibbler", "greedy"];
 /** For --reload-after-end: the end reason wanted, and the policies to try for it, in order. */
 const ENDS = {
   "out-of-lives": { endReason: "Out of lives", policies: ["random-walk", "edge-nibbler", "bold", "greedy"] },
-  cleared: { endReason: "Cleared", policies: ["greedy", "bold", "committer", "edge-nibbler"] },
+  cleared: { endReason: "Cleared", policies: ["greedy", "bold", "hedger", "edge-nibbler"] },
 };
 
 class Reload extends Error {}
@@ -106,11 +106,10 @@ async function e2e(load, options) {
   const { connectMockArbSys } = await load("/src/chain/bindings/MockArbSys.ts");
   const { connectMockReferee } = await load("/src/chain/bindings/MockReferee.ts");
   const { connectSeason } = await load("/src/chain/bindings/Season.ts");
-  const { Core, END_REASONS, fromHex, hex } = await load("/src/core.ts");
+  const { Core, endReasonCode, endReasonOf, fromHex, hex } = await load("/src/core.ts");
   const { DEFAULT_BINDINGS, HeldKeys, controlsOf } = await load("/src/input.ts");
   const { journalEvents } = await load("/src/journal.ts");
   const { buyRun, continueRun, runDeadline, unfinishedRuns } = await load("/src/run/flow.ts");
-  const { X_ALONE } = await load("/src/run/play.ts");
   const { openRunStore, runKey } = await load("/src/run/store.ts");
   const { parseRunFile, replayRunFile, runFileOf } = await load("/src/run/runfile.ts");
   const { committedRun, tracedCommitRunCalls } = await load("/src/chain/calldata.ts");
@@ -316,13 +315,14 @@ async function e2e(load, options) {
     for (const [levelIndex, journal] of record.journals.entries()) {
       if (state.reloaded && options.reloadAt === levelIndex + 1) {
         const live = state.stored.live;
-        const expected = [...live.events, { tick: live.ticks, mask: X_ALONE }];
+        const held = live.events.at(-1)?.mask ?? 0;
+        const expected = held === 0 ? live.events : [...live.events, { tick: live.ticks, mask: 0 }];
         check(`level ${levelIndex + 1}'s closed journal`, JSON.stringify(journalEvents(fromHex(journal))), JSON.stringify(expected));
       } else {
         check(`level ${levelIndex + 1}'s journal, against its bot's`, journal, hex(bots[levelIndex].journal));
       }
     }
-    if (options.reloadAt !== undefined) log(`level ${options.reloadAt}'s journal is its stored events and an X alone at tick ${state.stored.live.ticks}`);
+    if (options.reloadAt !== undefined) log(`level ${options.reloadAt}'s journal is its stored events, and mask 0 at tick ${state.stored.live.ticks} if a control was held`);
     if (endLevel !== undefined) log(`level ${endLevel + 1}'s journal is kept as played, ending ${bots[endLevel].outcome.endReason}`);
     log(`${options.reloadAt === undefined ? "every" : "every other"} journal is its bot's, key for key`);
 
@@ -351,7 +351,7 @@ async function e2e(load, options) {
     const runLevels = record.reveal.drawSlots.map((slot) => hex(levels[slot]));
     for (const [i, outcome] of outcomes.entries()) {
       const weightBp = record.weightsBp[record.reveal.drawSlots[i]];
-      const tuple = { ...outcome, endReason: END_REASONS.indexOf(outcome.endReason) + 1 };
+      const tuple = { ...outcome, endReason: endReasonCode(outcome.endReason) };
       await (await referee.setOutcome(runLevels[i], record.journals[i], weightBp, tuple)).wait();
     }
     return runLevels;
@@ -479,7 +479,7 @@ async function e2e(load, options) {
       drawSlot: Number(outcome.drawSlot),
       mode: Number(outcome.mode),
       rulesVersion: Number(outcome.rulesVersion),
-      endReason: END_REASONS[Number(outcome.endReason) - 1],
+      endReason: endReasonOf(Number(outcome.endReason)),
       claimBp: Number(outcome.claimBp),
       ticksUsed: Number(outcome.ticksUsed),
       levelScore: Number(outcome.levelScore),

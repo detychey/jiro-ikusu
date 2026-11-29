@@ -5,7 +5,6 @@ import {
   combined,
   CONTROLS,
   DEFAULT_BINDINGS,
-  defaultBindings,
   HeldKeys,
   type KeyboardLayout,
   keyLabel,
@@ -23,11 +22,11 @@ function masksFor(bindings: Bindings, script: Control[][]): number[] {
   });
 }
 
-const script: Control[][] = [[], ["up"], ["up", "right"], ["left", "x"], ["right", "down"], ["x"]];
+const script: Control[][] = [[], ["up"], ["up", "right"], ["left", "down"], ["right", "down"], ["left"]];
 
 describe("input", () => {
   it("gives the README §6.1 bits for the default bindings", () => {
-    expect(masksFor(DEFAULT_BINDINGS, script)).toEqual([0, 0x01, 0x09, 0x44, 0x0a, 0x40]);
+    expect(masksFor(DEFAULT_BINDINGS, script)).toEqual([0, 0x01, 0x09, 0x06, 0x0a, 0x04]);
   });
 
   it("gives the same masks after every control is rebound to other keys", () => {
@@ -41,7 +40,7 @@ describe("input", () => {
   });
 
   it("refuses a key already bound to another control, with a message", () => {
-    expect(rebind(DEFAULT_BINDINGS, "x", "ArrowUp")).toBe("ArrowUp is already bound to up");
+    expect(rebind(DEFAULT_BINDINGS, "down", "ArrowUp")).toBe("ArrowUp is already bound to up");
   });
 
   it("falls back to the default bindings when reading storage throws", () => {
@@ -70,16 +69,16 @@ describe("input", () => {
       getItem: (key: string) => items.get(key) ?? null,
       setItem: (key: string, value: string) => void items.set(key, value),
     };
-    const bindings = rebind(DEFAULT_BINDINGS, "x", "Enter") as Bindings;
+    const bindings = rebind(DEFAULT_BINDINGS, "down", "Enter") as Bindings;
     saveBindings(storage, bindings);
     expect(loadBindings(storage)).toEqual(bindings);
   });
 
   it("counts a tap shorter than a tick in the next sample only", () => {
     const keys = new HeldKeys(DEFAULT_BINDINGS);
-    keys.down("KeyX");
-    keys.up("KeyX");
-    expect([keys.mask(), keys.sample(), keys.sample()]).toEqual([0, 0x40, 0]);
+    keys.down("ArrowLeft");
+    keys.up("ArrowLeft");
+    expect([keys.mask(), keys.sample(), keys.sample()]).toEqual([0, 0x04, 0]);
   });
 
   it("does not count an auto-repeat after the key is released", () => {
@@ -103,7 +102,7 @@ describe("combined sources", () => {
   });
 
   it("sample each source exactly once per tick", () => {
-    const sources = [fixedSource(0x01), fixedSource(0x01), fixedSource(0x40)];
+    const sources = [fixedSource(0x01), fixedSource(0x01), fixedSource(0x08)];
     const input = combined(...sources);
     input.sample();
     input.sample();
@@ -125,35 +124,8 @@ const AZERTY: KeyboardLayout = new Map([
   ["KeyB", "b"],
   ["KeyX", "x"],
 ]);
-const DVORAK: KeyboardLayout = new Map([
-  ["KeyA", "a"],
-  ["KeyN", "b"],
-  ["KeyB", "x"],
-  ["KeyX", "q"],
-]);
 
 describe("keyboard layouts", () => {
-  it("binds the QWERTY place of X when the layout is unknown", () => {
-    expect(defaultBindings(undefined)).toEqual(DEFAULT_BINDINGS);
-  });
-
-  it("binds X to its QWERTY place on AZERTY, which prints it there", () => {
-    expect(defaultBindings(AZERTY)).toEqual(DEFAULT_BINDINGS);
-  });
-
-  it("binds X to the key that prints it on Dvorak", () => {
-    expect(defaultBindings(DVORAK)).toEqual({ ...DEFAULT_BINDINGS, x: "KeyB" });
-  });
-
-  it("keeps the QWERTY place of a letter the layout doesn't print", () => {
-    expect(defaultBindings(new Map([["KeyX", "ф"]]))).toEqual(DEFAULT_BINDINGS);
-  });
-
-  it("loads the layout's defaults when nothing is stored", () => {
-    const empty = { getItem: () => null, setItem: () => undefined };
-    expect(loadBindings(empty, defaultBindings(DVORAK))).toEqual({ ...DEFAULT_BINDINGS, x: "KeyB" });
-  });
-
   it.each([
     ["KeyQ", AZERTY, "A"],
     ["KeyQ", undefined, "Q (QWERTY)"],
@@ -165,6 +137,6 @@ describe("keyboard layouts", () => {
   });
 
   it("names the key in its refusal", () => {
-    expect(rebind(DEFAULT_BINDINGS, "x", "ArrowUp", keyLabel("ArrowUp", undefined))).toBe("↑ is already bound to up");
+    expect(rebind(DEFAULT_BINDINGS, "down", "ArrowUp", keyLabel("ArrowUp", undefined))).toBe("↑ is already bound to up");
   });
 });

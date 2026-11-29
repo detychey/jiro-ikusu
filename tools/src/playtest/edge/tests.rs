@@ -3,7 +3,7 @@ use crate::playtest::tests::levels_dir;
 
 const POLICIES: [Policy; 4] = [
     Policy::Bold,
-    Policy::Committer,
+    Policy::Hedger,
     Policy::EdgeNibbler,
     Policy::RandomWalk,
 ];
