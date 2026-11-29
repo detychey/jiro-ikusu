@@ -122,16 +122,16 @@ Run it in JupyterLab's terminal, which outlives a closed browser tab, or detache
 
 `--out` keeps the benchmark where a RunPod pod keeps files across a restart, `/workspace`; it defaults to `gpu-bench/` in the checkout. `--price-usd-per-hour` is the pod's price, 0.34 by default. Before the build the script checks the machine, the setup files, the options and that the card is idle; before any proof it checks that `zk-host image-id` is `gpu_bench.py`'s `IMAGE_ID`, risc0-zkvm 3.1.0's (plan M5.10), and stops otherwise.
 
-**The benchmark** proves six committed inputs in run mode, a ladder of sizes, each through `peak-memory.sh` and a one-hour limit, with the container's CPU counters before and after (cgroup v2's `cpu.stat` and `cpu.pressure`) and the card's telemetry sampled every second (`nvidia-smi -lms 1000`: SM clock, temperature, power, utilization, memory and clock event reasons). Its model, wall time = a + b × segments, prices any run from its proving cycles: the time to prove a segment depends on the segment size, not on what the guest computed. Segment counts are at 2^20 cycles, from `zk-host execute-run` on rules version 5 (plan M5.17); each proof records its own.
+**The benchmark** proves six committed inputs in run mode, a ladder of sizes, each through `peak-memory.sh` and a one-hour limit, with the container's CPU counters before and after (cgroup v2's `cpu.stat` and `cpu.pressure`) and the card's telemetry sampled every second (`nvidia-smi -lms 1000`: SM clock, temperature, power, utilization, memory and clock event reasons). Its model, wall time = a + b × segments, prices any run from its proving cycles: the time to prove a segment depends on the segment size, not on what the guest computed. Segment counts are at 2^20 cycles, from `zk-host execute-run` on rules version 6 (plan M5.25); each proof records its own.
 
 | Input | Files | Segments |
 |---|---|---:|
-| `small` | the six smallest game vectors, M4.8's run-mode proof | 8 |
-| `run1` | `contracts/test/fixtures/zk-run.json`, a run of testnet-1's paid levels, with its season: compares with the CPU and with its proof of record, `challengeRun` (plan M5.17) | 18 |
-| `mid` | `vectors/levels/{05,06,09,11,12,13}-worst.json` | 58 |
-| `high` | `vectors/levels/{01,02,07,09,12,15}-synthetic.json` | 77 |
-| `heaviest` | the heaviest six-level run of the gate set on rules version 5: `vectors/levels/{12,14,07,03,08}-worst.json` and `13-synthetic.json` ([`docs/VERIFICATION.md`](../../docs/VERIFICATION.md#generation-3s-fixtures-rules-version-5)) | 138 |
-| `overcap` | `vectors/levels/12-worst.json`, the heaviest gate-set vector on rules version 5, six times: 164,626,432 proving cycles, above the proposed cap of 150 million, so that the cap lies inside the measured range | 157 |
+| `small` | six small game vectors, the `run` proof of `zk-proofs.json` | 8 |
+| `run1` | `contracts/test/fixtures/zk-run.json`, a run of testnet-1's paid levels, with its season: compares with the CPU and with its proof of record, `challengeRun` (plan M5.25) | 36 |
+| `mid` | `vectors/levels/{01,02,07,09,12,15}-synthetic.json` | 77 |
+| `high` | `vectors/levels/{05,06,09,11,12,13}-worst.json` | 99 |
+| `heaviest` | the heaviest six-level run of the gate set on rules version 6: `vectors/levels/{13,04,12,14,03,10}-worst.json` ([`docs/VERIFICATION.md`](../../docs/VERIFICATION.md#rules-version-6-the-gate-set-without-the-commit)) | 156 |
+| `overcap` | `vectors/levels/13-worst.json`, the heaviest gate-set vector on rules version 6, six times: 213,385,216 proving cycles, above the proposed cap of 150 million, so that the cap lies inside the measured range | 204 |
 
 1. **A cold proof** of `small`, first in every session, apart from the statistics: it shows the start-up cost.
 2. **Three rounds of the six**, ascending, descending, then mixed, so that a drift of the card is not tied to the size (`--rounds` sets their number).

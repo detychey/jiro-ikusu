@@ -40,14 +40,14 @@ WARM_ROLES = ("ladder", "sweep")
 MIN_REPEATS = 3
 
 SMALL_VECTORS = ("ignored-x-during-cut", "clear-and-last-life", "fast-cut", "event-at-last-tick", "fast-cut-close-first-sub-step", "last-life-on-last-tick")
-# The ladder: committed run-mode inputs of 8 to 157 segments of 2^20 cycles, smallest first.
+# The ladder: committed run-mode inputs of 8 to 204 segments of 2^20 cycles, smallest first.
 INPUTS = {
     "small": [f"vectors/game/{name}.json" for name in SMALL_VECTORS],
     "run1": [PROOF_OF_RECORD["runFile"], "--season", PROOF_OF_RECORD["season"]],
-    "mid": [f"vectors/levels/{level:02d}-worst.json" for level in (5, 6, 9, 11, 12, 13)],
-    "high": [f"vectors/levels/{level:02d}-synthetic.json" for level in (1, 2, 7, 9, 12, 15)],
-    "heaviest": [f"vectors/levels/{name}.json" for name in ("12-worst", "14-worst", "07-worst", "03-worst", "08-worst", "13-synthetic")],
-    "overcap": ["vectors/levels/12-worst.json"] * 6,
+    "mid": [f"vectors/levels/{level:02d}-synthetic.json" for level in (1, 2, 7, 9, 12, 15)],
+    "high": [f"vectors/levels/{level:02d}-worst.json" for level in (5, 6, 9, 11, 12, 13)],
+    "heaviest": [f"vectors/levels/{name}.json" for name in ("13-worst", "04-worst", "12-worst", "14-worst", "03-worst", "10-worst")],
+    "overcap": ["vectors/levels/13-worst.json"] * 6,
 }
 # Each round in another order, so that a drift of the card is not tied to the size.
 ROUND_ORDERS = (
