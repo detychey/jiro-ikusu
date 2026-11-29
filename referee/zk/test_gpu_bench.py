@@ -10,7 +10,7 @@ from pathlib import Path
 
 import gpu_bench
 
-SEGMENTS = {"small": 8, "run1": 18, "mid": 58, "high": 77, "heaviest": 138, "overcap": 157}
+SEGMENTS = {"small": 8, "run1": 36, "mid": 58, "high": 77, "heaviest": 138, "overcap": 157}
 EXPECTED = gpu_bench.expected_proof()
 RUN_1_SHA256 = "0x" + hashlib.sha256(bytes.fromhex(EXPECTED["publicValues"][2:])).hexdigest()
 MACHINE = """=== BEGIN gpu-measure ===

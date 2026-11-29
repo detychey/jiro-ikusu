@@ -2130,7 +2130,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.2 | Challenge run flow in the browser | M5.1 | L | none |
 | M5.3 | Settlement, season pages, replay of committed runs | M2.3, M4.9, M5.2 | L | none |
 | M5.5 | Season settlement, testnet-1 parameters and runbook | M5.3, M5.8 | M | Choose the proving route; approve the parameters, the schedule and the prover's secret |
-| M5.6 | Testnet season 1 | M5.3, M5.5, M5.9, M5.17 | M | Testers, play, approvals |
+| M5.6 | Testnet season 1 | M5.3, M5.5, M5.9, M5.25 | M | Testers, play, approvals |
 | M5.7 | Challenge page wiring | M5.2 | M | none |
 | M5.8 | Season operations: status, close, withdraw and claim; testnet-0 close | M4.14 | M | none |
 | M5.9 | GPU proving on a rented card | M5.5, M5.10 | M | Rent the GPU and run the measurement on it |
@@ -2146,6 +2146,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
+| M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2554,6 +2555,15 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass; the page's unit tests check every number of its prose against its owner; a Playwright test follows the About link from Training and sees the page read its season and its referee; the page renders without horizontal scroll at desktop and phone widths.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
+
+#### M5.25 Generation 4 on Arbitrum Sepolia
+
+- **Goal:** generation 4 on Arbitrum Sepolia: the `ZkReferee` of rules version 6 (M5.24, no commit), with the v1 payout's `Season` and `Challenge` as in generation 3, the generation testnet-1 opens on.
+- **Why:** filed on 2026-11-29. The owner chose rules version 6 before testnet-1 ("Remove X and keep the zero"), then "do it for testnet-1". Generation 3's `ZkReferee` pins rules version 5 and its image id, so rules version 6 needs generation 4. The owner took that as approval to deploy generation 4 under the gates of generation 3's round F6, and did not object.
+- **Deliverables:** as M5.17: the four proofs of `contracts/test/fixtures/zk-proofs.json` proven again on rules version 6's guest (`level` and `run` from a `zk-prove.yml` run, `worstCase` from a dispatch at `segment_po2=20`, `challengeRun` in the container), with the small vectors that replace `commit-at-tick-0` and `commit-during-cut`, and `challengeRun`'s six levels kept whole, since no X closes a level early; `zk-prove.yml`'s defaults and `gpu_bench.py`'s inputs on those vectors; then `docs/DEPLOYMENT.md` §2's preflight, fork rehearsal with `seasons/testnet-1.json` as on `main`, deployment, Sourcify verification and solvency check, once M5.24 has merged; the record in `deployments/arbitrum-sepolia.json`, a `docs/DEPLOYMENT.md` section and "Generation 4's fixtures" in `docs/VERIFICATION.md`; it opens no season: M5.6 opens testnet-1.
+- **Done when:** generation 4 is the newest generation of `deployments/arbitrum-sepolia.json`, earlier generations unchanged; its `ZkReferee` reads `rulesVersion()` 6, the build's image id and the 3.1 stop; its four sources are verified on Sourcify; `preflight.mjs --check-solvent` reads `ready: yes`; `verify-proof.mjs --fixture challengeRun` is accepted on it; and `season.mjs status --network arbitrum-sepolia` passes.
+- **Verify with:** M5.10's commands.
+- **Skills:** `onchain-referee`, `security`, `ship`. **README:** none. **Needs user:** approve deploying generation 4 (owner, 2026-11-29: "do it for testnet-1").
 
 ## 11. Decision schedule
 
