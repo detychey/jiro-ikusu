@@ -5,8 +5,7 @@
 //   1. happy path: pay, reveal, play the six drawn levels with bots (jiro-tools playtest --nonce
 //      --level-index), commit, then settleRun through one verifyRun;
 //   2. settleLevel fallback: a second played run, settled by six settleLevel calls through verify;
-//   3. late commit: a run whose six levels are closed unplayed (an X at tick 0, README §7.2),
-//      committed after its deadline, and marked late at settlement;
+//   3. late commit: a played run committed after its deadline, and marked late at settlement;
 //   4. copied journal: a run committed with the happy path's journals, whose settlement is rejected;
 //   5. wrong rulesVersion: a run whose journals name another rules version, rejected by the referee;
 //   6. season close: once end + grace has passed, closeSeason, the player's claim of the v1
@@ -74,7 +73,7 @@ const SEASON = {
   runFee: 50_000_000_000_000n,
   rakeBp: 1_000,
   length: 30n,
-  grace: 120n,
+  grace: 300n,
   commitSlack: 30n,
 };
 const BACKEND_OF = { local: "mock", "nitro-devnode": "stylus" };
@@ -92,11 +91,10 @@ const END_REASON_CLEARED = 2;
 const SETTLEMENT_SETTLED = 1n;
 const SETTLEMENT_LATE = 2n;
 const ALL_LEVELS_SETTLED = 0x3fn;
-// Journal v1 (README §6.3): the header's rulesVersion and levelId, its eventCount, and X alone.
+// Journal v1 (README §6.3): the header's rulesVersion and levelId, and its eventCount.
 const RULES_VERSION_OFFSET = 1;
 const LEVEL_ID_OFFSET = 36;
 const EVENT_COUNT_OFFSET = 69;
-const MASK_X = 0x40;
 // README §7.3: Arbitrum's cap of 32M L2 gas per transaction. The suite raises nitro-devnode's cap
 // through ArbOwner, as the node's chain owner, so that a run whose settleRun exceeds Arbitrum's
 // still settles and its gas is measured; the gas table names every transaction above 32M.
@@ -328,11 +326,11 @@ function playRun(context, runNonce) {
   });
 }
 
-/** The six drawn levels closed unplayed: the core's header, then one event, X alone at tick 0 (README §7.2). */
+/** The six drawn levels closed unplayed: the core's header and no event (README §7.2). */
 function unplayedJournals(context, runNonce) {
   return [0, 1, 2, 3, 4, 5].map((levelIndex) => {
     const played = playtest(context, runNonce, levelIndex, POLICIES[0]);
-    const journal = concat([played.journal.subarray(0, EVENT_COUNT_OFFSET), "0x0001", "0x0000", hexlify(new Uint8Array([MASK_X]))]);
+    const journal = concat([played.journal.subarray(0, EVENT_COUNT_OFFSET), "0x0000"]);
     return { ...played, journal: getBytes(journal) };
   });
 }
@@ -419,7 +417,9 @@ async function runCases(context) {
 
   happy.levels = playRun(context, happy.runNonce);
   fallback.levels = playRun(context, fallback.runNonce);
-  late.levels = unplayedJournals(context, late.runNonce).map((level) => scored(context, level));
+  // Unplayed levels play on to their end since rules version 6, so the late run is played: its
+  // deadline stays within the season's grace.
+  late.levels = playRun(context, late.runNonce);
   copied.levels = happy.levels;
   wrongRules.levels = unplayedJournals(context, wrongRules.runNonce).map((level) => withRulesVersion(level, CALIBRATION.rulesVersion + 1));
   for (const run of Object.values(runs)) {
@@ -430,6 +430,10 @@ async function runCases(context) {
     await record(run.caseName, "Challenge.commitRun", asPlayer.commitRun(run.runId, run.levels.map(({ journal }) => journal)), challenge);
   }
   const lateDeadline = late.revealedAt + (BigInt(totals(late.levels).ticks) + TICKS_PER_SECOND - 1n) / TICKS_PER_SECOND + SEASON.commitSlack;
+  const settlementEnd = await season.settlementEndOf(number);
+  if (lateDeadline + 60n > settlementEnd) {
+    throw new Error(`late commit: its deadline ${lateDeadline} leaves under a minute before the season's settlement end ${settlementEnd}; raise SEASON.grace`);
+  }
   await clock.passTime("late commit", lateDeadline);
   await record(late.caseName, "Challenge.commitRun", asPlayer.commitRun(late.runId, late.levels.map(({ journal }) => journal)), challenge);
   console.log(`[e2e] five runs committed, ${await elapsed()}`);
@@ -675,8 +679,9 @@ async function timedCommit(context, run) {
 }
 
 /**
- * Closes a played level at `tick`, as a client closes a level early (README §7.2): its events
- * before `tick`, then X alone at `tick`. A level that ends before `tick` stays whole.
+ * Closes a played level at `tick`, as a client closes a level (README §7.2): its events before
+ * `tick`, then mask 0 at `tick` if a control is still held; the level then plays on, standing
+ * still, until it ends. A level that ends before `tick` stays whole.
  */
 function closedAt(context, played, tick) {
   if (played.outcome.ticksUsed <= tick) return played;
@@ -687,9 +692,10 @@ function closedAt(context, played, tick) {
     const at = EVENT_COUNT_OFFSET + 2 + 3 * index;
     if (view.getUint16(at) < tick) events.push(journal.subarray(at, at + 3));
   }
-  const closing = new Uint8Array([tick >> 8, tick & 0xff, MASK_X]);
-  const count = new Uint8Array([(events.length + 1) >> 8, (events.length + 1) & 0xff]);
-  const closed = getBytes(concat([journal.subarray(0, EVENT_COUNT_OFFSET), count, ...events, closing]));
+  const held = events.length > 0 && events.at(-1)[2] !== 0;
+  if (held) events.push(new Uint8Array([tick >> 8, tick & 0xff, 0]));
+  const count = new Uint8Array([events.length >> 8, events.length & 0xff]);
+  const closed = getBytes(concat([journal.subarray(0, EVENT_COUNT_OFFSET), count, ...events]));
   return { ...scored(context, { level: played.level, journal: closed, weightBp: played.weightBp }), policy: `${played.policy}, closed at ${tick}` };
 }
 
