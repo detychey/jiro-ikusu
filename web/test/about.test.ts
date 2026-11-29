@@ -144,7 +144,7 @@ describe("the season's terms as the page lists them", () => {
       ["Length", "14 d 00 h 00 min 00 s"],
       ["Settlement", "until 24 h after the end"],
       ["Commit slack", "120 s"],
-      ["Rules version", "5"],
+      ["Rules version", "6"],
     ]);
   });
 });
