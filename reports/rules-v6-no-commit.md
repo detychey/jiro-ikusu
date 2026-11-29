@@ -44,7 +44,12 @@ The populations, over the 16 copies:
 | hedger alone | 6 | 0.979 | 1.020 | 2.0 % |
 | committer alone | 5 | 0.989 | 1.010 | 0.0 % |
 
-The search bot's rows on the paid copies, under both rules versions, follow in a reports-only PR.
+**The search bot** (plan M4.13), 3 runs of seed 1 per paid copy and rules version, 48 games each, at its default compute budget: it cleared all 48 games under both rules versions, so no game ran out of lives, and the median and mean tickets are 1.000 on every copy. It never pressed X under rules version 5 either: it pressed X only when it found no safe line at its last life, which no game reached.
+
+| Rules version | Games | Lives out | Clear | Median ticket | Mean ticket |
+|---|---:|---:|---:|---:|---:|
+| 6 | 48 | 0 | 48 | 1.000 | 1.000 |
+| 5 | 48 | 0 | 48 | 1.000 | 1.000 |
 
 ## The 16 levels: the reference mix against its targets
 
