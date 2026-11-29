@@ -62,6 +62,13 @@ export function seasonEntries(facts: SeasonFacts, formatEth: (wei: bigint) => st
     ["Payout", "every game earns by its ticket, its claim over its level's target up to 1; no game earns more than its fee"],
     ["Games", `${facts.games}, average ticket ${averageTicket(facts)}`],
     ["Ends", new Date(Number(facts.end) * 1000).toISOString()],
+    ...settlementEntries(facts),
+  ];
+}
+
+/** The entries of the parameters that bound a run's commit and settlement (README §8.4). */
+export function settlementEntries(facts: Pick<SeasonFacts, "grace" | "commitSlack" | "rulesVersion">): [string, string][] {
+  return [
     ["Settlement", `until ${Number(facts.grace) / 3600} h after the end`],
     ["Commit slack", `${facts.commitSlack} s`],
     ["Rules version", String(facts.rulesVersion)],

@@ -1,6 +1,6 @@
 // What the pages of the site share: their elements by id, the engine, the field's size, the HUD,
-// a gate for actions that must not overlap, a button's pending action, error messages, claims in
-// percent, and downloads.
+// lists of facts, a gate for actions that must not overlap, a button's pending action, error
+// messages, claims in percent, and downloads.
 
 import { Core, type Snapshot } from "./core";
 import type { Renderer } from "./render";
@@ -35,6 +35,33 @@ export function showHud({ claimBp, targetBp, lives, ticksLeft }: Snapshot): void
   element("hud-claim").textContent = `${percent(claimBp)} of ${percent(targetBp)}`;
   element("hud-lives").textContent = String(lives);
   element("hud-time").textContent = `${Math.ceil(ticksLeft / 15)} s`;
+}
+
+/** A fact a page lists: its label, its text, and where the text links to, if anywhere. */
+export interface Fact {
+  label: string;
+  text: string;
+  href?: string;
+}
+
+/** Fills the description list `list` with `facts`, as label and value. */
+export function showFacts(list: HTMLElement, facts: readonly Fact[]): void {
+  list.replaceChildren(
+    ...facts.flatMap(({ label, text, href }) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const value = document.createElement("dd");
+      if (href === undefined) {
+        value.textContent = text;
+      } else {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = text;
+        value.append(link);
+      }
+      return [term, value];
+    }),
+  );
 }
 
 /** A gate for actions that must not overlap, such as two resumes of one run: a call claims it

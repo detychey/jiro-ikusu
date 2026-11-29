@@ -215,6 +215,37 @@ footer {
 footer dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 footer dd { margin: 0; overflow-wrap: anywhere; }
 
+/* A section's h2 follows the ロ mark: a 12-px square ringed in claim, 8 px before its text. */
+section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 24px/36px var(--font-pixel);
+  font-synthesis: none;
+  letter-spacing: 0;
+}
+section > h2::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--claim);
+}
+
+/* The About page's prose, beside the side column up to the 960-px content width. */
+.prose { flex: 1 1 480px; min-width: 0; max-width: 584px; }
+.prose section + section { margin-top: 32px; }
+.prose :is(ul, ol) { margin: 0 0 16px; padding-left: 24px; }
+.prose li + li { margin-top: 8px; }
+.prose p { margin: 0 0 16px; }
+.prose li > p { margin: 8px 0 0; }
+.prose .formula code { color: var(--text); }
+.prose .wallet { margin-bottom: 16px; }
+.prose .wallet p { margin: 0; }
+#referee-facts dd { overflow-wrap: anywhere; }
+
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }
 

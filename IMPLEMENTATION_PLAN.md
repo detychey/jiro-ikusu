@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 84 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 85 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 19. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 20. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2145,6 +2145,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.18 | Twin bosses: rules version 4 and level format v2 | M5.12 | L | none |
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
+| M5.21 | About page | M5.15, M5.20 | M | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2541,6 +2542,18 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** `cargo test`, `check-rules-version.sh`, `check-rule-tags.sh` and the web tests pass on rules version 5; `vectors/` replays on the core, the wasm build and the zk guest; every single-boss level plays as on rules version 4 (its vectors' outcomes unchanged apart from the rules version); `ci.yml` is green.
 - **Verify with:** `cargo test`; `zk-host execute vectors/`; `bash scripts/check-rules-version.sh`; the web tests.
 - **Skills:** `deterministic-core`, `journal-codec`, `parity-testing`. **README:** §4, §6.4, §7.3, §13 D7 and D9. **Needs user:** none: the owner's decision of 2026-11-27.
+
+#### M5.21 About page
+
+- **Goal:** the site explains the game and the rules a season pays by, in plain words, to the testers recruited for testnet-1.
+- **Why:** filed on 2026-11-29. The owner, before testnet-1's open: "while we wait for Monday opening let s make an about section in the website that explains the game concept and rules we apply for payouts etc", then "it s worth mentioning our zk proof system too".
+- **Deliverables:**
+  - `web/about.html` and `web/src/pages/about.ts`, in `vite.config.ts`'s pages and in the header bar's nav of every page: the game, twin bosses and the separation floor of rules version 5 included; Training and Challenge; a Challenge run and its tickets; the v1 payout; settlement and fairness, the house bot included; the zk proof, in its own section; the season schedule; and that this is a testnet;
+  - no number in the prose that a file owns unless a test checks it against that file (`web/test/about.test.ts`); the season's terms read from the chain, or, before the first season opens, from the season file that awaits its open, and the season's `ZkReferee` with the image id, rules version and verifier it pins;
+  - the ロ mark before section h2 headings (`docs/STYLE_GUIDE.md` §8), and the nav in the style guide and `web/README.md`.
+- **Done when:** the web typecheck, lint, tests and build pass; the page's unit tests check every number of its prose against its owner; a Playwright test follows the About link from Training and sees the page read its season and its referee; the page renders without horizontal scroll at desktop and phone widths.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
+- **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
 
 ## 11. Decision schedule
 
