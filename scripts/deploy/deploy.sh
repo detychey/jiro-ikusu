@@ -3,8 +3,10 @@
 # pr-<number> for a pull request, production for main. It creates the project if it is missing,
 # adds the custom domain jiro-ikusu.win and its DNS record when they are missing, and prints the
 # deployment URL and the domain's status between `=== BEGIN <name> ===` and `=== END <name> ===`
-# markers (plan §1.3). Needs CLOUDFLARE_API_TOKEN (Pages: Edit, and DNS: Edit on the
-# jiro-ikusu.win zone) and CLOUDFLARE_ACCOUNT_ID, the repository secrets of round A1, and
+# markers (plan §1.3). For production, it then deploys the feedback Worker of web/feedback/
+# (plan M5.23) on its route jiro-ikusu.win/api/feedback. Needs CLOUDFLARE_API_TOKEN (Pages: Edit,
+# and DNS: Edit on the jiro-ikusu.win zone; for production also Workers Scripts: Edit, and Workers
+# Routes: Edit on the zone) and CLOUDFLARE_ACCOUNT_ID, the repository secrets of round A1, and
 # wrangler from this directory's lockfile (npm ci --ignore-scripts --prefix scripts/deploy).
 set -euo pipefail
 
@@ -70,3 +72,12 @@ status="$(cf "$pages/$project/domains/$domain" | jq -er '.result.status')"
 echo "=== BEGIN CUSTOM DOMAIN ==="
 echo "$domain: $status"
 echo "=== END CUSTOM DOMAIN ==="
+
+# The feedback Worker, for production only: there is one Worker, which a preview would replace.
+# Its FEEDBACK_TO secret, set by the owner, survives the deploy.
+if [[ "$branch" == main ]]; then
+  "$wrangler" deploy --config web/feedback/wrangler.toml
+  echo "=== BEGIN FEEDBACK WORKER ==="
+  echo "jiro-ikusu-feedback: deployed on $domain/api/feedback"
+  echo "=== END FEEDBACK WORKER ==="
+fi

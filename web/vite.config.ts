@@ -7,7 +7,7 @@ import { KINDS } from "./src/vectors.mjs";
 // The footer of the Challenge page shows the commit the site was built from.
 const GIT_SHA = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
-const PAGES = ["index.html", "replay.html", "editor.html", "challenge.html", "season.html", "about.html"];
+const PAGES = ["index.html", "replay.html", "editor.html", "challenge.html", "season.html", "about.html", "feedback.html"];
 
 /** `vite build --mode preview-pages`, which pages.yml runs for a pull request's preview (plan
  *  M3.12), adds the vectors and probe pages, and the vectors they replay at dist/vectors/.

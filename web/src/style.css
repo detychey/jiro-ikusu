@@ -246,6 +246,12 @@ section > h2::before {
 .prose .wallet p { margin: 0; }
 #referee-facts dd { overflow-wrap: anywhere; }
 
+/* The Feedback page's form: as wide as the About page's prose; the message in body text. */
+#feedback-form { flex: 1 1 480px; min-width: 0; max-width: 584px; }
+#feedback-message { font: 16px/24px var(--font-ui); resize: vertical; }
+/* The honeypot, out of sight and out of reach for people; only bots fill it. */
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }
 
