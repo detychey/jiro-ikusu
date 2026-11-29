@@ -25,7 +25,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # The run1 input is the run file of challengeRun, the CPU proof of record of
-# contracts/test/fixtures/zk-proofs.json (plan M5.17): a run of testnet-1's paid levels.
+# contracts/test/fixtures/zk-proofs.json (plan M5.25): a run of testnet-1's paid levels on rules
+# version 6, its six clears kept whole.
 PROOF_OF_RECORD = json.loads((REPO_ROOT / "contracts/test/fixtures/zk-proofs.json").read_text())["challengeRun"]
 # zk-host of rules version 6 (plan M5.24), built on risc0-zkvm 3.1.0 at the fixed path, and the
 # selector of the 3.1 Groth16 verifier (plan M5.10).
@@ -56,10 +57,10 @@ ROUND_ORDERS = (
     ["mid", "overcap", "small", "heaviest", "run1", "high"],
 )
 SWEEP_INPUTS = ("run1", "heaviest")
-# 4 CPUs: docs/VERIFICATION.md, Proving for small and Generation 3's fixtures for run1.
+# 4 CPUs: docs/VERIFICATION.md, Proving for small and Generation 4's fixtures for run1.
 CPU_SECONDS = {
     "small": {"segment_proofs_s": 2772.9, "recursion_s": 357.0, "groth16_s": 167.3, "total_s": 3297.2},
-    "run1": {"segment_proofs_s": 6446.8, "recursion_s": 1050.7, "groth16_s": 231.0, "total_s": 7728.5},
+    "run1": {"segment_proofs_s": 13853.8, "recursion_s": 2014.1, "groth16_s": 219.1, "total_s": 16087.0},
 }
 # Proving cycles of scripted players' runs, estimated from cycle fits, not people.
 PLAYER_RUNS = (

@@ -1,6 +1,6 @@
 # Deployment
 
-The Arbitrum Sepolia deployment of plan M4.14 and its first settled run: the runbook of the round F2 session, what it records, how a redeploy works, and the fork rehearsal that tested the runbook first. The backend is zk (D2). Generation 1, the subject of §3 to §7, runs `ZkReferee` over RISC Zero's emergency stop for its 3.0 Groth16 verifier, `0x724d375B5b622e15f0E64e9Deb76a4cB17877797`, which RISC Zero paused on 2026-11-19 (§4). Since plan M5.10, `scripts/contracts/deploy.mjs` pins, by chain id, the stop for its 3.1 Groth16 verifier, `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29` on Arbitrum Sepolia (`docs/ECONOMY.md`, zk prover trust). Generation 2, deployed on 2026-11-26 after round F4, uses it ([§8](#8-generation-2-risc-zero-31)), and so does generation 3, deployed on 2026-11-28 after round F6 for rules version 5 and the v1 payout ([§9](#9-generation-3-rules-version-5-and-the-v1-payout)).
+The Arbitrum Sepolia deployment of plan M4.14 and its first settled run: the runbook of the round F2 session, what it records, how a redeploy works, and the fork rehearsal that tested the runbook first. The backend is zk (D2). Generation 1, the subject of §3 to §7, runs `ZkReferee` over RISC Zero's emergency stop for its 3.0 Groth16 verifier, `0x724d375B5b622e15f0E64e9Deb76a4cB17877797`, which RISC Zero paused on 2026-11-19 (§4). Since plan M5.10, `scripts/contracts/deploy.mjs` pins, by chain id, the stop for its 3.1 Groth16 verifier, `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29` on Arbitrum Sepolia (`docs/ECONOMY.md`, zk prover trust). Generation 2, deployed on 2026-11-26 after round F4, uses it ([§8](#8-generation-2-risc-zero-31)), so does generation 3, deployed on 2026-11-28 after round F6 for rules version 5 and the v1 payout ([§9](#9-generation-3-rules-version-5-and-the-v1-payout)), and so will generation 4, for rules version 6, after round F8 ([§10](#10-generation-4-rules-version-6)).
 
 **Status: deployed on 2026-11-09; a run settled.** Round F2 ran §2 end to end on Arbitrum Sepolia. It deployed generation 1 from `ca76f8f` and opened `testnet-0` as season 1. All four sources verified on Sourcify. Run 1, a bot run proven with a real Groth16 proof, settled with 1 clear; run 2 committed six full journals; `isSolvent()` is true ([§3](#3-results)). The whole flow first passed on a fork of Arbitrum Sepolia ([§5](#5-fork-rehearsal)).
 
@@ -46,7 +46,7 @@ cargo build --release --locked --manifest-path referee/zk/Cargo.toml -p zk-host
 referee/zk/target/release/zk-host image-id
 ```
 
-- `zk-host image-id` printed `0xa3013dc48ccd9e8e28c6625a8362a1fde513e1c51ae1e50286445c0eae3702b1` for M4.8's and M4.10's guests on RISC Zero 3.0.6, the image id of generation 1, printed `0xc9634ada0eab5e9a7bb0a9ddce14df5634f7dddd2caac79416ae3cd8eda915a8` on 3.1.0 (plan M5.10), generation 2's, printed `0x7e1988ace7094a3f7a5b7bf04a8196bc15e4763b3122e7fd5d6a9fdad44588f0` for rules version 3 (plan M5.12), printed `0xab7e545aad9126e28fd7f26f7d416c1ba73d2347746dd531424bfcbcaaabf6ff` for rules version 4 (plan M5.18), printed `0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd` for rules version 5 (plan M5.20), which generation 3 pins (plan M5.17), and prints `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` for rules version 6 (plan M5.24), which generation 4 is to pin, at this fixed path. Another value means the verify program changed since; that is fine, since the deployment pins whatever the build prints, but the fixture proofs then no longer verify under the deployed `ZkReferee`.
+- `zk-host image-id` printed `0xa3013dc48ccd9e8e28c6625a8362a1fde513e1c51ae1e50286445c0eae3702b1` for M4.8's and M4.10's guests on RISC Zero 3.0.6, the image id of generation 1, printed `0xc9634ada0eab5e9a7bb0a9ddce14df5634f7dddd2caac79416ae3cd8eda915a8` on 3.1.0 (plan M5.10), generation 2's, printed `0x7e1988ace7094a3f7a5b7bf04a8196bc15e4763b3122e7fd5d6a9fdad44588f0` for rules version 3 (plan M5.12), printed `0xab7e545aad9126e28fd7f26f7d416c1ba73d2347746dd531424bfcbcaaabf6ff` for rules version 4 (plan M5.18), printed `0x9a81d92cbf95714f2637b0a873dd403d2c498ba3db29a4308900e37088fecbdd` for rules version 5 (plan M5.20), which generation 3 pins (plan M5.17), and prints `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` for rules version 6 (plan M5.24), which generation 4 pins (plan M5.25), at this fixed path. Another value means the verify program changed since; that is fine, since the deployment pins whatever the build prints, but the fixture proofs then no longer verify under the deployed `ZkReferee`.
 - Proving wraps the proof into Groth16 in Docker: start `dockerd` as [`docs/TOOLING.md`](TOOLING.md#docker-started-by-hand) shows. The image `risczero/risc0-groth16-prover:v2026-10-20.1`, the tag `risc0-groth16` 3.0.6 runs (2,465,553,712 bytes of linux/amd64 layers, 5.4 GB once loaded), comes through the registry mirror; generation 1's proofs used `v2025-04-03.1` (5.2 GB) on 3.0.6.
 - Optional, one minute, no key: `node scripts/contracts/fork-rehearsal.mjs` repeats §5 on a fresh fork.
 
@@ -355,3 +355,38 @@ The five transactions used 5,906,976 gas and cost 0.0001184 ETH at 0.0200 to 0.0
 - **The fixtures on generation 3:** `verify-proof.mjs --fixture challengeRun` reads `verifyRun accepts the proof: run score 9340`, 451,504 gas estimated, and `--fixture run` reads run score 20, 417,132 gas. Run 1's 3.1.0 proof of rules version 2 reverts there with `VerificationFailed()` (`0x439cc0cd`): only generation 2's image id proves rules version 2.
 - **`season.mjs status`** passes at block 333,453,789 (exit 0). It reads the stops of generations 3 and 2 as `PASS`, and generation 1's as `FAIL`, which is allowed because testnet-0, its only season, is closed.
 
+
+## 10. Generation 4: rules version 6
+
+Plan M5.25 deploys generation 4 after round F8: the `ZkReferee` of rules version 6 (M5.24: no commit, X ignored), image id `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22`, over RISC Zero's 3.1 stop `0xA1DCB16cb765b3CA71605339F0C37Bfe0F60bA29`, with `Season` and `Challenge` from the same sources as generation 3's, from M5.25's PR head at the fixed path. It runs §2's steps 1, 2, 4 and 7, as generations 2 and 3 did. It opens no season: M5.6 opens testnet-1 on it. Generations 1 to 3 stay in the record as they were.
+
+### Before
+
+- **The fixtures**, proven again on rules version 6 ([`VERIFICATION.md`](VERIFICATION.md#generation-4s-fixtures-rules-version-6)). An `eth_call` of `verify` through the stop returns for each of the four seals, and reverts with `VerificationFailed()` when the digest is changed. `challengeRun` is a run of testnet-1's paid levels whose six clears are kept whole.
+- **The fork rehearsal** (`node scripts/contracts/fork-rehearsal.mjs`) passed on 2026-11-29 at Arbitrum Sepolia block 333,733,005, with anvil 1.8.6, forge 1.8.6, Node 22.23.5 and ethers 6.17.0, on M5.25's branch with `main` at `7aacf52` merged, so with `seasons/testnet-1.json` as on `main` (rules version 6):
+  - the preflight read `ready: yes`, and the level tool passed testnet-1's 16 paid levels;
+  - `testnet-1` opened as season 1;
+  - `challengeRun` settled through the forked stop with score 34,590, 1,608 ticks, 6 clears and 60,000 tickets, as the native replay;
+  - the six-journal full commit went in;
+  - the closing preflight's `solvency` row and `isSolvent()` were true.
+
+  Rehearsal gas, with no L1 gas on anvil:
+
+  | §2 step | Transaction | Calldata bytes | Gas | Generation 3 rehearsal |
+  |---|---|---:|---:|---:|
+  | 2 | deploy `ArbBlockhashEntropy` | 2,309 | 496,229 | 496,229 |
+  | 2 | deploy `ZkReferee` | 3,640 | 762,722 | 762,710 |
+  | 2 | deploy `Season` | 8,038 | 1,724,747 | 1,724,735 |
+  | 2 | deploy `Challenge` | 9,699 | 2,068,779 | 2,068,791 |
+  | 2 | `Season.bindChallenge` | 36 | 45,288 | 45,288 |
+  | 3 | `Season.open`, testnet-1 | 1,252 | 924,742 | 924,742 |
+  | 5 | `Challenge.startRun`, run 1 | 36 | 211,038 | 211,038 |
+  | 5 | `Challenge.revealRun` | 36 | 63,294 | 63,294 |
+  | 5 | `Challenge.commitRun`, the fixture's six journals (1,323 bytes) | 1,860 | 102,574 | 95,485 |
+  | 5 | `Challenge.settleRun`, through `ZkReferee` and the forked stop | 7,940 | 503,101 | 495,070 |
+  | 6 | `Challenge.startRun`, run 2 | 36 | 142,638 | 142,638 |
+  | 6 | `Challenge.revealRun` | 36 | 63,294 | 63,294 |
+  | 6 | `Challenge.commitRun`, six full journals (49,026 bytes) | 49,604 | 1,940,060 | 1,940,060 |
+
+  The bytecode is generation 3's: the deployments differ by at most 12 gas, from their constructor arguments. `ZkReferee.verifyRun` of `challengeRun` took 345,980 gas, and `verify` of the `level` fixture 283,158 (`eth_estimateGas`, the transaction's 21,000 and calldata included). The run proof's `verify` took 265,403 through the stop and 256,176 on the Groth16 verifier, 9,227 more.
+- **The preflight** on Arbitrum Sepolia (`preflight.mjs --network arbitrum-sepolia --backend zk`) read `ready: yes` at block 333,735,998. The deployer `0xEfEA68dbE0740982789735D007B14D0D8358d1B3` held 0.0697 ETH and the tester `0x534379c3CB4119601811eCFE89DDd50bb4dF11B6` 0.0300 ETH. The stop is not paused, over `0x8c915b5071206C6E328BC18529586c513408aB3b`, selector `0xe71e6620`.
