@@ -41,7 +41,7 @@
   "referee": null,
   "runFee": "176000000000000",
   "rakeBp": 2000,
-  "length": 1209600,
+  "length": 259200,
   "grace": 86400,
   "commitSlack": 120
 }

@@ -55,11 +55,11 @@ const paidLevelIds = () =>
     .sort()
     .map((name) => keccak256(readFileSync(join(PAID_DIR, name))));
 
-test("seasons/testnet-1.json holds plan M5.16's season of testers on the v1 payout, its referee null until open", () => {
+test("seasons/testnet-1.json holds plan M5.16's season of testers on the v1 payout, 72 h long (D12), its referee null until open", () => {
   const { network, calibration, referee, runFee, rakeBp, length, grace, commitSlack } = readSeasonFile(TESTNET_1);
   assert.deepEqual(
     { network, calibration, referee, runFee, rakeBp, length, grace, commitSlack },
-    { network: "arbitrum-sepolia", calibration: null, referee: null, runFee: "176000000000000", rakeBp: 2_000, length: 1_209_600, grace: 86_400, commitSlack: 120 },
+    { network: "arbitrum-sepolia", calibration: null, referee: null, runFee: "176000000000000", rakeBp: 2_000, length: 259_200, grace: 86_400, commitSlack: 120 },
   );
 });
 

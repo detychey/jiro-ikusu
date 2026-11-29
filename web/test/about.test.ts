@@ -85,15 +85,15 @@ describe("the page's prose states the numbers of their owners", () => {
   });
 });
 
-/** seasons/testnet-1.json's terms, as M5.16 wrote them. */
-const TESTNET_1 = { runFee: "176000000000000", rakeBp: 2_000, length: 1_209_600, grace: 86_400, commitSlack: 120, rulesVersion: 5 };
+/** seasons/testnet-1.json's terms: M5.16's, with the 72-hour length of D12 (owner, 2026-11-29). */
+const TESTNET_1 = { runFee: "176000000000000", rakeBp: 2_000, length: 259_200, grace: 86_400, commitSlack: 120, rulesVersion: 5 };
 
 describe("a season file's terms", () => {
   it("are read from its fields", () => {
     expect(seasonFileTerms(TESTNET_1, "testnet-1")).toEqual({
       runFee: 176_000_000_000_000n,
       rakeBp: 2_000n,
-      length: 1_209_600n,
+      length: 259_200n,
       grace: 86_400n,
       commitSlack: 120n,
       rulesVersion: 5n,
@@ -141,7 +141,7 @@ describe("the season's terms as the page lists them", () => {
       ["Rake", "20 %: r, to the treasury"],
       ["Average prize", "≈ 0.00002347 ETH a game: (1 − r) × f"],
       ["Plain pot", "from an average ticket of 0.8: 1 − r"],
-      ["Length", "14 d 00 h 00 min 00 s"],
+      ["Length", "3 d 00 h 00 min 00 s"],
       ["Settlement", "until 24 h after the end"],
       ["Commit slack", "120 s"],
       ["Rules version", "5"],
@@ -154,10 +154,10 @@ describe("a season onchain", () => {
     const season = {
       paramsOf: async () => ({ runFee: 60n, rakeBp: 2_000n, grace: 86_400n, commitSlack: 120n, rulesVersion: 5n, referee: "0x05" }),
       seasons: async () => ({ start: 1_000n, closed: false }),
-      endOf: async () => 1_210_600n,
-      settlementEndOf: async () => 1_297_000n,
+      endOf: async () => 260_200n,
+      settlementEndOf: async () => 346_600n,
     };
-    expect((await readLiveSeason(season as never, 1n)).terms.length).toBe(1_209_600n);
+    expect((await readLiveSeason(season as never, 1n)).terms.length).toBe(259_200n);
   });
 
   it("is named by the label its open gave it", () => {

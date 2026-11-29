@@ -1631,7 +1631,7 @@ The items below are part of this plan: they are in the item count, §4, §11-§1
 
   This closes README §9's M3, so this PR updates the status lines.
 - **Verify with:** `node scripts/contracts/season.mjs status --network arbitrum-sepolia --season <season>`, and the report's Arbiscan links.
-- **Skills:** `onchain-referee`, `qa`. **README:** §9 M3. **Needs user:** fund the wallets and play runs on phones; a season accepting runs after testnet-1, such as testnet-2, which D12 makes a 14-day season (round H7).
+- **Skills:** `onchain-referee`, `qa`. **README:** §9 M3. **Needs user:** fund the wallets and play runs on phones; a season accepting runs after testnet-1, such as testnet-2, which D12 makes a 72-hour season (round H7).
 
 #### M3.20 Offline Training: the service worker (optional)
 
@@ -2270,11 +2270,12 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 #### M5.6 Testnet season 1
 
 - **Goal:** README §9's M5 done-when: a full season closes and pays out on testnet.
-- **Checkpoints,** each a commit on the draft PR: open; mid-season status; the scoring runs settled, after the end; close after end plus grace; claims and the report. `send_later` reminders are set for mid-season and for end plus grace.
+- **Checkpoints,** each a commit on the draft PR: open; mid-season status, at T0 + 36 h; the scoring runs settled, after the end; close after end plus grace; claims and the report. `send_later` reminders are set for mid-season (2026-12-02 06:00 UTC) and for end plus grace (2026-12-04 18:00 UTC).
+- **Cadence** (owner, 2026-11-29: "regarding adjusting and iterating after test 1, We should have 72h long testnet seasons and 24h breaks between seasons on testnet while we adjust and take the feedback we ve received"): testnet-1 lasts 72 h, from 2026-11-30 18:00 to 2026-12-03 18:00 UTC, and its 24 h grace, to 2026-12-04 18:00 UTC, is the break before testnet-2 may open. Later testnet seasons follow the same cadence, 72 h of runs then a 24 h break, while the levels and parameters are adjusted from the testers' feedback (`docs/SEASON_RUNBOOK.md` §8).
 - **Deliverables:**
   - testnet season 1, opened on Arbitrum Sepolia with `seasons/testnet-1.json`;
   - testers playing in the browser, and bots playing from the tester key;
-  - every scoring run settled (the v1 payout, M5.15): by players with Stylus; with zk, by the operator's `web/scripts/settle.mjs` from chain data, at mid-season and after the end, proven on a rented GPU that M5.9 measured (round G2, M5.5), or by players who prove their own; on testnet-1 the operator settles every scoring run whatever it costs (owner, 2026-11-27);
+  - every scoring run settled (the v1 payout, M5.15): by players with Stylus; with zk, by the operator's `web/scripts/settle.mjs` from chain data, after the end and optionally at mid-season, proven on a rented GPU that M5.9 measured (round G2, M5.5), or by players who prove their own; on testnet-1 the operator settles every scoring run whatever it costs (owner, 2026-11-27);
   - after the end plus the grace period, any address closes the season, players claim their games' prizes, and `season.mjs withdraw` sends the rake to the treasury;
   - `docs/TESTNET-1-REPORT.md`:
     - runs, settled runs, and gas and verification cost per settled run;
@@ -2296,7 +2297,7 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:**
   - `node scripts/contracts/season.mjs status --network arbitrum-sepolia --season seasons/testnet-1.json`
   - Arbiscan links for the close and claim transactions, in the report.
-- **Skills:** `onchain-referee`, `qa`. **README:** §8.2, §9 M5. **Needs user:** recruit testers, approve opening the season, fund your browser wallet and play (at least one browser run), keep the tester key funded, rent a GPU for the settlement sessions at mid-season and after the end, as the runbook says, and check the report after the close (round G3).
+- **Skills:** `onchain-referee`, `qa`. **README:** §8.2, §9 M5. **Needs user:** recruit testers, approve opening the season, fund your browser wallet and play (at least one browser run), keep the tester key funded, rent a GPU for the settlement session after the end, and one at mid-season if the runbook's queue check asks for it, and check the report after the close (round G3).
 
 #### M5.7 Challenge page wiring
 
@@ -2573,7 +2574,7 @@ Each decision, or each part of one, is closed by the owner or by exactly one ite
 | D9 | Boss size | Owner, 2026-10-28; pinned in M0.5 and M0.6 | M1.3, M1.5 | Decided: a square B × B body, B per level, B = 2 to 8, default 5 |
 | D10 | Ranking and payout | Owner, 2026-10-28; qualification and contract details in M0.7 | M4.5 | Decided: best settled run per player per season; pro-rata payout among qualified players. M0.7: ties go to fewer ticks, and a qualifying run clears at least `minClears` levels, a season parameter defaulting to 1, and ranks above any run that doesn't (README §8.4). Replaced on 2026-11-27 by the v1 payout (owner): one season pot of capped tickets, shared by the bot-neutral pot (M5.14, M5.15). |
 | D11 | Superchallenge design | Deferred | none | Stays in [`TODO.md`](TODO.md) |
-| D12 | Chain, currency, season length | Owner, 2026-10-28; pinned in M0.7 | M4.3, M4.5, M4.6 | Decided: native ETH; Arbitrum Sepolia for M4 and M5, Arbitrum One later, reusing ethblockdigger's contracts; a 0.00005 ETH Challenge run; 14-day seasons on testnet (`testnet-0` aside), likely on mainnet too. |
+| D12 | Chain, currency, season length | Owner, 2026-10-28; pinned in M0.7 | M4.3, M4.5, M4.6 | Decided: native ETH; Arbitrum Sepolia for M4 and M5, Arbitrum One later, reusing ethblockdigger's contracts; a 0.00005 ETH Challenge run; 14-day seasons on testnet (`testnet-0` aside), likely on mainnet too, replaced on testnet (owner, 2026-11-29: "regarding adjusting and iterating after test 1, We should have 72h long testnet seasons and 24h breaks between seasons on testnet while we adjust and take the feedback we ve received") by 72-hour seasons from testnet-1, each followed by a 24 h break before the next opens; the mainnet length is open again. |
 | D13 | Names | Owner, 2026-10-28; crate and contract names in M0.5 | M0.4 (crates), M4.1 (contracts) | Decided: Jiro-ikusu ([`name.md`](name.md)); the crates and contracts listed in README §13 D13, approved by merging M0.5 |
 | D14 | Seed space: seeded boss randomness | Owner, 2026-10-29, from M0.7's review; rule in M1.18 | M1.5 | Decided: the level seed keeps driving the boss through the level, so no two runs share a game and inputs can be neither copied nor precomputed (README §7.4). M1.18 writes the exact rule. |
 | D15 | Device scope | Owner, 2026-11-10 | none | Withdrawn: the game plays in the browser (D1). |
@@ -2762,7 +2763,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **G3, critical** (M5.6 open):
   - Recruit testers once the repository is public (F3), and approve opening the season.
   - Fund your browser wallet from an Arbitrum Sepolia faucet, play at least one run in the browser, keep the tester key funded, and name your run's id.
-  - At mid-season and after the end, settle on a rented GPU as the runbook says: `settle.mjs --export`, `prove-runs.sh` on the GPU, then `settle.mjs` with the proofs, until nothing is left to settle, before end plus grace.
+  - After the end, inside the 24 h grace, and at mid-season if the runbook's queue check asks for it, settle on a rented GPU as the runbook says: `settle.mjs --export`, `prove-runs.sh` on the GPU, then `settle.mjs` with the proofs, until nothing is left to settle, before end plus grace.
   - After the close, check the report.
 - [ ] **G4** (M5.13 ready, after testnet-1): approve the settlement-cost design, hashes-only settlement, aggregation, the prover fee and the x402 proof endpoint, by merging M5.13.
 
@@ -2814,7 +2815,7 @@ Device steps run on the PR's HTTPS preview, on your own phones: rows 1 and 3 of 
 | The commit slack is too tight for real players | Level transitions measured in a headless run of the Challenge page (M5.5) and the full commit's inclusion latency on Sepolia (M4.14); the slack set before the season opens (M5.5); deadline margins and misses in the season report (M5.6) | M5.5 |
 | Season deadlines pass while no agent session is running | `season-ops.yml` on a daily schedule, never cancelled mid-run, failing on insolvency; `send_later` reminders for the season checkpoints (M5.8, M5.6) | M5.6 |
 | Actions cannot prove players' whole runs: a whole six-level run takes about 9 to 11 h to prove on 4 CPUs (M4.14's prep, PR #67), up to 16 to 17 h for the gate set's heaviest (`docs/ECONOMY.md`); GitHub-hosted jobs stop at 6 h (`docs/VERIFICATION.md`), on a public repository's 4-vCPU runners too, and private-repository runners have 2 vCPUs and about 7 GB (§2) | `season-ops.yml` never proves on its runner (M5.5). M5.5 presents the proving route with measured numbers, and the owner chooses in round G2 between a prover network on a capped account (round F0's credential) and the owner's own machine | M5.5 |
-| The settlement grace is too short for zk proving | Grace derived from the proving route the owner chose in round G2, a GPU rented by the hour, and checked against its measured time per run before the open (M5.5, M5.9); the operator also settles at mid-season, so the queue at the end stays short | M5.5, M5.9 |
+| The settlement grace is too short for zk proving | Grace derived from the proving route the owner chose in round G2, a GPU rented by the hour, and checked against its measured time per run before the open (M5.5, M5.9); the operator settles in a session after the end of each 72-hour season, and also at mid-season when the runs expected at the end exceed what one card proves in the grace (`docs/SEASON_RUNBOOK.md` §5) | M5.5, M5.9 |
 | RISC Zero stops the verifier a generation pins, or a published crate proves for another verifier than the one pinned | One check in deploy.mjs reads the stop a ZkReferee calls: the pinned one, not paused, over the verifier of the pinned selector. It runs before a deployment, in the preflight, before `season.mjs open`, and daily in `season-ops.yml`'s status, which fails when a season that is not closed sits on a stop that fails it. `forge test` verifies the crates' proofs against the submodule's `ControlID` and asserts its selector; the fork rehearsal verifies through the forked stop. A stopped verifier forces a new generation (`docs/DEPLOYMENT.md` §4). RISC Zero stopped its 3.0 verifier on 2026-11-19, noticed on 2026-11-26: M5.10 moves to 3.1.0, deploys generation 2 and adds the daily check | M5.10, for the 3.0 stop; not retired for later stops |
 | Close and claim fail on Sepolia when they first matter | `testnet-0` closed and claimed in a rehearsal before `testnet-1` opens (M5.8) | M5.8 |
 | The run commitment computed in Solidity diverges from the core's, or the Solidity run nonce from its fixtures | The ethers fixtures of `vectors/derivations.json`, read by both (M1.2, M4.4); the run nonce in Solidity only, and the draw in the core only (P17) | M4.4 |
@@ -2855,7 +2856,7 @@ Each question has a default in this plan, and the item that settles it unless th
 | 6 | Is a nitro-devnode on a GitHub Actions runner acceptable as README §7.3's "local Arbitrum node"? | Yes | M4.2 |
 | 7 | If Stylus stays paused, "settled on testnet" needs ZkReferee with real proofs, possibly from a paid prover. Is that acceptable, or should M4 accept a settlement on the local node plus measured zk costs? | ZkReferee on Sepolia | M4.9 |
 | 8 | If D2 = zk, proving needs credentials that cannot live in a browser. Who proves, and how do run files reach the prover? | Settled by the owner on 2026-11-08 ("Rebuild from chain (Recommended)"): run files need not reach anyone. The operator's `web/scripts/settle.mjs` rebuilds every committed run's file from chain data, replays the runs offline, and proves and settles each player's best run (README §7.5). Players do nothing after committing, and any player can still prove and settle their own run until end plus grace. Where the operator proves is chosen in M5.5 (owner, 2026-11-08, "Decide at M5.5"): a prover network on a capped account, or the owner's own machine, since Actions cannot prove whole runs (§14). | Owner, 2026-11-08; built in M5.5 |
-| 9 | A 7-day testnet season, against ethblockdigger's 14 days? | Settled by the owner on 2026-10-28: 14 days on testnet, likely on mainnet too | Owner, 2026-10-28 |
+| 9 | A 7-day testnet season, against ethblockdigger's 14 days? | Settled by the owner on 2026-10-28: 14 days on testnet, likely on mainnet too. Replaced on testnet by the owner on 2026-11-29: 72-hour seasons from testnet-1, with 24 h breaks between them while the levels and parameters are adjusted; the mainnet length is open again (README §13 D12) | Owner, 2026-10-28; 2026-11-29 |
 | 10 | When does `RULES_VERSION` bump during development? | On every behavior change: one that moves a committed vector's outcome, error code or trace, or implements a rule edit made after the rule was first implemented. First implementations of frozen rules don't bump it. M1.9's gate enforces this. | M0.5 |
 | 11 | What happens if the page reloads mid-level in a Challenge run? | The level's journal is closed with the events received and an X at tick max(n, e + 1), where n is the ticks known to be processed and e the last event's tick, or with no X if the level has already ended (README §7.2), so the level keeps its claim and its ticks used follow the wall time; the run continues at the next level. | M5.2 |
 | 12 | README §5 says the 16 levels are authored with the editor, but an agent cannot drive a GUI reliably. | ASCII sources compiled by the core codec, with the editor producing the same bytes; README §5 is amended | M2.4 |
@@ -2877,7 +2878,7 @@ Each question has a default in this plan, and the item that settles it unless th
   - a legal read of the paid prize pool, with geo-gating as the fallback if the read requires it;
   - custody of the operator key behind `Season.open` and of the treasury address, for example a multisig;
   - a procedure for a consensus bug found in a live season's referee, which is immutable and has no pause of its own; it also covers a stopped verifier under a zk referee, whose next season opens with a new `ZkReferee` (M4.12);
-  - an Arbitrum One deployment in native ETH, with seasons of likely 14 days, whose first season takes its weights from bot data (M0.7);
+  - an Arbitrum One deployment in native ETH, with a season length still open (D12), whose first season takes its weights from bot data (M0.7);
   - weights for later seasons from the previous season's public journals plus bot data (README §8.4), through a `calibrate --from-season <season>` mode;
   - fresh entropy per level (README §7.4);
   - season proof aggregation, hashes-only settlement and a prover fee, designed in M5.13;

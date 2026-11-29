@@ -1,6 +1,6 @@
 # Testing Jiro-ikusu on Arbitrum Sepolia
 
-Testnet season 1 runs for 14 days on Arbitrum Sepolia, with test ETH only. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
+Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at 18:00 UTC to 3 December at 18:00 UTC, with test ETH only. Testnet seasons follow one another with a 24-hour break between them, while we adjust the game from your feedback. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
 
 ## 1. Before you play
 
