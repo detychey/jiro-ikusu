@@ -2788,7 +2788,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **F5, critical** (M5.11 ready): approve the proving-cycle cap's mechanism and value, and testnet-1's grace, by merging M5.11.
 - [x] **F6, critical** (M5.17 ready: M5.12, M5.15 and M5.16 merged, the fork rehearsal and preflight done): approve deploying generation 3 on Arbitrum Sepolia from M5.17's PR head, at rules version 5 with the v1 payout, as generation 2 was deployed. Approved in advance (owner, 2026-11-28: "you have my approval for F6 already"); deployed from `e658bc9` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9).
 - [ ] **F7** (M5.19 ready): play levels 10, 13, 15 and 16 with twin bosses on the PR preview, and approve them.
-- [ ] **F8, critical** (M5.24 merged, its four fixtures proven again on rules version 6, the fork rehearsal and preflight done): approve deploying generation 4 on Arbitrum Sepolia, the `ZkReferee` of rules version 6 with image id `0x796e514e…7d22`, as generation 3 was deployed; testnet-1 opens on it.
+- [x] **F8, critical** (M5.24 merged, its four fixtures proven again on rules version 6, the fork rehearsal and preflight done): approve deploying generation 4 on Arbitrum Sepolia, the `ZkReferee` of rules version 6 with image id `0x796e514e…7d22`, as generation 3 was deployed; testnet-1 opens on it. Approved (owner, 2026-11-29: "do it for testnet-1"), under generation 3's F6 gates; M5.25 deployed it from `ee6f42b` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §10).
 
 ### Round G: testnet season
 
