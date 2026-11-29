@@ -12,7 +12,7 @@ import { connectContracts } from "../chain/contracts";
 import { bundledDeployment, type Deployment } from "../chain/deployments";
 import { footerEntries, renderFooter } from "../chain/footer";
 import { type Network, networkOfPage, readOnlyProvider } from "../chain/networks";
-import { formatEth } from "../chain/wallet";
+import { formatEth, formatEthApprox } from "../chain/wallet";
 import { RUN_LEVELS } from "../core";
 import { element, type Fact, messageOf, showFacts } from "../page";
 import { settlementEntries } from "../run/season";
@@ -83,13 +83,13 @@ export function awaitingOpen(files: Record<string, unknown>, network: string): {
 /** The season's terms as the page lists them, with what follows from them: the fee per game f,
  *  the average prize (1 − r) × f, and the average ticket from which the plain pot pays (README §8.4). */
 export function termsFacts(terms: SeasonTerms): Fact[] {
-  const feePerGame = terms.runFee / BigInt(RUN_LEVELS);
+  const games = BigInt(RUN_LEVELS);
   const keptBp = 10_000n - terms.rakeBp;
   return [
     { label: "Run fee", text: formatEth(terms.runFee) },
-    { label: "Fee per game", text: `${formatEth(feePerGame)}: f, the run fee / ${RUN_LEVELS}` },
+    { label: "Fee per game", text: `${formatEthApprox(terms.runFee, games)}: f, the run fee / ${RUN_LEVELS}` },
     { label: "Rake", text: `${Number(terms.rakeBp) / 100} %: r, to the treasury` },
-    { label: "Average prize", text: `${formatEth((feePerGame * keptBp) / 10_000n)} a game: (1 − r) × f` },
+    { label: "Average prize", text: `${formatEthApprox(terms.runFee * keptBp, games * 10_000n)} a game: (1 − r) × f` },
     { label: "Plain pot", text: `from an average ticket of ${Number(keptBp) / 10_000}: 1 − r` },
     { label: "Length", text: formatDuration(terms.length) },
     ...settlementEntries(terms).map(([label, text]) => ({ label, text })),

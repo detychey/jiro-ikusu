@@ -137,9 +137,9 @@ describe("the season's terms as the page lists them", () => {
     const facts = termsFacts(seasonFileTerms(TESTNET_1, "testnet-1"));
     expect(facts.map(({ label, text }) => [label, text])).toEqual([
       ["Run fee", "0.000176 ETH"],
-      ["Fee per game", "0.000029333333333333 ETH: f, the run fee / 6"],
+      ["Fee per game", "≈ 0.00002933 ETH: f, the run fee / 6"],
       ["Rake", "20 %: r, to the treasury"],
-      ["Average prize", "0.000023466666666666 ETH a game: (1 − r) × f"],
+      ["Average prize", "≈ 0.00002347 ETH a game: (1 − r) × f"],
       ["Plain pot", "from an average ticket of 0.8: 1 − r"],
       ["Length", "14 d 00 h 00 min 00 s"],
       ["Settlement", "until 24 h after the end"],

@@ -206,7 +206,8 @@ the level bytes of `levels/` and `levels/paid/`, the contracts' constants and th
 estimates. What a season sets is read on the page's network instead, through its public RPC: the
 newest season's terms, or, before the first season opens, those of the season file that awaits its
 open, the one of the network whose `referee` is still null (README §8.4), with what follows from
-them, such as the fee per game f and the average prize (1 − r) × f. On zk, the page also reads the
+them, such as the fee per game f and the average prize (1 − r) × f, to 4 significant digits,
+marked ≈ when rounded (`formatEthApprox` in `src/chain/wallet.ts`). On zk, the page also reads the
 season's `ZkReferee`: the image id, rules version and verifier it pins, linked to the explorer and
 Sourcify. `e2e/about.spec.ts` follows the nav's About link from Training and checks both reads
 against a stubbed RPC.

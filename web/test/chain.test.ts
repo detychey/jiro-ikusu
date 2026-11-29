@@ -8,6 +8,7 @@ import { ARBITRUM_SEPOLIA, LOCAL, networkOfPage } from "../src/chain/networks";
 import {
   connect,
   formatEth,
+  formatEthApprox,
   injectedWallet,
   onNetwork,
   sharedConnection,
@@ -383,5 +384,23 @@ describe("chain errors", () => {
   it("say when the user rejected the transaction", () => {
     const error = makeError("user rejected action", "ACTION_REJECTED", { action: "sendTransaction", reason: "rejected" });
     expect(chainErrorMessage(error, contracts())).toBe("the transaction was rejected in the wallet");
+  });
+});
+
+describe("an amount that need not be whole", () => {
+  it.each([
+    ["a sixth of testnet-1's run fee, rounded down", 176_000_000_000_000n, 6n, "≈ 0.00002933 ETH"],
+    ["80 % of that sixth, rounded up", 176_000_000_000_000n * 8_000n, 6n * 10_000n, "≈ 0.00002347 ETH"],
+    ["an exact quotient, as it is", 176_000_000_000_000n, 8n, "0.000022 ETH"],
+    ["a quotient that rounds to one more digit", 99_996n, 1n, "≈ 0.0000000000001 ETH"],
+    ["a whole amount under 4 digits", 123n, 1n, "0.000000000000000123 ETH"],
+    ["a fraction of a wei", 1n, 3n, "≈ 0.0 ETH"],
+    ["zero", 0n, 6n, "0.0 ETH"],
+  ])("shows %s", (_, numerator, denominator, shown) => {
+    expect(formatEthApprox(numerator, denominator)).toBe(shown);
+  });
+
+  it("refuses a denominator of 0", () => {
+    expect(() => formatEthApprox(1n, 0n)).toThrow("1 / 0 wei is not an amount");
   });
 });
