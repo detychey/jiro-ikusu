@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 86 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 87 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 21. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 22. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2147,6 +2147,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
 | M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
+| M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2569,6 +2570,19 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** `cargo test`, clippy, `check-rules-version.sh`, `check-rule-tags.sh`, `forge test`, the contract scripts' tests and the web tests pass on rules version 6; `vectors/` replays on the core, the wasm build and the zk guest; `ci.yml` is green.
 - **Verify with:** `cargo test --workspace`; `zk-host execute vectors/`; `bash scripts/check-rules-version.sh`; `forge test`; the web tests and Playwright.
 - **Skills:** `deterministic-core`, `journal-codec`, `parity-testing`, `onchain-referee`. **README:** §2, §4, §6, §7.2, §7.3, §8.4, §13 D5 and D8. **Needs user:** none for the PR: the owner's decision of 2026-11-29. Approve deploying generation 4 once its fixtures are proven (round F8).
+
+#### M5.26 Faucet links for an empty wallet
+
+- **Goal:** a tester whose wallet cannot pay one run sees how much a run needs and where to get test ETH, before testnet-1 opens.
+- **Why:** filed on 2026-11-29. The owner: "it s faucet access i m worried about. We should link to a few options when the players has 0 on its wallet." Testnet-1's testers are newcomers who may hold no ETH and have no mainnet history.
+- **Deliverables:**
+  - `web/src/chain/faucets.ts`: Arbitrum Sepolia's faucets, each with its URL, what it requires (a mainnet balance or an account marked) and what it gives, as its own page states it on the date checked, and the link to ask the team;
+  - `web/src/chain/funding.ts`: the gas of one run from generation 3's measurements (`startRun`, `revealRun`, a full `commitRun` and their L1 calldata), its cost at the network's gas price with the season's run fee, whether a balance pays it, and the panel's text; only a network with faucets shows the panel, never a mainnet;
+  - `web/src/pages/funding.ts` and the Challenge page: the panel under the wallet once the wallet is on Arbitrum Sepolia and cannot pay a run, re-checked by "I've got funds" and on a change of account or network;
+  - `docs/TESTNET.md` §1 and `web/README.md` with the same options.
+- **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the run's cost, the "can pay a run" check and the panel's text; `preview-files.mjs absent` and the brand check pass; a Playwright test on chromium and chromium-phone connects a stubbed wallet at 0 ETH and sees the panel, with enough for a run and sees none, and after "I've got funds" sees it go; the panel renders without horizontal scroll at 1280 and 390 px.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
 ## 11. Decision schedule
 
