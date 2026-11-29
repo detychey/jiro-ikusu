@@ -104,3 +104,15 @@ export async function signerOf(wallet: Wallet, connection: Connection, network: 
 export function formatEth(wei: bigint): string {
   return `${formatEther(wei)} ETH`;
 }
+
+const SIGNIFICANT_DIGITS = 4;
+
+/** The amount `numerator` / `denominator` wei, which need not be whole, to 4 significant digits,
+ *  rounded half up; "≈ " marks it when the rounding changed it. */
+export function formatEthApprox(numerator: bigint, denominator: bigint): string {
+  if (numerator < 0n || denominator <= 0n) throw new Error(`${numerator} / ${denominator} wei is not an amount`);
+  const digits = (numerator / denominator).toString().length;
+  const unit = 10n ** BigInt(Math.max(0, digits - SIGNIFICANT_DIGITS));
+  const rounded = ((2n * numerator + denominator * unit) / (2n * denominator * unit)) * unit;
+  return `${rounded * denominator === numerator ? "" : "≈ "}${formatEth(rounded)}`;
+}
