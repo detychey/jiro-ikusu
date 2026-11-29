@@ -85,8 +85,8 @@ describe("the page's prose states the numbers of their owners", () => {
   });
 });
 
-/** seasons/testnet-1.json's terms, as M5.16 wrote them. */
-const TESTNET_1 = { runFee: "176000000000000", rakeBp: 2_000, length: 1_209_600, grace: 86_400, commitSlack: 120, rulesVersion: 5 };
+/** seasons/testnet-1.json's terms, as M5.16 wrote them, on rules version 6 (M5.24). */
+const TESTNET_1 = { runFee: "176000000000000", rakeBp: 2_000, length: 1_209_600, grace: 86_400, commitSlack: 120, rulesVersion: 6 };
 
 describe("a season file's terms", () => {
   it("are read from its fields", () => {
@@ -96,7 +96,7 @@ describe("a season file's terms", () => {
       length: 1_209_600n,
       grace: 86_400n,
       commitSlack: 120n,
-      rulesVersion: 5n,
+      rulesVersion: 6n,
     });
   });
 
@@ -152,7 +152,7 @@ describe("the season's terms as the page lists them", () => {
 describe("a season onchain", () => {
   it("lasts from its start to its end", async () => {
     const season = {
-      paramsOf: async () => ({ runFee: 60n, rakeBp: 2_000n, grace: 86_400n, commitSlack: 120n, rulesVersion: 5n, referee: "0x05" }),
+      paramsOf: async () => ({ runFee: 60n, rakeBp: 2_000n, grace: 86_400n, commitSlack: 120n, rulesVersion: 6n, referee: "0x05" }),
       seasons: async () => ({ start: 1_000n, closed: false }),
       endOf: async () => 1_210_600n,
       settlementEndOf: async () => 1_297_000n,

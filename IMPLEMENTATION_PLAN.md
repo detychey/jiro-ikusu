@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 85 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 86 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 20. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 21. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2130,7 +2130,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.2 | Challenge run flow in the browser | M5.1 | L | none |
 | M5.3 | Settlement, season pages, replay of committed runs | M2.3, M4.9, M5.2 | L | none |
 | M5.5 | Season settlement, testnet-1 parameters and runbook | M5.3, M5.8 | M | Choose the proving route; approve the parameters, the schedule and the prover's secret |
-| M5.6 | Testnet season 1 | M5.3, M5.5, M5.9, M5.17 | M | Testers, play, approvals |
+| M5.6 | Testnet season 1 | M5.3, M5.5, M5.9, M5.17, M5.24 | M | Testers, play, approvals |
 | M5.7 | Challenge page wiring | M5.2 | M | none |
 | M5.8 | Season operations: status, close, withdraw and claim; testnet-0 close | M4.14 | M | none |
 | M5.9 | GPU proving on a rented card | M5.5, M5.10 | M | Rent the GPU and run the measurement on it |
@@ -2146,6 +2146,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
+| M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2555,6 +2556,20 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
 
+#### M5.24 Rules version 6: no commit (X)
+
+- **Goal:** the commit control X is removed from the game: a level ends only when it is cleared, at its time limit or work budget, or when its last life is lost, which still scores zero (D5).
+- **Why:** filed on 2026-11-29. `TODO.md`'s entry "The commit (X)" recorded the owner's doubt of 2026-11-27 ("I don't see the use case for X right now, I have never used it myself, particularly if bots rely on it more than human we should cut it"); the reference mix's committer banked with X on 7 % to 49 % of levels. Asked to choose between removing X and keeping the claim when the last life is lost, and removing X and keeping the zero, the owner answered: "Remove X and keep the zero". It was first prepared for testnet-2; the owner then moved it to testnet-1 (2026-11-29: "do it for testnet-1"), which had not opened, so it lands before M5.6's open.
+- **The rules, as decided:**
+  - **No commit step:** step 2 of R4.4-5 is gone, with R4.4-7, R4.10-2 and PIN-07; the other steps keep their numbers, and `endReason` 1, Committed, is never returned again.
+  - **Bit 6** of the input mask joins bits 4 and 5 as unused and ignored: the decoder accepts it, so the journal format stays v1 and `vectors/format/` changes only by the rules version in its headers (README §6.1, as rules version 3 did for A and B).
+  - **Closing a level** (README §7.2): a level the client will not play on gets mask 0 at tick c when a control is still held, then plays on, standing still, until it ends.
+- **Deliverables:** the core, `RULES_VERSION` 6, README §2, §4.4, §4.10, §6.1, §6.3, §7.2, §7.3, §8.4 and §13 D5 and D8; `vectors/` regenerated; the committer without its X, as the hedger, and the reference mix's decision with its evidence; the playtest, `levels/README.md` and `calibration-2.json` regenerated in place; `testnet-1.json` on rules version 6; the web client without the X control, the touch COMMIT pad and `xHold`, and the closing rule; `docs/PHONE.md`, `docs/TESTNET.md`, `docs/ECONOMY.md`, `docs/VERIFICATION.md`, the style guide and `TODO.md`; the image id of rules version 6; the gate set's and the paid copies' proving cycles on rules version 6 ([`reports/rules-v6-2026-11-29.md`](reports/rules-v6-2026-11-29.md)). The four proof fixtures stay proofs of rules version 5, frozen in `contracts/test/fixtures/rules-v5/`, until the follow-up below.
+- **Follow-up, after merge:** the four proofs of `contracts/test/fixtures/zk-proofs.json` proven again on rules version 6, as M5.17 did; then generation 4 on Arbitrum Sepolia (the `ZkReferee` of rules version 6, with `Season` and `Challenge` as generation 3's) by `docs/DEPLOYMENT.md` §2, after round F8; testnet-1 opens on generation 4.
+- **Done when:** `cargo test`, clippy, `check-rules-version.sh`, `check-rule-tags.sh`, `forge test`, the contract scripts' tests and the web tests pass on rules version 6; `vectors/` replays on the core, the wasm build and the zk guest; `ci.yml` is green.
+- **Verify with:** `cargo test --workspace`; `zk-host execute vectors/`; `bash scripts/check-rules-version.sh`; `forge test`; the web tests and Playwright.
+- **Skills:** `deterministic-core`, `journal-codec`, `parity-testing`, `onchain-referee`. **README:** §2, §4, §6, §7.2, §7.3, §8.4, §13 D5 and D8. **Needs user:** none for the PR: the owner's decision of 2026-11-29. Approve deploying generation 4 once its fixtures are proven (round F8).
+
 ## 11. Decision schedule
 
 Each decision, or each part of one, is closed by the owner or by exactly one item, before its first use. Where the owner answered on 2026-10-28, the items named pin the details and propose what the answer left open. A decision item is approved by merging it.
@@ -2749,6 +2764,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **F5, critical** (M5.11 ready): approve the proving-cycle cap's mechanism and value, and testnet-1's grace, by merging M5.11.
 - [x] **F6, critical** (M5.17 ready: M5.12, M5.15 and M5.16 merged, the fork rehearsal and preflight done): approve deploying generation 3 on Arbitrum Sepolia from M5.17's PR head, at rules version 5 with the v1 payout, as generation 2 was deployed. Approved in advance (owner, 2026-11-28: "you have my approval for F6 already"); deployed from `e658bc9` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9).
 - [ ] **F7** (M5.19 ready): play levels 10, 13, 15 and 16 with twin bosses on the PR preview, and approve them.
+- [ ] **F8, critical** (M5.24 merged, its four fixtures proven again on rules version 6, the fork rehearsal and preflight done): approve deploying generation 4 on Arbitrum Sepolia, the `ZkReferee` of rules version 6 with image id `0x796e514e…7d22`, as generation 3 was deployed; testnet-1 opens on it.
 
 ### Round G: testnet season
 
