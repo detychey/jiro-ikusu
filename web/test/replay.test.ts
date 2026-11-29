@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import calibration from "../../seasons/calibration-2.json";
-import { Core, CoreError, END_REASONS, fromHex, HASH_LEN, hex, type Outcome } from "../src/core";
+import { Core, CoreError, endReasonCode, fromHex, HASH_LEN, hex, type Outcome } from "../src/core";
 import { describeError } from "../src/errors";
 import { firstMismatch, heldControls, journalRecording, type Recording, ReplayView } from "../src/pages/replay";
 import { trainingLevels } from "../src/shipped";
@@ -50,7 +50,7 @@ function open(given: Recording): ReplayView {
 }
 
 /** The Outcome as a game vector records it, with the end reason as its code (README §7.3). */
-const recorded = (outcome: Outcome) => ({ ...outcome, endReason: END_REASONS.indexOf(outcome.endReason) + 1 });
+const recorded = (outcome: Outcome) => ({ ...outcome, endReason: endReasonCode(outcome.endReason) });
 
 function gameVector(name: string): Vector {
   const found = games.find((game) => game.name === `${name}.json`);
@@ -162,9 +162,10 @@ describe("replay viewer", () => {
 
   it.each([
     [0, "none"],
-    [0b1010_001, "up x"],
-    [0b0110_000, "none"],
-  ])("names the controls the mask %i holds, not the ignored bits 4 and 5", (mask, names) => {
+    [0b1010_001, "up"],
+    [0b1110_000, "none"],
+    [0b0001_010, "down right"],
+  ])("names the controls the mask %i holds, not the ignored bits 4 to 6", (mask, names) => {
     expect(heldControls(mask)).toBe(names);
   });
 });

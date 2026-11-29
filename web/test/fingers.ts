@@ -1,23 +1,17 @@
-// Fingers on the touch controls: synthetic pointer events on a layout of the pads, which reach
-// TouchControls through listenTouch, as the page's events do: a pointer goes down on the
+// Fingers on the touch controls: synthetic pointer events on a layout of the stick's pad, which
+// reach TouchControls through listenTouch, as the page's events do: a pointer goes down on the
 // controls' element, and moves and ends on the page.
 
-import { type Boxes, listenTouch, type Pad, type Point, TOUCH_DEFAULTS, TouchControls, type TouchParams } from "../src/touch";
+import { type Box, listenTouch, type Point, TOUCH_DEFAULTS, TouchControls, type TouchParams } from "../src/touch";
 
-/** The pads in client px: the stick's 144-px pad, then X, 56 px. */
-export const BOXES: Boxes = {
-  stick: { left: 0, top: 0, right: 144, bottom: 144 },
-  x: { left: 160, top: 0, right: 216, bottom: 56 },
-};
+/** The stick's 144-px pad, in client px. */
+export const STICK_BOX: Box = { left: 0, top: 0, right: 144, bottom: 144 };
 
-export function centerOf(pad: Pad): Point {
-  const { left, top, right, bottom } = BOXES[pad];
-  return { x: (left + right) / 2, y: (top + bottom) / 2 };
-}
+export const STICK_CENTER: Point = { x: (STICK_BOX.left + STICK_BOX.right) / 2, y: (STICK_BOX.top + STICK_BOX.bottom) / 2 };
 
-/** TouchControls on BOXES, with its page, its document, and pointer events to send it. */
+/** TouchControls on STICK_BOX, with its page, its document, and pointer events to send it. */
 export function fingers(params: TouchParams = TOUCH_DEFAULTS) {
-  const controls = new TouchControls(() => BOXES, params);
+  const controls = new TouchControls(() => STICK_BOX, params);
   const page = new EventTarget();
   const doc = Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
   const root = new EventTarget();

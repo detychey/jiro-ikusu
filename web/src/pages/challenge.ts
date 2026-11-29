@@ -23,7 +23,7 @@ import {
 } from "../chain/wallet";
 import { type Core, hex } from "../core";
 import { CaptureEffects } from "../effects";
-import { CONTROLS, defaultBindings, HeldKeys, keyboardLayout, loadBindings } from "../input";
+import { CONTROLS, HeldKeys, loadBindings } from "../input";
 import { downloadJson, element, exclusive, fitField, loadCore, messageOf, pending, percent, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
 import { buyRun, continueRun, playUnfinished, type RunEnv, SeasonChanged } from "../run/flow";
@@ -121,12 +121,8 @@ export function mount(): void {
   const renderer = new Renderer(canvas);
   const effects = new CaptureEffects(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const storage = browserStorage();
-  let bindings = loadBindings(storage);
+  const bindings = loadBindings(storage);
   const keys = new HeldKeys(bindings);
-  void keyboardLayout().then((layout) => {
-    bindings = loadBindings(storage, defaultBindings(layout));
-    keys.setBindings(bindings);
-  });
   const found = deploymentOfPage();
   renderFooter(element("footer"), footerEntries(found, __GIT_SHA__));
   if (found === undefined) {

@@ -15,7 +15,6 @@ import {
   combined,
   type Control,
   CONTROLS,
-  defaultBindings,
   HeldKeys,
   type KeyboardLayout,
   keyboardLayout,
@@ -92,12 +91,11 @@ const CONTROL_NAMES: Record<Control, string> = {
   down: "Down",
   left: "Left",
   right: "Right",
-  x: "X (commit)",
 };
 
 /** The controls panel's note on how it names the keys. */
 function layoutNote(layout: KeyboardLayout | undefined): string {
-  if (layout !== undefined) return "The default keys and their names follow your keyboard layout.";
+  if (layout !== undefined) return "Keys are named as your keyboard layout prints them.";
   return "Your browser doesn't tell the page your keyboard layout, so keys are named by their place on a QWERTY keyboard: on AZERTY, A (QWERTY) is the key marked Q. Rebind any control below.";
 }
 
@@ -155,8 +153,6 @@ export function mount(): void {
     core = await loadCore();
     await listLevels();
     layout = await keyboardLayout();
-    bindings = loadBindings(storage, defaultBindings(layout));
-    keys.setBindings(bindings);
     element("layout-note").textContent = layoutNote(layout);
     showBindings();
     fitField(renderer);

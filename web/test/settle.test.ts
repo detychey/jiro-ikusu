@@ -38,7 +38,7 @@ describe("a game's ticket", () => {
   });
 
   it("is capped at a full ticket above the target", () => {
-    expect(ticketOf({ endReason: "Committed", claimBp: 9_000 }, levelWithTarget(5_000))).toBe(10_000);
+    expect(ticketOf({ endReason: "Time limit", claimBp: 9_000 }, levelWithTarget(5_000))).toBe(10_000);
   });
 
   it("is 0 when the lives ran out", () => {
