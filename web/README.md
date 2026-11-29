@@ -38,7 +38,7 @@ The canvas exposes `data-state-hash`, `data-ticks-used` and, once the level has 
 The pages wear the visual identity of [`docs/STYLE_GUIDE.md`](../docs/STYLE_GUIDE.md), written
 by hand into each page and `src/style.css`, which holds the guide's tokens and components (§8);
 `brand/src/palette.txt` owns their colors. Each page opens with the header bar: the wordmark,
-linked to Training, and the nav of the five pages, the page's own link marked current. The page's
+linked to Training, and the nav of the six pages, the page's own link marked current. The page's
 intro follows, a region labeled by its `h1`; on Training that `h1` is the banner, its text the
 name in three scripts. The field is sized to the viewport, so the banner never costs it a scale
 step, and Play scrolls the field to the top. Each page's head carries the guide's meta tags, Open
@@ -195,6 +195,21 @@ network if needed.
   its proof under `seasons/<label>/runs/`. `--export` writes the run files for a GPU machine that
   holds no key, and a run whose proof is there settles with no `zk-host`. `docs/SEASON_RUNBOOK.md`
   says when it runs.
+
+## About
+
+`about.html` (plan M5.21) explains the game and the rules a season pays by, in plain words for
+players: the game, Training and Challenge, a Challenge run with its tickets, the v1 payout,
+settlement and fairness, the zk proof and the season schedule (README §2, §4 to §8). The prose
+states only numbers that `test/about.test.ts` checks against their owners: `core/src/consts.rs`,
+the level bytes of `levels/` and `levels/paid/`, the contracts' constants and the README's
+estimates. What a season sets is read on the page's network instead, through its public RPC: the
+newest season's terms, or, before the first season opens, those of the season file that awaits its
+open, the one of the network whose `referee` is still null (README §8.4), with what follows from
+them, such as the fee per game f and the average prize (1 − r) × f. On zk, the page also reads the
+season's `ZkReferee`: the image id, rules version and verifier it pins, linked to the explorer and
+Sourcify. `e2e/about.spec.ts` follows the nav's About link from Training and checks both reads
+against a stubbed RPC.
 
 ## Preview pages
 

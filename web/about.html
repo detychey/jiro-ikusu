@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Jiro-ikusu</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="preload" href="/fonts/jiro-pixel-12.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="About Jiro-ikusu" />
+    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Jiro-ikusu (ジロイクス, 极络益克司): a red cut about to close around the name. Cut. Claim. Commit." />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/"><img src="/brand/wordmark.svg" width="368" height="44" alt="Jiro-ikusu" /></a>
+      <nav>
+        <a href="/">Training</a>
+        <a href="challenge.html">Challenge</a>
+        <a href="season.html">Season</a>
+        <a href="replay.html">Replay</a>
+        <a href="editor.html">Editor</a>
+        <a href="about.html" aria-current="page">About</a>
+      </nav>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">About Jiro-ikusu</h1>
+      <p>A territory-capture arcade game in the browser. Training is free. Challenge runs cost a fee and share a season's pot, and a run that money depends on settles onchain, on Arbitrum, with a zk proof of its replay. This page explains the game and the rules a season pays by; the <a href="https://github.com/detychey/jiro-ikusu/blob/main/README.md">README</a> is the full specification, and wins wherever this page is shorter.</p>
+      <p><strong>This is a testnet.</strong> Seasons run on Arbitrum Sepolia and are paid in its test ETH, which has no value, and the contracts are not audited. The <a href="https://github.com/detychey/jiro-ikusu/blob/main/docs/TESTNET.md">tester guide</a> says how to get test ETH and play a run.</p>
+    </section>
+    <main>
+      <aside class="side">
+        <section class="wallet" aria-labelledby="season-title">
+          <h2 id="season-title">This season</h2>
+          <p id="season-status" role="status"></p>
+          <dl id="season-facts" class="hud"></dl>
+          <p id="season-error" class="error" role="alert"></p>
+        </section>
+      </aside>
+      <article class="prose">
+        <section aria-labelledby="game">
+          <h2 id="game">The game</h2>
+          <ul>
+            <li>The field is a grid of 60 × 60 cells. You start on its border and move along the <strong>rail</strong>: the claimed cells next to the open field, which the boss cannot reach.</li>
+            <li>Step off the rail and you draw a <strong>trail</strong> across the open field: you move one cell a tick on the rail, and two once the cut has started. Reach claimed ground again and you <strong>capture</strong>: every region of the open field with no boss in it becomes claimed. Your own trail blocks your way, and you may stop in the middle of a cut. The game runs at 15 ticks a second.</li>
+            <li>The <strong>boss</strong> is a square that bounces around the open field, and its run's seed turns it a quarter turn now and then. It hits you if it touches your trail, or if you step into it. <strong>Minions</strong> walk the rail, around the field, and hit you when they meet you.</li>
+            <li>A hit costs a <strong>life</strong> and erases your trail; if you were still cutting, you go back to where the cut started. For 2 seconds after the hit, or until you start a cut, nothing can hit you.</li>
+            <li>Your <strong>claim</strong> is the share of the level's open field, as it was at the start, that you have captured. Reach the level's <strong>target</strong> and the level is <strong>cleared</strong>.</li>
+            <li><strong>Twin bosses.</strong> Levels 10, 13, 15 and 16 have two bosses, which bounce off each other as off a wall. A capture that leaves them in separate regions clears the level once your claim is at least half the target, and the level then scores as if it had reached its target, or your claim if that is higher. Below half the target, separating them does nothing by itself: both regions stay open, and the first later capture that brings your claim to half the target clears the level.</li>
+            <li>A level also ends when you press X, the <strong>commit</strong>: you keep your claim, and an unfinished cut is discarded. It ends at its time limit, at most 3 minutes, keeping your claim, and so it does at its work budget, a cap on the work of its captures that bounds what proving it costs, and that no run of the reference playtest bots reaches. And it ends when you lose your last life: <strong>then it scores zero</strong>. So the commit is the game's choice: bank the claim, or risk it for more.</li>
+            <li><strong>Controls:</strong> the arrow keys move, and X commits; each can be rebound in Training's Controls panel. On a touchscreen, Training shows a stick and a COMMIT button to hold; Challenge needs a keyboard for now.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="modes">
+          <h2 id="modes">Training and Challenge</h2>
+          <ul>
+            <li><strong>Training</strong> is free and needs no wallet. It plays the 16 levels, scores them as a season scores them, and keeps your bests in this browser.</li>
+            <li><strong>Challenge</strong> costs the season's run fee. A run is six games: six different levels drawn from the season's 16 paid levels, copies of the 16 levels with 3 more lives and a target of 50 %.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="run">
+          <h2 id="run">A Challenge run</h2>
+          <ol>
+            <li><strong>Buy.</strong> <code>startRun</code> pays exactly the season's run fee, which joins the season's pot for good. It commits the run to the hash of an Arbitrum block 40 blocks ahead, which does not exist yet: nobody, you included, can know the levels before paying.</li>
+            <li><strong>Reveal.</strong> Once that block exists, usually 10 to 20 seconds later, you confirm <code>revealRun</code>. It derives the run's seed from the block's hash, which draws the six levels, and starts the run's clock. The hash stays readable for 256 blocks, about a minute: a run not revealed by then is lost, and its fee stays in the pot.</li>
+            <li><strong>Play</strong> the six levels, back to back.</li>
+            <li><strong>Commit.</strong> <code>commitRun</code>, once, publishes the journals of the six levels, the record of your inputs, in its transaction. The run is on time if it commits within the time its six levels took, rounded up to a whole second, plus the season's commit slack, counted from the reveal. A reload closes the level in play with the claim it had, and the time away uses up the slack.</li>
+          </ol>
+          <p>Each game earns a <strong>ticket</strong>: the share of its level's target that its claim reached, capped at 1, so min(claim, target) / target, or 0 when its lives ran out. A cleared level is a full ticket. Onchain, tickets are in basis points, rounded down. The run's score is the sum of its six level scores, each its claim, or 0 when its lives ran out, as every level weighs the same: a record, on which no money depends. You may hold several runs at once; each is paid, and each counts.</p>
+        </section>
+
+        <section aria-labelledby="payouts">
+          <h2 id="payouts">Payouts</h2>
+          <p>Every paid game of the season shares the season's pot. There is no ranking, no best run and no qualification.</p>
+          <ul>
+            <li><strong>The pot</strong> is the season's run fees less the rake, fees × r rounded down, which goes to the treasury. The rake r is a season parameter, at most 20 % in the contract. Nothing rolls over, and no other money joins the pot.</li>
+            <li><strong>The games</strong>, G, are 6 per run bought, whatever happens to the run. <strong>The tickets</strong>, W, are the sum of the tickets of the runs settled on time. The season's average ticket is w̄ = W / G.</li>
+            <li><strong>Each game earns</strong>, with f the fee per game, the run fee / 6, and w its ticket:
+              <p class="formula"><code>prize = f × [(1 − r) + s × (w − w̄)]</code>, where <code>s = (1 − r) / w̄</code> if <code>w̄ ≥ 1 − r</code>, and <code>s = r / (1 − w̄)</code> otherwise.</p>
+            </li>
+            <li>While w̄ is at least 1 − r, that is the plain pot, shared by tickets: (1 − r) × f × w / w̄. Below it, the prize runs in a straight line from f × (1 − r − w̄) / (1 − w̄) for a game of ticket 0 up to f for a perfect game.</li>
+            <li><strong>Always:</strong> the prizes add up to the pot, so the average game gets back (1 − r) × f. No game earns more than its fee, none earns less than 0, and with a rake above 0 a higher ticket earns more. So a bot that plays perfectly gets back at most its fee, and earns nothing by playing from many wallets.</li>
+            <li><strong>Your prize</strong> is the sum of your games' prizes, computed in whole wei and rounded down once; the rounding dust, at most a wei per player, stays in the contract. <code>Season.prizeOf</code> reads it from the sums as they stand, and the <a href="season.html">Season page</a> shows it.</li>
+            <li><strong>A run that is unsettled, lapsed or late</strong> counts in G with tickets of 0. A run whose six tickets are all 0 is never settled: its games earn the same either way.</li>
+            <li><strong>Claiming.</strong> Once the season has closed, <code>claim</code> pays you your prize, once, on the Season page. Prizes do not expire.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="fairness">
+          <h2 id="fairness">Settlement and fairness</h2>
+          <ul>
+            <li><strong>One deterministic core.</strong> A game is a pure function of its level, its seed and its journal: integer math, a fixed tick and no clock. The same Rust core runs in your browser, as wasm, and in the referee. The browser records only your inputs; a score is never sent, always recomputed.</li>
+            <li><strong>The chain picks the seed,</strong> after you pay, and the seed keeps steering the bosses through each level, so no two runs share a game: inputs can be neither copied from another run nor prepared in advance.</li>
+            <li><strong>Every journal is public.</strong> The commit publishes them, so anyone can replay any committed run for free, on the <a href="replay.html">Replay page</a>.</li>
+            <li><strong>Settlement</strong> submits the run's six levels, its six journals and a proof. <code>Challenge</code> checks that the journals are the ones committed, that the levels are the season's, and that the referee's outcomes are this run's, then records the run: its tickets if it committed on time, none if it was late. Anyone may settle a run, and its prize always goes to the run's player. Settlement stays open until the season's end plus its grace.</li>
+            <li><strong>Who settles.</strong> On testnet, the operator settles every run with a ticket above 0, from the chain's data: you send nothing after the commit. You may also prove and settle your own run with its run file, from the Season page.</li>
+            <li><strong>The house bot.</strong> On testnet, the operator's bot plays one run a day from a published address, which the <a href="https://github.com/detychey/jiro-ikusu/blob/main/docs/TESTNET.md">tester guide</a> lists. Its games share the pot like any other, and, as no game earns more than its fee, it cannot get back more than it paid. Testnet seasons count as unpaid: in a season paid in real ETH, the operator promises that its bot does not play.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="zk">
+          <h2 id="zk">The zk proof</h2>
+          <ul>
+            <li><strong>Why a proof.</strong> Replaying a run's six levels inside a contract costs too much gas, millions for each level. So the replay runs offchain, and the chain checks a short proof that it ran, at the same cost whatever the run.</li>
+            <li><strong>What is proven.</strong> The core, built for RISC Zero's zkVM, replays the six committed journals on their levels. Its public values carry, for each level, its weight and its outcome: the hash of its journal, its level id, the run's nonce, its place in the run, its draw slot, the mode, the rules version, how it ended, its claim, its ticks and its score. A journal or a level that the core rejects has no proof.</li>
+            <li><strong>How the chain checks it.</strong> <code>ZkReferee</code> verifies one Groth16 proof per run through RISC Zero's verifier, behind its emergency stop, against the image id of the replay program that it pins. It checks each level's weight, journal hash and level id against what was submitted, and <code>Challenge</code> then binds the outcomes to the run. The image id, the rules version and the verifier are fixed when <code>ZkReferee</code> is deployed, a season opens only on a referee of its own rules version, and anyone can rebuild the program and compare its image id. If RISC Zero stops its verifier, settlement halts; a stop never accepts a false proof.</li>
+            <li><strong>Who proves.</strong> The operator proves on a rented GPU, in sessions through the season and after its end. A player may prove their own run: on a GPU, or for hours on a CPU with plenty of memory. Anyone can check a proof: the settlement transaction is public, and <code>ZkReferee</code>'s verification is a view call.</li>
+            <li><strong>What it guarantees,</strong> and what not: it proves that the outcome and the score follow from the journal under the season's rules. It does not prove that a person played: any program can write a journal. That is why no game pays more than its fee.</li>
+          </ul>
+          <div class="wallet" role="group" aria-label="The referee">
+            <p id="referee-status" role="status">The referee of this season's runs, read from the chain:</p>
+            <dl id="referee-facts" class="hud"></dl>
+            <p id="referee-error" class="error" role="alert"></p>
+          </div>
+          <p>In depth: <a href="https://github.com/detychey/jiro-ikusu/blob/main/README.md#7-verification-and-trust-model">README §7</a>, <a href="https://github.com/detychey/jiro-ikusu/blob/main/referee/zk/README.md">the zk referee</a> and <a href="https://github.com/detychey/jiro-ikusu/blob/main/docs/VERIFICATION.md">its measurements</a>.</p>
+        </section>
+
+        <section aria-labelledby="seasons">
+          <h2 id="seasons">Seasons</h2>
+          <ol>
+            <li><strong>Open.</strong> The operator opens a season with its parameters: the run fee, the rake, the length, the grace, the commit slack, the rules version, the 16 levels with their weights, and the referee. They are committed onchain and never change during the season.</li>
+            <li><strong>Runs.</strong> The season sells runs from its open until its end, its length later. A run bought before the end can still be revealed and committed.</li>
+            <li><strong>Settlement</strong> continues until the end plus the grace.</li>
+            <li><strong>Close.</strong> After that, anyone may close the season, which fixes the rake and the pot. The rake then goes to the treasury.</li>
+            <li><strong>Claim</strong> your prize on the <a href="season.html">Season page</a>.</li>
+          </ol>
+          <p>Between two seasons, a person reviews the paid levels from the replays of every committed journal, and may replace at most one of them. A question or a problem: <a href="https://github.com/detychey/jiro-ikusu/issues">open an issue on GitHub</a>.</p>
+        </section>
+      </article>
+    </main>
+    <footer id="footer"></footer>
+    <script type="module">
+      import { mount } from "/src/pages/about.ts";
+      mount();
+    </script>
+  </body>
+</html>

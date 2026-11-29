@@ -12,7 +12,7 @@ import { footerEntries, renderFooter } from "../chain/footer";
 import { type PlayerRow, seasonPlayers } from "../chain/players";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
 import { connect, formatEth, injectedWallet, onNetwork, signerOf, switchNetwork, type Wallet } from "../chain/wallet";
-import { element, loadCore, messageOf, pending } from "../page";
+import { element, loadCore, messageOf, pending, showFacts } from "../page";
 import { projectedPlayersPot, type SeasonFacts, seasonEntries } from "../run/season";
 import { openRunStore } from "../run/store";
 import { paidLevels } from "../shipped";
@@ -63,7 +63,7 @@ export function formatDuration(seconds: bigint): string {
 }
 
 /** Where the season stands at block.timestamp `now`, with the time left in that phase. */
-export function seasonPhase(view: Pick<SeasonView, "facts" | "settlementEnd" | "closed">, now: bigint): string {
+export function seasonPhase(view: Pick<SeasonView, "settlementEnd" | "closed"> & { facts: Pick<SeasonFacts, "end"> }, now: bigint): string {
   if (view.closed) return "Closed: each player claims the prize of their games.";
   if (now < view.facts.end) return `Accepting runs: it ends in ${formatDuration(view.facts.end - now)}.`;
   if (now <= view.settlementEnd) return `Ended: its runs settle for ${formatDuration(view.settlementEnd - now + 1n)} more.`;
@@ -150,15 +150,13 @@ export function mount(): void {
     if (latest === null) throw new Error("the node returned no latest block");
     chainOffsetMs = latest.timestamp * 1000 - Date.now();
     view = shown;
-    const list = element("season-facts");
-    list.replaceChildren(
-      ...seasonEntries(view.facts, formatEth).flatMap(([label, text]) => {
-        const term = document.createElement("dt");
-        term.textContent = label;
-        const value = document.createElement("dd");
-        value.textContent = label === "Players' pot" && view?.closed ? formatEth(view.playersPot) : text;
-        return [term, value];
-      }),
+    const { closed, playersPot } = view;
+    showFacts(
+      element("season-facts"),
+      seasonEntries(view.facts, formatEth).map(([label, text]) => ({
+        label,
+        text: label === "Players' pot" && closed ? formatEth(playersPot) : text,
+      })),
     );
     renderPlayers(view);
     showClaim();

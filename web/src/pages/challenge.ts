@@ -24,7 +24,7 @@ import {
 import { type Core, hex } from "../core";
 import { CaptureEffects } from "../effects";
 import { CONTROLS, defaultBindings, HeldKeys, keyboardLayout, loadBindings } from "../input";
-import { downloadJson, element, exclusive, fitField, loadCore, messageOf, pending, percent, showHud } from "../page";
+import { downloadJson, element, exclusive, fitField, loadCore, messageOf, pending, percent, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
 import { buyRun, continueRun, playUnfinished, type RunEnv, SeasonChanged } from "../run/flow";
 import type { Margin } from "../run/play";
@@ -195,15 +195,9 @@ export function mount(): void {
     const { number, runFee, end, params } = accepting;
     const { rulesVersion, rakeBp, grace, commitSlack } = params;
     const facts = { number, runFee, end, rulesVersion, rakeBp, grace, commitSlack, fees: state.fees, games: state.games, tickets: state.tickets };
-    const list = element("season-facts");
-    list.replaceChildren(
-      ...seasonEntries(facts, formatEth).flatMap(([label, text]) => {
-        const term = document.createElement("dt");
-        term.textContent = label;
-        const value = document.createElement("dd");
-        value.textContent = text;
-        return [term, value];
-      }),
+    showFacts(
+      element("season-facts"),
+      seasonEntries(facts, formatEth).map(([label, text]) => ({ label, text })),
     );
     element("season").hidden = false;
     try {
