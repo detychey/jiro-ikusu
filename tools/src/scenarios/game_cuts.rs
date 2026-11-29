@@ -7,9 +7,7 @@ use jiro_core::types::{Cell, InputMask};
 
 use super::game::{GameCase, calm, check, recorded};
 use super::level::{open_field, with_obstacles};
-use super::play::{
-    CaptureBot, Run, at, first_run, first_run_until, record_until, script_then_stop,
-};
+use super::play::{CaptureBot, Run, at, first_run, record_until, script_then_stop};
 
 pub fn cases() -> Result<Vec<GameCase>, String> {
     let mut cases = capture_shapes()?;
@@ -259,12 +257,13 @@ fn cut_moves() -> Result<Vec<GameCase>, String> {
     ])
 }
 
-/// The capture bot: several captures on the open-field level, which then ends on its time limit;
-/// and a level cleared at a low target.
+/// The capture bot: several captures on the open-field level, then standing still on the rail
+/// until the time limit; and a level cleared at a low target.
 fn bot_captures() -> Result<Vec<GameCase>, String> {
-    let (capture_level, capture_header, capture) = first_run_until(
+    let open_field = open_field();
+    let (capture_header, capture) = first_run(
         "open-field-capture",
-        &open_field(),
+        &open_field,
         || {
             let mut bot = CaptureBot::new(1, 6);
             let mut captures = 0;
@@ -274,7 +273,11 @@ fn bot_captures() -> Result<Vec<GameCase>, String> {
                     captures += 1;
                     captured = game.captured;
                 }
-                (captures < 5).then(|| bot.direction(game).mask())
+                if captures < 5 {
+                    bot.direction(game).mask()
+                } else {
+                    InputMask::NONE
+                }
             })
         },
         |run| run.captures() >= 5 && run.last().end == Some(EndReason::TimeLimit),
@@ -299,7 +302,7 @@ fn bot_captures() -> Result<Vec<GameCase>, String> {
             &[
                 "§4.8", "R4.5-2", "R4.5-5", "R4.8-1", "R4.8-4", "R4.10-4", "R4.1-8",
             ],
-            &capture_level,
+            &open_field,
             capture_header,
             capture,
             EndReason::TimeLimit,

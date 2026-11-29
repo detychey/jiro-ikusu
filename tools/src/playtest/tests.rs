@@ -159,8 +159,8 @@ fn each_policy_plays_run_0_of_l01_as_pinned() {
         (Policy::EdgeNibbler, EndReason::Cleared, 7761, 1203),
         (Policy::Greedy, EndReason::Cleared, 8299, 315),
         (Policy::Bold, EndReason::Cleared, 7630, 365),
-        (Policy::Committer, EndReason::Cleared, 7630, 365),
-        (Policy::RandomWalk, EndReason::Cleared, 8275, 79),
+        (Policy::Hedger, EndReason::Cleared, 7630, 365),
+        (Policy::RandomWalk, EndReason::Cleared, 8466, 1266),
     ];
     for (policy, end, effective_bp, ticks_used) in cases {
         let (_, played) =
@@ -355,16 +355,15 @@ fn check_names_a_level_outside_its_band() {
     );
 }
 
-/// The median effective claim must be above the floor: equal to it fails.
+/// Since rules version 6 the floor does not bound the median effective claim: a median of 0 bp
+/// passes.
 #[test]
-fn check_fails_a_median_at_the_floor() {
-    let band = targets(&[Policy::Greedy], 0, 5_000);
-    let cases = [(5_000, false), (5_001, true)];
-    for (claim, passes) in cases {
-        let runs = vec![sample(EndReason::TimeLimit, claim); 4];
-        let result = check_samples(runs, &band);
-        assert_eq!(result.is_ok(), passes, "{claim} bp: {result:?}");
-    }
+fn check_passes_a_median_below_the_floor() {
+    let runs = vec![sample(EndReason::OutOfLives, 0); 4];
+    assert_eq!(
+        check_samples(runs, &targets(&[Policy::Greedy], 0, 5_000)),
+        Ok(())
+    );
 }
 
 #[test]
@@ -385,7 +384,7 @@ fn check_measures_only_a_report_of_the_mix() {
 fn check_measures_only_the_mix_of_its_targets() {
     let error = check_samples(
         clears(20, 20),
-        &targets(&[Policy::Greedy, Policy::Committer], 95, 500),
+        &targets(&[Policy::Greedy, Policy::Hedger], 95, 500),
     );
     assert!(error.is_err());
 }

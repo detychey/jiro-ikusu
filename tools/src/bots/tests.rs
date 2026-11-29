@@ -34,19 +34,19 @@ fn masks_at(policy: Policy, game: &Game, lives: u8) -> [InputMask; 2] {
 }
 
 #[test]
-fn committer_cuts_like_greedy_once_a_lost_life_leaves_its_last() {
+fn hedger_cuts_like_greedy_once_a_lost_life_leaves_its_last() {
     let game = Game::new(&l01(), &[1; 32], 0).expect("game");
     let mut last_life = game.clone();
     last_life.player.lives = 1;
     let greedy = Policy::Greedy.bot(1)(&last_life);
-    assert_eq!(masks_at(Policy::Committer, &game, 1)[1], greedy);
+    assert_eq!(masks_at(Policy::Hedger, &game, 1)[1], greedy);
 }
 
 #[test]
-fn committer_cuts_like_bold_at_two_lives() {
+fn hedger_cuts_like_bold_at_two_lives() {
     let game = Game::new(&l01(), &[1; 32], 0).expect("game");
     assert_eq!(
-        masks_at(Policy::Committer, &game, 2),
+        masks_at(Policy::Hedger, &game, 2),
         masks_at(Policy::Bold, &game, 2)
     );
 }

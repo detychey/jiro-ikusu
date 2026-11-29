@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 85 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 87 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 20. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 23. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2146,7 +2146,9 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
-| M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 |
+| M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
+| M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 (round F8) |
+| M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2556,6 +2558,20 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
 
+#### M5.24 Rules version 6: no commit (X)
+
+- **Goal:** the commit control X is removed from the game: a level ends only when it is cleared, at its time limit or work budget, or when its last life is lost, which still scores zero (D5).
+- **Why:** filed on 2026-11-29. `TODO.md`'s entry "The commit (X)" recorded the owner's doubt of 2026-11-27 ("I don't see the use case for X right now, I have never used it myself, particularly if bots rely on it more than human we should cut it"); the reference mix's committer banked with X on 7 % to 49 % of levels. Asked to choose between removing X and keeping the claim when the last life is lost, and removing X and keeping the zero, the owner answered: "Remove X and keep the zero". It was first prepared for testnet-2; the owner then moved it to testnet-1 (2026-11-29: "do it for testnet-1"), which had not opened, so it lands before M5.6's open.
+- **The rules, as decided:**
+  - **No commit step:** step 2 of R4.4-5 is gone, with R4.4-7, R4.10-2 and PIN-07; the other steps keep their numbers, and `endReason` 1, Committed, is never returned again.
+  - **Bit 6** of the input mask joins bits 4 and 5 as unused and ignored: the decoder accepts it, so the journal format stays v1 and `vectors/format/` changes only by the rules version in its headers (README §6.1, as rules version 3 did for A and B).
+  - **Closing a level** (README §7.2): a level the client will not play on gets mask 0 at tick c when a control is still held, then plays on, standing still, until it ends.
+- **Deliverables:** the core, `RULES_VERSION` 6, README §2, §4.4, §4.10, §6.1, §6.3, §7.2, §7.3, §8.4 and §13 D5 and D8; `vectors/` regenerated; the committer without its X, as the hedger, and the reference mix's decision with its evidence; `levels/targets.json` reset to the mix's measured clear rates, and the floor no longer checked against the median (owner, 2026-11-29: "Keep the zero, and reset the difficulty targets to version 6's measurements"); the playtest, `levels/README.md` and `calibration-2.json` regenerated in place; `testnet-1.json` on rules version 6; the web client without the X control, the touch COMMIT pad and `xHold`, and the closing rule; `docs/PHONE.md`, `docs/TESTNET.md`, `docs/ECONOMY.md`, `docs/VERIFICATION.md`, the style guide and `TODO.md`; the image id of rules version 6; the gate set's and the paid copies' proving cycles on rules version 6 ([`reports/rules-v6-2026-11-29.md`](reports/rules-v6-2026-11-29.md)). The four proof fixtures stay proofs of rules version 5, frozen in `contracts/test/fixtures/rules-v5/`, until the follow-up below.
+- **Follow-up, after merge:** the four proofs of `contracts/test/fixtures/zk-proofs.json` proven again on rules version 6, as M5.17 did; then generation 4 on Arbitrum Sepolia (the `ZkReferee` of rules version 6, with `Season` and `Challenge` as generation 3's) by `docs/DEPLOYMENT.md` §2, after round F8; testnet-1 opens on generation 4.
+- **Done when:** `cargo test`, clippy, `check-rules-version.sh`, `check-rule-tags.sh`, `forge test`, the contract scripts' tests and the web tests pass on rules version 6; `vectors/` replays on the core, the wasm build and the zk guest; `ci.yml` is green.
+- **Verify with:** `cargo test --workspace`; `zk-host execute vectors/`; `bash scripts/check-rules-version.sh`; `forge test`; the web tests and Playwright.
+- **Skills:** `deterministic-core`, `journal-codec`, `parity-testing`, `onchain-referee`. **README:** §2, §4, §6, §7.2, §7.3, §8.4, §13 D5 and D8. **Needs user:** none for the PR: the owner's decision of 2026-11-29. Approve deploying generation 4 once its fixtures are proven (round F8).
+
 #### M5.25 Generation 4 on Arbitrum Sepolia
 
 - **Goal:** generation 4 on Arbitrum Sepolia: the `ZkReferee` of rules version 6 (M5.24, no commit), with the v1 payout's `Season` and `Challenge` as in generation 3, the generation testnet-1 opens on.
@@ -2563,7 +2579,20 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Deliverables:** as M5.17: the four proofs of `contracts/test/fixtures/zk-proofs.json` proven again on rules version 6's guest (`level` and `run` from a `zk-prove.yml` run, `worstCase` from a dispatch at `segment_po2=20`, `challengeRun` in the container), with the small vectors that replace `commit-at-tick-0` and `commit-during-cut`, and `challengeRun`'s six levels kept whole, since no X closes a level early; `zk-prove.yml`'s defaults and `gpu_bench.py`'s inputs on those vectors; then `docs/DEPLOYMENT.md` §2's preflight, fork rehearsal with `seasons/testnet-1.json` as on `main`, deployment, Sourcify verification and solvency check, once M5.24 has merged; the record in `deployments/arbitrum-sepolia.json`, a `docs/DEPLOYMENT.md` section and "Generation 4's fixtures" in `docs/VERIFICATION.md`; it opens no season: M5.6 opens testnet-1.
 - **Done when:** generation 4 is the newest generation of `deployments/arbitrum-sepolia.json`, earlier generations unchanged; its `ZkReferee` reads `rulesVersion()` 6, the build's image id and the 3.1 stop; its four sources are verified on Sourcify; `preflight.mjs --check-solvent` reads `ready: yes`; `verify-proof.mjs --fixture challengeRun` is accepted on it; and `season.mjs status --network arbitrum-sepolia` passes.
 - **Verify with:** M5.10's commands.
-- **Skills:** `onchain-referee`, `security`, `ship`. **README:** none. **Needs user:** approve deploying generation 4 (owner, 2026-11-29: "do it for testnet-1").
+- **Skills:** `onchain-referee`, `security`, `ship`. **README:** none. **Needs user:** approve deploying generation 4 (round F8; owner, 2026-11-29: "do it for testnet-1").
+
+#### M5.26 Faucet links for an empty wallet
+
+- **Goal:** a tester whose wallet cannot pay one run sees how much a run needs and where to get test ETH, before testnet-1 opens.
+- **Why:** filed on 2026-11-29. The owner: "it s faucet access i m worried about. We should link to a few options when the players has 0 on its wallet." Testnet-1's testers are newcomers who may hold no ETH and have no mainnet history.
+- **Deliverables:**
+  - `web/src/chain/faucets.ts`: Arbitrum Sepolia's faucets, each with its URL, what it requires (a mainnet balance or an account marked) and what it gives, as its own page states it on the date checked, and the link to ask the team;
+  - `web/src/chain/funding.ts`: the gas of one run from generation 3's measurements (`startRun`, `revealRun`, a full `commitRun` and their L1 calldata), its cost at the network's gas price with the season's run fee, whether a balance pays it, and the panel's text; only a network with faucets shows the panel, never a mainnet;
+  - `web/src/pages/funding.ts` and the Challenge page: the panel under the wallet once the wallet is on Arbitrum Sepolia and cannot pay a run, re-checked by "I've got funds" and on a change of account or network;
+  - `docs/TESTNET.md` §1 and `web/README.md` with the same options.
+- **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the run's cost, the "can pay a run" check and the panel's text; `preview-files.mjs absent` and the brand check pass; a Playwright test on chromium and chromium-phone connects a stubbed wallet at 0 ETH and sees the panel, with enough for a run and sees none, and after "I've got funds" sees it go; the panel renders without horizontal scroll at 1280 and 390 px.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
 ## 11. Decision schedule
 
@@ -2598,7 +2627,7 @@ Each decision, or each part of one, is closed by the owner or by exactly one ite
 | P8 | Web stack | M2.1 | M2.1 | Vite + TypeScript with a plain canvas, vitest, ESLint and one Playwright smoke test; ethers v6 in M5; no UI framework |
 | P9 | Preview hosting | M2.2 | M2.2 | Cloudflare Pages through wrangler, with one preview per PR, as ethblockdigger deploys. GitHub Pages cannot serve per-PR previews and needs a paid plan for a private repository. |
 | P10 | Level authoring | M2.4 | M2.7 | ASCII sources compiled by the core's level codec, with `.bin` files canonical; the editor produces the same bytes |
-| P11 | Target clear-rate curve and floor | M2.6 | M2.7 | Non-increasing, from at least 90 % at level 1 to about 15 % at level 16, within ±5 pp over 1,000 seeds; a 500 bp floor, with every level's median effective claim above it |
+| P11 | Target clear-rate curve and floor | M2.6 | M2.7 | Non-increasing, from at least 90 % at level 1 to about 15 % at level 16, within ±5 pp over 1,000 seeds; a 500 bp floor, with every level's median effective claim above it. Reset on rules version 6 (owner, 2026-11-29: "Keep the zero, and reset the difficulty targets to version 6's measurements"; M5.24): the targets are bold's measured clear rates, 94 % to 15 %, within ±5 pp, and, as a consequence, the 500 bp floor bounds calibration's weights only: the median effective claim is 0 on levels 09 to 16, so no floor could stay under it, and the median-above-floor check is dropped |
 | P13 | Testnet-1 parameters | M5.5 | M5.6 | Ids and weights from `calibration-1.json`; slack and grace from measurements; length per D12 |
 | P14 | Repository visibility, Actions budget, CI profile | M0.2, from the owner's answer in round A1; when it goes public: owner, 2026-11-08 (§15, question 15) | M0.4 | Public, if the license allows: larger runners, unmetered minutes, required checks available, and the public CI profile. Otherwise the private CI profile, a spending limit or paid plan, and the budget recorded in `docs/TOOLING.md`. |
 | P15 | License | M0.1 | M2.2 | The owner's choice; no default |
@@ -2759,6 +2788,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **F5, critical** (M5.11 ready): approve the proving-cycle cap's mechanism and value, and testnet-1's grace, by merging M5.11.
 - [x] **F6, critical** (M5.17 ready: M5.12, M5.15 and M5.16 merged, the fork rehearsal and preflight done): approve deploying generation 3 on Arbitrum Sepolia from M5.17's PR head, at rules version 5 with the v1 payout, as generation 2 was deployed. Approved in advance (owner, 2026-11-28: "you have my approval for F6 already"); deployed from `e658bc9` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9).
 - [ ] **F7** (M5.19 ready): play levels 10, 13, 15 and 16 with twin bosses on the PR preview, and approve them.
+- [ ] **F8, critical** (M5.24 merged, its four fixtures proven again on rules version 6, the fork rehearsal and preflight done): approve deploying generation 4 on Arbitrum Sepolia, the `ZkReferee` of rules version 6 with image id `0x796e514e…7d22`, as generation 3 was deployed; testnet-1 opens on it.
 
 ### Round G: testnet season
 
