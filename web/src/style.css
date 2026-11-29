@@ -246,6 +246,12 @@ section > h2::before {
 .prose .wallet p { margin: 0; }
 #referee-facts dd { overflow-wrap: anywhere; }
 
+/* The Challenge page's funding panel (plan M5.26): the faucets, one a line, under its title. */
+.funding > h2 { margin: 0; }
+.funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
+.funding li + li { margin-top: 8px; }
+.funding .muted { color: var(--muted); font-size: 14px; line-height: 20px; }
+
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }
 

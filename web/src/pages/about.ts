@@ -18,7 +18,7 @@ import { element, type Fact, messageOf, showFacts } from "../page";
 import { settlementEntries } from "../run/season";
 import { formatDuration, seasonPhase } from "./season";
 
-const SEASON_FILES: Record<string, unknown> = import.meta.glob("../../../seasons/testnet-*.json", { eager: true, import: "default" });
+export const SEASON_FILES: Record<string, unknown> = import.meta.glob("../../../seasons/testnet-*.json", { eager: true, import: "default" });
 
 /** The parameters of a season that the page explains (README §8.4). */
 export interface SeasonTerms {
