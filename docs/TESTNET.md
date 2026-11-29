@@ -5,7 +5,17 @@ Testnet season 1 runs for 14 days on Arbitrum Sepolia, with test ETH only. You p
 ## 1. Before you play
 
 - **A desktop browser with a keyboard,** and a browser wallet such as MetaMask. The Challenge page adds Arbitrum Sepolia to the wallet and switches to it.
-- **Test ETH on Arbitrum Sepolia,** from one of the faucets on [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list), which the Challenge page also links. A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs.
+- **Test ETH on Arbitrum Sepolia.** A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs. When your wallet holds less than one run needs, the Challenge page shows how much, and these options (requirements as each faucet's page stated them on 2026-11-29):
+
+  | Option | What it requires | What it gives |
+  |---|---|---|
+  | [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/), then the [Arbitrum bridge](https://bridge.arbitrum.io/?sourceChain=sepolia&destinationChain=arbitrum-sepolia) | No mainnet ETH and no account: a captcha and some minutes of mining in the browser tab | At least 0.05 Sepolia ETH a claim, on Ethereum's Sepolia; a deposit on the bridge moves it to Arbitrum Sepolia in about 15 to 30 minutes, and pays a little Sepolia gas |
+  | [Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) | At least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address | 0.1 ETH every 24 hours |
+  | [QuickNode](https://faucet.quicknode.com/arbitrum/sepolia) | A small ETH balance on Ethereum mainnet, at the same address (the amount is not stated) | A drip every 12 hours, its size shown once the address is entered |
+  | [GetBlock](https://getblock.io/faucet/arb-sepolia/) | A GetBlock account, and at least 0.005 ETH on Arbitrum One at the same address | 0.1 ETH every 24 hours |
+  | [Ask us](https://github.com/detychey/jiro-ikusu/issues/new?title=Test%20ETH%20on%20Arbitrum%20Sepolia) | A GitHub account: open an issue with your address | Enough for a few runs |
+
+  If you have no mainnet history, the first or the last is your way in. [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list) has more.
 - **Practice first** in [Training](https://jiro-ikusu.win/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls
