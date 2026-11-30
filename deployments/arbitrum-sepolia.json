@@ -13,7 +13,12 @@
       "Referee": "0x0ca6Ae62987c2da0dD3FdaCfe9b81cE0d30C8574",
       "Season": "0xD30587EE0c7b2f20dcE601911D3d23F7Eb3d2Ba8",
       "Challenge": "0xb3d5ce99bf5c30Eb97ed023674682b632809Ea7a",
-      "seasons": {}
+      "seasons": {
+        "testnet-1": 1
+      },
+      "openBlocks": {
+        "testnet-1": 333960356
+      }
     },
     {
       "deployedAt": "2026-11-28T16:37:32.272Z",

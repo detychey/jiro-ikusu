@@ -38,7 +38,7 @@
     10000,
     10000
   ],
-  "referee": null,
+  "referee": "0x0ca6Ae62987c2da0dD3FdaCfe9b81cE0d30C8574",
   "runFee": "176000000000000",
   "rakeBp": 2000,
   "length": 1209600,

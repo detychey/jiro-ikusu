@@ -455,3 +455,21 @@ The season index Worker, `jiro-ikusu-index` ([`INDEXER.md`](INDEXER.md), plan M5
 - **A new schema** is a new migration file, `0002_…sql`, never an edit of an applied one; deploy.sh applies it before the Worker that needs it. If its rows come from logs already indexed, rebuild after it.
 - **A new generation** of `deployments/arbitrum-sepolia.json` is indexed once the site deploys with it: the Worker bundles the record. A generation deployed after the cursor needs no rebuild.
 - **Another network,** such as Arbitrum One: an `[env.<name>]` in [`web/indexer/wrangler.toml`](../web/indexer/wrangler.toml) with its vars, database and route, deployed with `--env <name>` ([`INDEXER.md`](INDEXER.md#other-networks)).
+
+## 12. testnet-1's open
+
+testnet-1 opened as season 1 of generation 4's `Season` `0xD30587EE0c7b2f20dcE601911D3d23F7Eb3d2Ba8` on 2026-11-30, at the time the owner set (round G3: "Mon 30 Nov, 18:00 UTC"), from M5.6's branch at `54e86dc` with `season.mjs open`, after the preflight read `ready: yes`.
+
+| | |
+|---|---|
+| Transaction | `0x1e9498e97dc3c6defd69c45aa55ab056861278687b84d1be6115b9bffd4cd994` |
+| Block | 333,960,356 (`openBlocks` of generation 4) |
+| Gas | 927,339, of which 2,585 L1, at 0.02 gwei: 0.0000185 ETH |
+| Start | 2026-11-30 18:01:40 UTC |
+| End (`endOf(1)`) | 2026-12-03 18:01:40 UTC |
+| Settlement end (`settlementEndOf(1)`) | 2026-12-04 18:01:40 UTC |
+| Referee | `ZkReferee` `0x0ca6Ae62987c2da0dD3FdaCfe9b81cE0d30C8574`, rules version 6, image id `0x796e514e…7d22` |
+
+`paramsOf(1)` reads back the season file: the referee above, rules version 6, the 16 paid level ids, weights 10000 each, run fee 176,000,000,000,000 wei, rake 2000 bp, length 259,200 s, grace 86,400 s, commit slack 120 s. `isSolvent()` is true.
+
+**The house bot.** `season-ops.yml` plays one bot run a day from the tester key, `0x534379c3CB4119601811eCFE89DDd50bb4dF11B6` ([`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) §6), whose address README §7.4 requires to be published.
