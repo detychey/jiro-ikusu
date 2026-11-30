@@ -59,7 +59,7 @@ pub fn case(seed: u64, index: u32) -> Result<Case, String> {
     };
     let mut recorder =
         Recorder::new(&level, &header).map_err(|error| failed("a valid level", error))?;
-    let mut policy = random_play(rng.next_u64(), u64::from(rng.range(1, 30)), 500, true);
+    let mut policy = random_play(rng.next_u64(), u64::from(rng.range(1, 30)), true);
     loop {
         let tick = recorder.game().ticks_used;
         let end = recorder

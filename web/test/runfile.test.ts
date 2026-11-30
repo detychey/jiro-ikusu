@@ -13,7 +13,7 @@ const LEVELS = shippedLevels();
 const STEPS: [number, Control[]][] = [
   [0, ["up"]],
   [40, ["right"]],
-  [60, ["x"]],
+  [60, []],
 ];
 
 async function playedRun() {

@@ -109,7 +109,18 @@ connects the player's injected wallet (EIP-1193, `window.ethereum`), and when th
 wallet is on another network it offers a switch, adding the network to the wallet if the wallet
 does not know it. On the right network it shows the account's ETH balance and, on Arbitrum
 Sepolia, a link to Arbitrum's list of faucets. Test ETH has no market price, so no fiat value is
-shown. The footer lists the contract addresses of the deployment, linked to the explorer, and
+shown.
+
+When the balance cannot pay one run (plan M5.26), the page shows a funding panel under the wallet:
+the amount a run needs, the run fee of the newest season (or, before the first opens, of the season
+file that awaits its open) plus the gas of its three transactions at the network's `eth_gasPrice`,
+and the faucets of `src/chain/faucets.ts`, each with what it requires and gives, then a link to ask
+the team. The gas is `RUN_GAS` (`src/chain/funding.ts`): generation 3's `startRun` of a contract's
+first run, 211,038, `revealRun`, 63,294, and `commitRun` of six full journals, 1,940,060, plus their
+calldata at 33 L1 gas a byte (docs/DEPLOYMENT.md §9), 3,853,700 gas, priced at twice the gas price.
+"I've got funds", and a change of account or network, check the balance again. A network with no
+faucets, a mainnet or the local chain, never shows the panel. `e2e/funding.spec.ts` connects a
+stubbed wallet at 0 ETH and with enough for a run. The footer lists the contract addresses of the deployment, linked to the explorer, and
 the git sha the site was built from.
 
 Once the wallet is on the right network, the page shows the season accepting runs: its run fee,
@@ -123,8 +134,9 @@ polling `isRevealable` every second, to `revealRun` at once, the six drawn level
 a 3 s transition between them, and one `commitRun` with the six journals as soon as the sixth
 level ends (README §7.2). A countdown shows the slack left before the run's deadline, with the
 contract's formula, as if the run were committed now, and the time left before `commitRun`
-refuses it. "End the run and commit it now" closes the level in play and gives every unplayed
-level an X at tick 0. A hidden tab gets a warning, in its title and on the page, as browsers
+refuses it. "End the run and commit it now" closes the level in play and every unplayed level:
+no input ends a level since rules version 6, so each plays on with no control held until it
+ends (README §7.2). A hidden tab gets a warning, in its title and on the page, as browsers
 throttle the timers of hidden tabs.
 
 Every step is written to IndexedDB first (`src/run/store.ts`), and the level in play, its events
@@ -333,18 +345,17 @@ node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --players 2 --set
 
 ## Controls
 
-The defaults are the arrow keys for the four directions, and the key X for the game's button of
-the same name, which banks the level (README §2). Since rules version 3 there is no A or B: the
-fast cut is always on while cutting, and the shield is removed. Where the browser reports the
-keyboard layout (the Keyboard API, in Chromium browsers), the default for X is the key that prints
-X, and the panel names each key as the keyboard prints it. Elsewhere the default is the QWERTY place
-of that letter: the panel marks the names as QWERTY and says so, and names a key the player
-presses as it printed. The Controls panel rebinds each control to any key and refuses a key
+The defaults are the arrow keys for the four directions (README §2). Since rules version 3 there
+is no A or B: the fast cut is always on while cutting, and the shield is removed. Since rules
+version 6 there is no X, the commit. Where the browser reports the keyboard layout (the Keyboard
+API, in Chromium browsers), the panel names each key as the keyboard prints it. Elsewhere it names
+a letter or digit key by its QWERTY place, marks the names as QWERTY and says so, and names a key
+the player presses as it printed. The Controls panel rebinds each control to any key and refuses a key
 already bound to another control. Bindings are stored in the browser's localStorage when it is available. The journal
 records controls, not keys, so a binding never changes a game's outcome (D8).
 
 Each tick samples the controls once (README §6.1). A key pressed and released between two
-samples still counts in the next one, so a quick tap of X is never lost. The keys and the touch
+samples still counts in the next one, so a quick tap is never lost. The keys and the touch
 controls are input sources, `sample()` and `clear()`, and the tick samples their OR, each source
 once: `session.ts` and `run/play.ts` take one source.
 
@@ -384,6 +395,7 @@ the phone projects only.
 | `src/pages/season.ts` | The season page: parameters, pot, countdown, players with their tickets and prizes, close, claim |
 | `src/pages/settle.ts` | The player's scoring runs, and their settlement: in the browser, or by the operator on zk |
 | `src/pages/challenge.ts` | The Challenge page: wallet, network switch, balance and faucet link, season view, the run with its field, countdown and Outcomes, run file, footer |
+| `src/pages/funding.ts` | The Challenge page's funding panel, shown when the wallet cannot pay a run |
 | `src/run/season.ts` | The season check before `startRun`, and the season view's entries |
 | `src/run/flow.ts` | A run from `startRun` to `commitRun`, resumable from the run store |
 | `src/run/play.ts` | The six levels back to back, written to the store every second, closing a level by README §7.2, and the countdown's margin |
@@ -400,6 +412,8 @@ the phone projects only.
 | `src/chain/calldata.ts` | A committed run's journals from its commit transaction, and its run file |
 | `src/chain/operator.ts` | The runs the operator settles: each player's best on-time run of a season, from chain data |
 | `src/chain/footer.ts` | The footer's contract addresses and build sha |
+| `src/chain/faucets.ts` | Arbitrum Sepolia's faucets, with what each requires and gives, and where to ask the team |
+| `src/chain/funding.ts` | The gas and cost of one run, whether a balance pays it, and the funding panel's text |
 | `src/chain/bindings/` | Generated by `scripts/bindings.mjs` from `contracts/abi/`: never edit by hand |
 | `src/pages/vectors.ts` | The vectors page, in previews only: every vector the build ships, replayed, its trace compared through `traceKeccak` |
 | `src/pages/probe.ts` | The probe page, in previews only: the lifecycle log in IndexedDB, the clock probe and the feature report |
@@ -410,7 +424,7 @@ the phone projects only.
 | `public/fonts/` | Jiro Pixel 12, the subset of Fusion Pixel that `brand/README.md` builds, with its license |
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
 | `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
-| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
+| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |
 | `test/drive.ts` | Plays a level through the page's session on a fake clock, with the controls of a journal or a script, or any input source |
 | `test/fingers.ts` | Synthetic pointer events on the touch controls |

@@ -1,13 +1,16 @@
 // The Challenge page (README §8.2): the player's wallet on the network of the page's deployment,
-// with a switch to that network, the ETH balance and a faucet link; the season accepting runs,
+// with a switch to that network, the ETH balance and a faucet link, and, when the balance cannot
+// pay one run, a panel of faucets (plan M5.26); the season accepting runs,
 // its price, pot and parameters; and the run flow of src/run, from the purchase to the commit,
 // with the field, the deadline countdown and the run file. A run this browser holds and has not
 // committed resumes when the wallet connects. The footer lists the contract addresses and the
 // build. Training never loads this page's chain code.
 
+import type { JsonRpcApiProvider } from "ethers";
 import { bundledDeployment, type Deployment } from "../chain/deployments";
 import { type AcceptingSeason, acceptingSeason, connectContracts, type Contracts } from "../chain/contracts";
 import { footerEntries, renderFooter } from "../chain/footer";
+import { fundingNeed, fundingPanel, type FundingPanel, runCost } from "../chain/funding";
 import { networkOfPage } from "../chain/networks";
 import {
   type Connection,
@@ -23,7 +26,7 @@ import {
 } from "../chain/wallet";
 import { type Core, hex } from "../core";
 import { CaptureEffects } from "../effects";
-import { CONTROLS, defaultBindings, HeldKeys, keyboardLayout, loadBindings } from "../input";
+import { CONTROLS, HeldKeys, loadBindings } from "../input";
 import { downloadJson, element, exclusive, fitField, linkFeedback, loadCore, messageOf, pending, percent, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
 import { buyRun, continueRun, playUnfinished, type RunEnv, SeasonChanged } from "../run/flow";
@@ -33,6 +36,8 @@ import { checkSeason, seasonEntries } from "../run/season";
 import { openRunStore, type RunRecord, type RunStore, withRunLock } from "../run/store";
 import { paidLevels } from "../shipped";
 import { browserStorage } from "../storage";
+import { awaitingOpen, SEASON_FILES } from "./about";
+import { type FundingView, mountFundingPanel } from "./funding";
 
 const WALLET_ERROR = "wallet-error";
 
@@ -42,9 +47,29 @@ function show(id: string, text: string): void {
   shown.hidden = text === "";
 }
 
+/** The fee of a run in the newest season, or, before the first opens, in the season file that
+ *  awaits its open; undefined when there is neither. */
+async function runFeeOf(deployment: Deployment, provider: JsonRpcApiProvider): Promise<bigint | undefined> {
+  const { season } = connectContracts(deployment, provider);
+  const number = await season.currentSeason();
+  if (number !== 0n) return (await season.paramsOf(number)).runFee;
+  return awaitingOpen(SEASON_FILES, deployment.network.name)?.terms.runFee;
+}
+
+/** The funding panel for a wallet holding `balance`, or undefined when it can pay a run. */
+async function fundingPanelOf(deployment: Deployment, provider: JsonRpcApiProvider, balance: bigint): Promise<FundingPanel | undefined> {
+  const { network } = deployment;
+  const runFee = await runFeeOf(deployment, provider);
+  if (runFee === undefined) return undefined;
+  const gasPrice = BigInt(String(await provider.send("eth_gasPrice", [])));
+  const need = fundingNeed(network, balance, runCost(runFee, gasPrice));
+  return need === undefined ? undefined : fundingPanel(network, need, balance);
+}
+
 /** Shows the wallet's account, network and balance, offering the switch when it is on another
- *  network; returns whether the wallet is on the page's network. */
-async function refresh(wallet: Wallet, deployment: Deployment, connection: Connection): Promise<boolean> {
+ *  network, and the funding panel when the balance cannot pay a run; returns whether the wallet
+ *  is on the page's network. */
+async function refresh(wallet: Wallet, deployment: Deployment, connection: Connection, funding: FundingView): Promise<boolean> {
   const { network } = deployment;
   const switchButton = element<HTMLButtonElement>("switch");
   const faucet = element<HTMLAnchorElement>("faucet");
@@ -54,21 +79,31 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
     show("switch", `Switch to ${network.chainName}`);
     show("balance", "");
     faucet.hidden = true;
+    funding.show(undefined);
     return false;
   }
   switchButton.hidden = true;
   show("wallet-status", `Connected as ${connection.account}, on ${network.chainName}.`);
   const signer = await signerOf(wallet, connection, network);
-  show("balance", `Balance: ${formatEth(await signer.provider.getBalance(connection.account))}`);
+  const balance = await signer.provider.getBalance(connection.account);
+  show("balance", `Balance: ${formatEth(balance)}`);
   if (network.faucetUrl !== undefined) {
     faucet.href = network.faucetUrl;
     faucet.hidden = false;
+  }
+  try {
+    funding.show(await fundingPanelOf(deployment, signer.provider, balance));
+  } catch (error) {
+    // The check only guides the player: a run can still be bought without it.
+    funding.show(undefined);
+    show(WALLET_ERROR, `Could not check whether this wallet can pay a run: ${messageOf(error)}`);
   }
   return true;
 }
 
 /** Clears the wallet's account, network and balance, and offers Connect again. */
-function showDisconnected(): void {
+function showDisconnected(funding: FundingView): void {
+  funding.show(undefined);
   for (const id of ["wallet-status", "switch", "balance"]) show(id, "");
   element<HTMLAnchorElement>("faucet").hidden = true;
   element<HTMLButtonElement>("connect").hidden = false;
@@ -121,12 +156,8 @@ export function mount(): void {
   const renderer = new Renderer(canvas);
   const effects = new CaptureEffects(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const storage = browserStorage();
-  let bindings = loadBindings(storage);
+  const bindings = loadBindings(storage);
   const keys = new HeldKeys(bindings);
-  void keyboardLayout().then((layout) => {
-    bindings = loadBindings(storage, defaultBindings(layout));
-    keys.setBindings(bindings);
-  });
   const found = deploymentOfPage();
   renderFooter(element("footer"), footerEntries(found, __GIT_SHA__));
   if (found === undefined) {
@@ -135,6 +166,14 @@ export function mount(): void {
   }
   const deployment: Deployment = found;
   let wallet: Wallet | undefined;
+  const walletSection = connectButton.closest("section");
+  if (walletSection === null) throw new Error("#connect is outside the wallet section");
+  const funding = mountFundingPanel(walletSection, (button) => {
+    void pending(button, async () => {
+      if (wallet === undefined) throw new Error("connect the wallet first");
+      await refreshShared(wallet);
+    }, WALLET_ERROR);
+  });
   let engine: Promise<Engine> | undefined;
   /** The season the page shows, which Buy pays into. */
   let shown: AcceptingSeason | undefined;
@@ -292,15 +331,15 @@ export function mount(): void {
   /** Shows the connection the wallet shares, without prompting, or that it shares none. */
   async function refreshShared(injected: Wallet): Promise<void> {
     const connection = await sharedConnection(injected);
-    if (connection === undefined) showDisconnected();
-    else if (await refresh(injected, deployment, connection)) await onConnected(connection);
+    if (connection === undefined) showDisconnected(funding);
+    else if (await refresh(injected, deployment, connection, funding)) await onConnected(connection);
   }
 
   connectButton.addEventListener("click", () => {
     void pending(connectButton, async () => {
       const injected = wallet ?? injectedWallet(window as { ethereum?: Wallet });
       const connection = await connect(injected);
-      const onPageNetwork = await refresh(injected, deployment, connection);
+      const onPageNetwork = await refresh(injected, deployment, connection, funding);
       connectButton.hidden = true;
       if (wallet === undefined) {
         wallet = injected;
