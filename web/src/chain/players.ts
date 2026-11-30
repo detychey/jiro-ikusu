@@ -1,14 +1,15 @@
-// A season's players without an indexer (plan M5.3, M5.15): Challenge's RunStarted events for the
+// A season's players from the chain (plan M5.3, M5.15): Challenge's RunStarted events for the
 // players and the runs each bought, Season's tally of each player's games and tickets and the
 // prize of their games under the v1 payout (README §8.4), and Season's Claimed events for what
-// each claimed. There is no ranking: players are listed by prize, the highest first.
+// each claimed. There is no ranking: players are listed by prize, the highest first. The season
+// index (seasonIndex.ts, plan M5.28) gives the same runs and claims, checked the same way.
 
 import { getAddress, type Provider } from "ethers";
 import type { Contracts } from "./contracts";
 import { eventLogs, firstBlockAt, LOG_CHUNK_BLOCKS } from "./logs";
 
 /** The games of a run (README §8.2). */
-const GAMES_PER_RUN = 6n;
+export const GAMES_PER_RUN = 6n;
 
 export interface PlayerRow {
   player: string;
@@ -35,10 +36,45 @@ export function byPrize(rows: readonly PlayerRow[]): PlayerRow[] {
   return [...rows].sort((a, b) => (a.prize === b.prize ? 0 : a.prize > b.prize ? -1 : 1));
 }
 
+/** Where a season's runs and claims came from, for the error when they do not add up. */
+export interface RunsSource {
+  what: string;
+  cause: string;
+}
+
+/**
+ * The rows of season `number`'s players, `runs` bought by each and `claims` claimed, with Season's
+ * tallies and prizes read at `blockTag`, where Season holds `state`. Their runs must account for
+ * the season's games, and their tickets for its tickets, or `source` missed some: it throws then.
+ */
+export async function checkedPlayerRows(
+  { season }: Pick<Contracts, "season">,
+  number: bigint,
+  blockTag: number,
+  state: { games: bigint; tickets: bigint },
+  runs: ReadonlyMap<string, number>,
+  claims: ReadonlyMap<string, bigint>,
+  source: RunsSource,
+): Promise<PlayerRow[]> {
+  const at = { blockTag };
+  const rows = await Promise.all(
+    [...runs].map(async ([player, count]): Promise<PlayerRow> => {
+      const [tally, prize] = await Promise.all([season.tallyOf(number, player, at), season.prizeOf(number, player, at)]);
+      const claimed = claims.get(player);
+      return { player, runs: count, games: tally.games, tickets: tally.tickets, prize, ...(claimed === undefined ? {} : { claimed }) };
+    }),
+  );
+  const games = BigInt([...runs.values()].reduce((sum, count) => sum + count, 0)) * GAMES_PER_RUN;
+  const tickets = rows.reduce((sum, row) => sum + row.tickets, 0n);
+  if (games !== state.games || tickets !== state.tickets) {
+    throw new Error(`${source.what} give ${games} games and ${tickets} tickets, and Season holds ${state.games} and ${state.tickets}: ${source.cause}`);
+  }
+  return byPrize(rows);
+}
+
 /**
  * Season `number`'s players, read from the season's first block to block `latest` (by default the
- * newest), with Season's state read at that same block. Their runs must account for the season's
- * games, and their tickets for its tickets, or a log is missing: it throws then.
+ * newest), with Season's state read at that same block, and checked by checkedPlayerRows.
  */
 export async function seasonPlayers(
   { season, challenge }: Pick<Contracts, "season" | "challenge">,
@@ -47,8 +83,7 @@ export async function seasonPlayers(
   { latest, chunk = LOG_CHUNK_BLOCKS }: { latest?: number; chunk?: number } = {},
 ): Promise<PlayerRow[]> {
   latest ??= await provider.getBlockNumber();
-  const at = { blockTag: latest };
-  const state = await season.seasons(number, at);
+  const state = await season.seasons(number, { blockTag: latest });
   if (state.start === 0n) throw new Error(`season ${number} has not opened`);
   const from = await firstBlockAt(provider, state.start);
   const [started, claimedLogs] = await Promise.all([
@@ -57,17 +92,5 @@ export async function seasonPlayers(
   ]);
   const runs = runsByPlayer(started.map(({ event }) => String(event.args.player)));
   const claims = new Map(claimedLogs.map(({ event }) => [getAddress(String(event.args.player)), BigInt(event.args.amount)]));
-  const rows = await Promise.all(
-    [...runs].map(async ([player, count]): Promise<PlayerRow> => {
-      const [tally, prize] = await Promise.all([season.tallyOf(number, player, at), season.prizeOf(number, player, at)]);
-      const claimed = claims.get(player);
-      return { player, runs: count, games: tally.games, tickets: tally.tickets, prize, ...(claimed === undefined ? {} : { claimed }) };
-    }),
-  );
-  const games = BigInt(started.length) * GAMES_PER_RUN;
-  const tickets = rows.reduce((sum, row) => sum + row.tickets, 0n);
-  if (games !== state.games || tickets !== state.tickets) {
-    throw new Error(`the logs' runs give ${games} games and ${tickets} tickets, and Season holds ${state.games} and ${state.tickets}: the RPC left out logs`);
-  }
-  return byPrize(rows);
+  return checkedPlayerRows({ season }, number, latest, state, runs, claims, { what: "the logs' runs", cause: "the RPC left out logs" });
 }

@@ -1,0 +1,32 @@
+# The season index Worker (plan M5.28; docs/INDEXER.md), deployed by scripts/deploy/deploy.sh on
+# pushes to main, after the D1 migrations of migrations/. Its route sits in front of the Pages site
+# on jiro-ikusu.win for /api/index/*; it has no workers.dev URL. It holds no secret: it reads the
+# public RPC, the only one that serves eth_getLogs over 10,000 blocks for free.
+name = "jiro-ikusu-index"
+main = "worker.ts"
+compatibility_date = "2026-10-13"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "jiro-ikusu.win/api/index/*", zone_name = "jiro-ikusu.win" }]
+
+# Every minute, the cron's shortest period.
+[triggers]
+crons = ["* * * * *"]
+
+# The network and how it is followed (docs/INDEXER.md): START_BLOCK is the block of generation 1's
+# ChallengeBound log, before which no Season or Challenge of deployments/arbitrum-sepolia.json
+# emitted one; CONFIRMATIONS is how far behind the head the index stays. A mainnet is another
+# [env.<name>] with its own vars, route and database.
+[vars]
+NETWORK = "arbitrum-sepolia"
+RPC_URL = "https://sepolia-rollup.arbitrum.io/rpc"
+START_BLOCK = "327552727"
+CONFIRMATIONS = "64"
+CHUNK_BLOCKS = "10000"
+MAX_CHUNKS_PER_STEP = "10"
+
+# Created by deploy.sh when missing; the binding finds it by name.
+[[d1_databases]]
+binding = "INDEX"
+database_name = "jiro-ikusu-index"
+migrations_dir = "migrations"

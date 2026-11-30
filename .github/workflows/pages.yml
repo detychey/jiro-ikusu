@@ -9,8 +9,10 @@
 #   in the phone projects, Chromium as a Pixel 7 and WebKit as an iPhone 15, where the vectors page
 #   must replay every vector with no mismatch. WebKit is installed on every run: the touch spec
 #   runs in the phone projects on every build, production's included (plan M3.13).
-# - deploy: the only job with the Cloudflare secrets. It checks out the deploy scripts alone,
-#   installs wrangler from their lockfile without install scripts, and deploys the artifact.
+# - deploy: the only job with the Cloudflare secrets. It checks out the deploy scripts, and the
+#   season index Worker with the deployment records it bundles, alone, installs wrangler from their
+#   lockfile without install scripts, and deploys the artifact; on main, also the season index
+#   Worker, and on a pull request it only bundles it (plan M5.28).
 name: pages
 
 on:
@@ -99,7 +101,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: scripts/deploy
+          sparse-checkout: |
+            scripts/deploy
+            web/indexer
+            deployments
 
       - uses: actions/download-artifact@v7.0.0
         with:

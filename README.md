@@ -994,6 +994,7 @@ Treat their advice as input, not as rules for this project. For example, `ship` 
 | D21 | Retiring levels | **Decided** (owner, 2026-11-27): between seasons, a person decides from the replays of every committed journal; a level is replaced, never removed, and at most one new level comes each season ([§8.4](#84-season-scoring)). No automatic rule: bots move every level's statistics alike, and throwing games steers any rule that acts alone. |
 | D22 | House bot | **Decided** (owner, 2026-11-27): only in unpaid seasons, from a published address ([§7.4](#74-bots)). |
 | D23 | Gas refund from the pot | **Decided** (owner, 2026-11-27): none in v1; settlement gas is the settler's, and the operator's comes out of the rake *(D20)*. A refund would cost people about 6 points of their return (estimate). |
+| D24 | Season history reads | **Decided** (owner, 2026-11-30, the day testnet-1 opened: "yes, go ahead with the indexer, I guess this will be useful for the posttestnet version too", and "redirect the RPC work to a Cloudflare-hosted copy of the season's history (an indexer), with the chain kept as the referee"; [plan](IMPLEMENTATION_PLAN.md) M5.28). The season's history, its `Season` and `Challenge` events and the commit transactions that carry the journals, is read from a season index on Cloudflare, a Worker that copies it into D1, instead of scanning the chain's logs on every page load and every settlement pass. **Replaced:** plan M5.3's leaderboard without an indexer. The index is a cache, never the referee: the season page checks its totals of games and tickets against `Season` and falls back to the chain scan on any mismatch or a stale index; prizes and claims are read from the contracts; a journal from the index counts only if it matches the run's onchain commitment; and the operator's final settlement pass scans the chain ([`docs/INDEXER.md`](docs/INDEXER.md)). It is the base of the mainnet read side. |
 
 M0.7 also closed five contract decisions of the plan ([`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §11):
 
@@ -1013,6 +1014,7 @@ M0.7 also closed five contract decisions of the plan ([`IMPLEMENTATION_PLAN.md`]
 - [`docs/verification-review/`](docs/verification-review/README.md): the review of 2026-11-10 of how level completion is verified, with the proof-bounty design it proposes and its working notes. It records proposals and the owner's decisions; it sets no rule.
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the work breakdown of milestones M0 to M5.
 - [`docs/PHONE.md`](docs/PHONE.md): the phone version's specification (M3, D16), whose work items are in the plan's §8.
+- [`docs/INDEXER.md`](docs/INDEXER.md): the season index (D24), a Cloudflare copy of the season's history, and why it is a cache, never the referee.
 - [`CLAUDE.md`](CLAUDE.md): the project instructions every agent session loads.
 - [`.claude/AGENTS_COMETH.md`](.claude/AGENTS_COMETH.md): Cometh's code philosophy, imported by `CLAUDE.md`.
 - [`LICENSE`](LICENSE): MIT.

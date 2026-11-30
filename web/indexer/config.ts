@@ -1,0 +1,95 @@
+// The season index's configuration (plan M5.28): the network, from wrangler.toml's vars, and the
+// Season and Challenge of every generation of that network's deployment record, which the Worker
+// bundles. A mainnet is another wrangler environment with its own vars and D1 database.
+
+import arbitrumSepolia from "../../deployments/arbitrum-sepolia.json";
+import type { ContractKind } from "./events";
+
+const RECORDS: Record<string, unknown> = { "arbitrum-sepolia": arbitrumSepolia };
+
+export interface Generation {
+  season: string;
+  challenge: string;
+}
+
+export interface IndexerConfig {
+  network: string;
+  chainId: number;
+  /** The RPC the logs, blocks and commit transactions are read from. */
+  rpcUrl: string;
+  /** The first block indexed: no Season or Challenge of the record emitted a log before it. */
+  startBlock: number;
+  /** How far behind the head the index stays, in blocks, so that a reorg rarely reaches it. */
+  confirmations: number;
+  /** The blocks one eth_getLogs call spans at most. */
+  chunkBlocks: number;
+  /** The eth_getLogs calls one cron step makes at most: a backfill catches up over several steps. */
+  maxChunksPerStep: number;
+  /** Every generation, newest first, as the record lists them; addresses lowercase. */
+  generations: Generation[];
+}
+
+/** The vars of wrangler.toml; every one is required. */
+export interface IndexerVars {
+  NETWORK: string;
+  RPC_URL: string;
+  START_BLOCK: string;
+  CONFIRMATIONS: string;
+  CHUNK_BLOCKS: string;
+  MAX_CHUNKS_PER_STEP: string;
+}
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+function positiveInteger(vars: IndexerVars, name: keyof IndexerVars): number {
+  const text = vars[name];
+  if (typeof text !== "string" || !/^[0-9]+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) < 1) {
+    throw new Error(`the Worker's var ${name} is ${JSON.stringify(text)}, not a positive integer`);
+  }
+  return Number(text);
+}
+
+/** The generations of `record`, a parsed deployments/<network>.json, which must be `network`'s. */
+export function generationsOf(record: unknown, network: string): { chainId: number; generations: Generation[] } {
+  const where = `deployments/${network}.json`;
+  const { network: named, chainId, generations } = (record ?? {}) as { network?: unknown; chainId?: unknown; generations?: unknown };
+  if (named !== network || !Number.isSafeInteger(chainId)) throw new Error(`${where} is not ${network}'s deployment record`);
+  if (!Array.isArray(generations) || generations.length === 0) throw new Error(`${where} has no generation`);
+  return {
+    chainId: chainId as number,
+    generations: generations.map((generation: { Season?: unknown; Challenge?: unknown }, i) => {
+      const { Season: season, Challenge: challenge } = generation;
+      if (typeof season !== "string" || !ADDRESS.test(season) || typeof challenge !== "string" || !ADDRESS.test(challenge)) {
+        throw new Error(`${where}: generation ${i} has no Season or Challenge address`);
+      }
+      return { season: season.toLowerCase(), challenge: challenge.toLowerCase() };
+    }),
+  };
+}
+
+export function indexerConfig(vars: IndexerVars, records: Record<string, unknown> = RECORDS): IndexerConfig {
+  const record = records[vars.NETWORK];
+  if (record === undefined) throw new Error(`the Worker bundles no deployment record of the network ${JSON.stringify(vars.NETWORK)}`);
+  if (typeof vars.RPC_URL !== "string" || !/^https?:\/\//.test(vars.RPC_URL)) throw new Error("the Worker's var RPC_URL is not an http(s) URL");
+  return {
+    network: vars.NETWORK,
+    ...generationsOf(record, vars.NETWORK),
+    rpcUrl: vars.RPC_URL,
+    startBlock: positiveInteger(vars, "START_BLOCK"),
+    confirmations: positiveInteger(vars, "CONFIRMATIONS"),
+    chunkBlocks: positiveInteger(vars, "CHUNK_BLOCKS"),
+    maxChunksPerStep: positiveInteger(vars, "MAX_CHUNKS_PER_STEP"),
+  };
+}
+
+/** Every indexed address, Seasons and Challenges, lowercase. */
+export function indexedAddresses(config: Pick<IndexerConfig, "generations">): string[] {
+  return config.generations.flatMap(({ season, challenge }) => [season, challenge]);
+}
+
+/** Which contract `address` (lowercase) is, if it is indexed. */
+export function kindOf(config: Pick<IndexerConfig, "generations">, address: string): ContractKind | undefined {
+  if (config.generations.some(({ season }) => season === address)) return "Season";
+  if (config.generations.some(({ challenge }) => challenge === address)) return "Challenge";
+  return undefined;
+}

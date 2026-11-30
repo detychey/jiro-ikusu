@@ -4,6 +4,8 @@
 // call; a smart-account wallet embeds it in its own call, where it is found by its selector and
 // run id; otherwise the call is looked for in the transaction's trace, on an RPC that serves
 // debug_traceTransaction. Journals are kept only if they match the commitment Challenge stored.
+// The season index (plan M5.28) may give the commit transaction's input instead: its journals are
+// kept under the same check, and the chain is read as above if they do not pass it.
 
 import { getAddress, type JsonRpcApiProvider, toBeHex, zeroPadValue } from "ethers";
 import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
@@ -25,6 +27,13 @@ export interface CallFrame {
   to?: string;
   input?: string;
   calls?: CallFrame[];
+}
+
+/** A commit transaction as the season index holds it (seasonIndex.ts). */
+export interface IndexedCommit {
+  transaction: string;
+  to: string | null;
+  input: string;
 }
 
 type ChallengeOf = Pick<Contracts, "challenge">;
@@ -63,27 +72,35 @@ export function tracedCommitRunCalls(contracts: ChallengeOf, challenge: string, 
   return calls;
 }
 
-/** Run `runId`'s journals, read from its commit transaction. */
-export async function committedJournals(contracts: ChallengeOf, provider: JsonRpcApiProvider, core: Core, runId: bigint): Promise<CommittedJournals> {
+/** Run `runId`'s journals, read from its commit transaction, which `indexed` may give. */
+export async function committedJournals(
+  contracts: ChallengeOf,
+  provider: JsonRpcApiProvider,
+  core: Core,
+  runId: bigint,
+  { indexed }: { indexed?: IndexedCommit } = {},
+): Promise<CommittedJournals> {
   const { challenge } = contracts;
   const run = await challenge.runs(runId);
   if (run.committedAt === 0n) throw new Error(`run ${runId} is not committed`);
+  const address = await challenge.getAddress();
+  const matches = (journals: string[]): boolean =>
+    journals.length === RUN_LEVELS && hex(core.runCommitment(journals.map(fromHex))) === run.commitment.toLowerCase();
+  const sourceOf = (to: string | null): JournalSource =>
+    to !== null && getAddress(to) === getAddress(address) ? "its commitRun call" : "a commitRun call embedded in it";
+
+  const fromIndex = indexed === undefined ? undefined : commitRunCalls(contracts, indexed.input, runId).find(matches);
+  if (indexed !== undefined && fromIndex !== undefined) return { transaction: indexed.transaction, source: sourceOf(indexed.to), journals: fromIndex };
   const from = await firstBlockAt(provider, run.committedAt);
   const to = (await firstBlockAt(provider, run.committedAt + 1n)) - 1;
   const [committed] = await eventLogs(provider, challenge, "RunCommitted", [runId], from, to);
   if (committed === undefined) throw new Error(`no RunCommitted log of run ${runId} in blocks ${from} to ${to}, those of its committedAt`);
   const transaction = committed.log.transactionHash;
-  const matches = (journals: string[]): boolean =>
-    journals.length === RUN_LEVELS && hex(core.runCommitment(journals.map(fromHex))) === run.commitment.toLowerCase();
 
   const sent = await provider.getTransaction(transaction);
   if (sent === null) throw new Error(`the node returned no transaction ${transaction}`);
-  const address = await challenge.getAddress();
   const fromInput = commitRunCalls(contracts, sent.data, runId).find(matches);
-  if (fromInput !== undefined) {
-    const direct = sent.to !== null && getAddress(sent.to) === getAddress(address);
-    return { transaction, source: direct ? "its commitRun call" : "a commitRun call embedded in it", journals: fromInput };
-  }
+  if (fromInput !== undefined) return { transaction, source: sourceOf(sent.to), journals: fromInput };
   let trace: CallFrame;
   try {
     trace = await provider.send("debug_traceTransaction", [transaction, { tracer: "callTracer" }]);
@@ -106,8 +123,8 @@ export interface CommittedRun extends CommittedJournals {
 
 /**
  * Run `runId` as a run file, with its season's weights: its journals from its commit transaction,
- * and its levels from its draw, which must be among `levels`, the 16 shipped levels, as the
- * season's levels.
+ * which `options.indexed` may give, and its levels from its draw, which must be among `levels`,
+ * the 16 shipped levels, as the season's levels.
  */
 export async function committedRun(
   contracts: Pick<Contracts, "challenge" | "season">,
@@ -115,8 +132,9 @@ export async function committedRun(
   core: Core,
   levels: readonly Uint8Array[],
   runId: bigint,
+  options: { indexed?: IndexedCommit } = {},
 ): Promise<CommittedRun> {
-  const committed = await committedJournals(contracts, provider, core, runId);
+  const committed = await committedJournals(contracts, provider, core, runId, options);
   const run = await contracts.challenge.runs(runId);
   const params = await contracts.season.paramsOf(run.season);
   checkSeason(core.rulesVersion, levels.map((level) => hex(core.levelId(level))), params);
