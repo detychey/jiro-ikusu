@@ -14,7 +14,7 @@ A record is a JSON object with exactly these keys:
 | `chainId` | integer | the network's chain id: 31337 for `local` (anvil), 412346 for `nitro-devnode`, 421614 for `arbitrum-sepolia` |
 | `generations` | list | at least one generation, newest first: each `deployedAt` is at or before the one of the generation above it |
 
-A generation is a JSON object with exactly these keys:
+A generation is a JSON object with exactly these keys, `openBlocks` being optional:
 
 | Key | Type | Value |
 |---|---|---|
@@ -29,6 +29,7 @@ A generation is a JSON object with exactly these keys:
 | `Season` | address | `Season` |
 | `Challenge` | address | `Challenge`, bound to `Season` by `bindChallenge` |
 | `seasons` | object | each season opened on this generation's `Season`: a label, such as a season file's name, mapped to the season number `open` assigned. Empty until a season opens. `season.mjs open --season seasons/<label>.json` adds `<label>` to the newest generation. |
+| `openBlocks` | object, optional | a label of `seasons` mapped to the number of the block that holds its `open` transaction, which `season.mjs open` adds with the season (plan M5.27). No log of the season is older, so the web app reads the season's logs from it instead of searching for the season's first block. Seasons opened before M5.27 have none; one may be added by hand from the `open` transaction's receipt. |
 
 Addresses are checksummed (EIP-55) strings.
 

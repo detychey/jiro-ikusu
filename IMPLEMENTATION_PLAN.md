@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 87 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 88 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 23. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 24. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2149,6 +2149,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
 | M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 (round F8) |
 | M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
+| M5.27 | RPC load: the operator's RPC and the season's open block | M5.25 | S | Create an Alchemy key; set the Actions secret `ARBITRUM_SEPOLIA_RPC_URL` (round G5) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2594,6 +2595,19 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
+#### M5.27 RPC load: the operator's RPC and the season's open block
+
+- **Goal:** the operator's scripts read Arbitrum Sepolia through the operator's own provider, within its free tier, and every reader of a season's logs starts at the season's open block instead of searching for it, so that testnet-1's settlement and pages make fewer calls to a rate-limited RPC.
+- **Why:** filed on 2026-11-30, the day testnet-1 opens. Everything read Arbitrum Sepolia through its public RPC. Past events are read with `eth_getLogs` in chunks of 10,000 blocks from the season's first block, which `firstBlockAt` found in about 30 `getBlock` calls; at about 4 blocks a second, a 96-hour season is about 1.4 million blocks, and the owner expected rate limits to bite quickly. The owner chose Alchemy's free plan as the provider (2026-11-30); its free tier caps `eth_getLogs` at 10 blocks on Arbitrum. The owner then chose a Cloudflare-hosted indexer for the season's history (M5.28), so the web pages keep the public RPC and this item has no RPC proxy.
+- **Deliverables:**
+  - **The operator's RPC:** `rpcOf` in `scripts/contracts/deploy.mjs`: the scripts of `scripts/contracts/` and `web/scripts/settle.mjs` read Arbitrum Sepolia through `ARBITRUM_SEPOLIA_RPC_URL` when it is set and not empty, the public RPC otherwise, `--rpc` winning over both; a URL other than the public one is printed only redacted, the fatal error included (`scripts/contracts/redact.mjs`); `season-ops.yml` passes the secret of the same name, except on pull requests;
+  - **The split:** `logChunkBlocksOf` in `web/src/chain/logs.ts`, the blocks one `eth_getLogs` call may span on an RPC: 10 on Alchemy's Arbitrum Sepolia endpoint, 10,000 elsewhere. `settle.mjs` sends `eth_getLogs` to the public RPC in calls of 10,000 blocks when its RPC takes fewer, and every other call to its RPC;
+  - **The open block:** `season.mjs open` records the block of the `open` transaction in the newest generation's optional `openBlocks` (`deployments/README.md`); the web's deployment record reads it, the season page reads the season's logs from it, and the replay viewer and `settle.mjs` search a run's commit block from it; `firstBlockAt` stays for older seasons, and finds the commit's last block a few blocks on, not by a search of the whole chain;
+  - `web/README.md`, `deployments/README.md`, `docs/DEPLOYMENT.md` §1 and `docs/SEASON_RUNBOOK.md` §1 and §3.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of `openBlocks`, `firstBlockAt` from a block, `logChunkBlocksOf` and the log provider; the contract scripts' tests pass, with tests of `rpcOf`, its redaction and `openBlocks`; `ci.yml` is green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8546 --players 2 --settle --backend zk` on `localnet.mjs --up --backend zk --port 8546`.
+- **Skills:** `indexing`. **README:** none. **Needs user:** create an Alchemy key on the free plan (the owner's choice, 2026-11-30) and set the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL` to `https://arb-sepolia.g.alchemy.com/v2/<key>` (round G5). Without it, the scripts read the public RPC as before.
+
 ## 11. Decision schedule
 
 Each decision, or each part of one, is closed by the owner or by exactly one item, before its first use. Where the owner answered on 2026-10-28, the items named pin the details and propose what the answer left open. A decision item is approved by merging it.
@@ -2805,6 +2819,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
   - At mid-season and after the end, settle on a rented GPU as the runbook says: `settle.mjs --export`, `prove-runs.sh` on the GPU, then `settle.mjs` with the proofs, until nothing is left to settle, before end plus grace.
   - After the close, check the report.
 - [ ] **G4** (M5.13 ready, after testnet-1): approve the settlement-cost design, hashes-only settlement, aggregation, the prover fee and the x402 proof endpoint, by merging M5.13.
+- [ ] **G5** (M5.27 ready; does not gate the season): create an Alchemy key on the free plan, with Arbitrum Sepolia enabled (the owner's choice, 2026-11-30; M5.27's PR compares the free tiers), then add `https://arb-sepolia.g.alchemy.com/v2/<key>` as the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL`. On the operator's machine, export the URL as `ARBITRUM_SEPOLIA_RPC_URL` before `settle.mjs`, or, where a network secret injects `Authorization: Bearer <key>` for `arb-sepolia.g.alchemy.com`, `https://arb-sepolia.g.alchemy.com/v2/` with no key in it.
 
 ### Round H: phone version
 

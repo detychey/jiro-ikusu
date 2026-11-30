@@ -176,7 +176,8 @@ network if needed.
 
 - **Players,** without an indexer (`src/chain/players.ts`): `Challenge`'s `RunStarted`, for the
   players and the runs each bought, and `Season`'s `Claimed`, read with `eth_getLogs` in chunks of
-  10,000 blocks from the season's first block, found by binary search on block timestamps
+  10,000 blocks from the season's first block: the block of its open where the deployment record
+  holds it (`openBlocks`, plan M5.27), otherwise found by binary search on block timestamps
   (`src/chain/logs.ts`), then each player's games and tickets from `Season.tallyOf`. Six games per
   run must add up to `Season`'s games, and the players' tickets to its tickets, or the page says the
   RPC left out logs. There is no ranking: players are listed by prize. A 14-day season on Arbitrum,
