@@ -1,0 +1,24 @@
+# The feedback Worker (plan M5.23), deployed by scripts/deploy/deploy.sh on pushes to main. Its
+# route sits in front of the Pages site on jiro-ikusu.win for this one path; it has no workers.dev
+# URL, so the Origin check cannot be bypassed there. The inbox is the FEEDBACK_TO secret, which the
+# owner sets on the Worker in the Cloudflare dashboard and which deploys keep: it is never here.
+name = "jiro-ikusu-feedback"
+main = "worker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "jiro-ikusu.win/api/feedback", zone_name = "jiro-ikusu.win" }]
+
+[vars]
+ALLOWED_ORIGIN = "https://jiro-ikusu.win"
+
+# Email Routing's binding, with no address: on the Workers Free plan it sends only to the account's
+# verified destination addresses, the inbox among them.
+[[send_email]]
+name = "EMAIL"
+
+# Per client address and per Cloudflare location, approximate.
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "5023"
+simple = { limit = 3, period = 60 }

@@ -45,7 +45,12 @@ There is no other control: no key ends a level early (rules version 6). Every di
 
 ## 5. Feedback
 
-Open an issue on [GitHub](https://github.com/detychey/jiro-ikusu/issues). For a problem with a run, attach its run file from the season page, or the journal you downloaded from Training, and say what you saw. Anyone can replay a committed run from the chain, so a run id is enough to start.
+Two channels, both read by the team:
+
+- **The [Feedback page](https://jiro-ikusu.win/feedback.html)**, linked from every page's header: a short private form, mailed to the team. From the Challenge and Season pages, it starts with the season and run you were on. Leave a contact if you want an answer.
+- **An issue on [GitHub](https://github.com/detychey/jiro-ikusu/issues)**, in public. For a problem with a run, attach its run file from the season page, or the journal you downloaded from Training, and say what you saw.
+
+Anyone can replay a committed run from the chain, so a run id is enough to start.
 
 ## 6. Known gaps
 
