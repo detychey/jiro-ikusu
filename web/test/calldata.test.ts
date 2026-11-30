@@ -77,6 +77,12 @@ describe("a committed run's journals", () => {
     expect(await committedJournals(contracts, provider, core, 7n)).toEqual({ transaction: COMMIT_HASH, source: "its commitRun call", journals: JOURNALS });
   });
 
+  it("read the commit's log through the log provider when one is given", async () => {
+    const { contracts, provider } = chain(CHALLENGE_ADDRESS, commitRun(7n));
+    const withoutLogs = { ...(provider as object), getLogs: async () => [] } as never;
+    expect((await committedJournals(contracts, withoutLogs, core, 7n, { logProvider: provider })).transaction).toBe(COMMIT_HASH);
+  });
+
   it("come from the call a smart account embeds", async () => {
     const { contracts, provider } = chain(FORWARDER_ADDRESS, execute(commitRun(7n)));
     expect((await committedJournals(contracts, provider, core, 7n)).source).toBe("a commitRun call embedded in it");

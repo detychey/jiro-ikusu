@@ -91,22 +91,23 @@ export interface PlayersRead {
 
 /**
  * Season `number`'s players: from `index` when there is one and it checks out, otherwise from the
- * chain's logs up to block `latest`, with the reason the index was passed over.
+ * chain's logs up to block `chain.latest`, from `chain.openBlock` when the deployment records it,
+ * with the reason the index was passed over.
  */
 export async function seasonPlayersIndexFirst(
   contracts: Pick<Contracts, "season" | "challenge">,
   provider: Provider,
   number: bigint,
-  latest: number,
+  chain: { latest: number; openBlock?: number },
   index: SeasonIndex | undefined,
 ): Promise<PlayersRead> {
-  if (index === undefined) return { rows: await seasonPlayers(contracts, provider, number, { latest }), source: "Players read from the chain's logs." };
+  if (index === undefined) return { rows: await seasonPlayers(contracts, provider, number, chain), source: "Players read from the chain's logs." };
   try {
     const { rows, head } = await indexedSeasonPlayers(contracts, provider, index, number);
     return { rows, source: `Players from the season index at block ${head.blockNumber}, checked against Season's games and tickets there.` };
   } catch (error) {
     const reason = error instanceof IndexError ? `the season index ${error.message}` : `the season index could not be checked (${error instanceof Error ? error.message : String(error)})`;
-    return { rows: await seasonPlayers(contracts, provider, number, { latest }), source: `Players read from the chain's logs: ${reason}.` };
+    return { rows: await seasonPlayers(contracts, provider, number, chain), source: `Players read from the chain's logs: ${reason}.` };
   }
 }
 

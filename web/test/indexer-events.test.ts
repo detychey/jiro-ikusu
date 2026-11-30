@@ -3,7 +3,7 @@
 
 import { id, Interface } from "ethers";
 import { describe, expect, it } from "vitest";
-import { generationsOf, indexerConfig, kindOf } from "../indexer/config";
+import { generationsOf, indexerConfig, kindOf, startBlockOf } from "../indexer/config";
 import { decodeLog, EVENTS, type RpcLog } from "../indexer/events";
 import { jsonRpc } from "../indexer/rpc";
 import arbitrumSepolia from "../../deployments/arbitrum-sepolia.json";
@@ -98,5 +98,29 @@ describe("JSON-RPC", () => {
   it("throws the RPC's error, naming the method", async () => {
     const fetcher = async () => Response.json({ jsonrpc: "2.0", id: 1, error: { code: -32005, message: "too many" } });
     await expect(jsonRpc("https://rpc.invalid", fetcher).call("eth_getLogs", [])).rejects.toThrow("eth_getLogs: the RPC answered error -32005: too many");
+  });
+});
+
+describe("the start block", () => {
+  const record = (...generations: object[]) => ({ network: "arbitrum-sepolia", chainId: 421614, generations });
+
+  it("is the earliest season's open block when every season has one", () => {
+    expect(startBlockOf(record({ seasons: { a: 1, b: 2 }, openBlocks: { a: 900, b: 700 } }), "arbitrum-sepolia", 5)).toBe(700);
+  });
+
+  it("is START_BLOCK while a season has no open block", () => {
+    expect(startBlockOf(record({ seasons: { b: 2 }, openBlocks: { b: 700 } }, { seasons: { a: 1 } }), "arbitrum-sepolia", 500)).toBe(500);
+  });
+
+  it("is an open block below START_BLOCK", () => {
+    expect(startBlockOf(record({ seasons: { b: 2 }, openBlocks: { b: 300 } }, { seasons: { a: 1 } }), "arbitrum-sepolia", 500)).toBe(300);
+  });
+
+  it("is START_BLOCK before any season opens", () => {
+    expect(startBlockOf(record({ seasons: {} }), "arbitrum-sepolia", 500)).toBe(500);
+  });
+
+  it("refuses an open block that is not a block number", () => {
+    expect(() => startBlockOf(record({ seasons: { a: 1 }, openBlocks: { a: "9" } }), "arbitrum-sepolia", 5)).toThrow("openBlocks.a is not a block number");
   });
 });

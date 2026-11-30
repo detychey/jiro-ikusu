@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Contract } from "ethers";
-import { NETWORKS, REPO_ROOT, connect, deploymentFileOf } from "./deploy.mjs";
+import { NETWORKS, REPO_ROOT, connect, deploymentFileOf, rpcOf } from "./deploy.mjs";
 import { isEntryPoint, readDeploymentRecord } from "./deployments.mjs";
 import { encodeProof, fixtureOf } from "./zk-host.mjs";
 
@@ -83,7 +83,7 @@ async function main() {
     : { ...(byRun ? runInputs(values.run, values.season) : vectorInputs(positionals)), proof: proofOf(values.proof) };
   const { levels, journals, weightsBp } = inputs;
   const proof = encodeProof(inputs.proof);
-  const provider = await connect(values.network, NETWORKS[values.network].rpc);
+  const provider = await connect(values.network, rpcOf(values.network));
   try {
     const [generation] = readDeploymentRecord(deploymentFileOf(values.network)).generations;
     if (generation.backend !== "zk") throw new Error(`the newest generation's backend is ${generation.backend}, which takes no zk proof`);

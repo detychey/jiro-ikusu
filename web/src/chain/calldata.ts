@@ -7,7 +7,7 @@
 // The season index (plan M5.28) may give the commit transaction's input instead: its journals are
 // kept under the same check, and the chain is read as above if they do not pass it.
 
-import { getAddress, type JsonRpcApiProvider, toBeHex, zeroPadValue } from "ethers";
+import { getAddress, type JsonRpcApiProvider, type Provider, toBeHex, zeroPadValue } from "ethers";
 import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
 import { RUN_FILE_VERSION, type RunFile } from "../run/runfile";
 import { checkSeason } from "../run/season";
@@ -72,13 +72,24 @@ export function tracedCommitRunCalls(contracts: ChallengeOf, challenge: string, 
   return calls;
 }
 
-/** Run `runId`'s journals, read from its commit transaction, which `indexed` may give. */
+export interface ReadOptions {
+  /** The block of a season's open, where the deployment records it: no run of the season is older. */
+  openBlockOf?: (season: bigint) => number | undefined;
+  /** The provider of eth_getLogs, when it is not the one of every other call (plan M5.27). */
+  logProvider?: Provider;
+  /** The blocks one eth_getLogs call may span on it (logChunkBlocksOf). */
+  chunk?: number;
+  /** The commit transaction as the season index holds it (plan M5.28), checked as any other. */
+  indexed?: IndexedCommit;
+}
+
+/** Run `runId`'s journals, read from its commit transaction, which `options.indexed` may give. */
 export async function committedJournals(
   contracts: ChallengeOf,
   provider: JsonRpcApiProvider,
   core: Core,
   runId: bigint,
-  { indexed }: { indexed?: IndexedCommit } = {},
+  { openBlockOf = () => undefined, logProvider = provider, chunk, indexed }: ReadOptions = {},
 ): Promise<CommittedJournals> {
   const { challenge } = contracts;
   const run = await challenge.runs(runId);
@@ -91,9 +102,9 @@ export async function committedJournals(
 
   const fromIndex = indexed === undefined ? undefined : commitRunCalls(contracts, indexed.input, runId).find(matches);
   if (indexed !== undefined && fromIndex !== undefined) return { transaction: indexed.transaction, source: sourceOf(indexed.to), journals: fromIndex };
-  const from = await firstBlockAt(provider, run.committedAt);
-  const to = (await firstBlockAt(provider, run.committedAt + 1n)) - 1;
-  const [committed] = await eventLogs(provider, challenge, "RunCommitted", [runId], from, to);
+  const from = await firstBlockAt(provider, run.committedAt, { from: openBlockOf(run.season) ?? 0 });
+  const to = (await firstBlockAt(provider, run.committedAt + 1n, { from, near: true })) - 1;
+  const [committed] = await eventLogs(logProvider, challenge, "RunCommitted", [runId], from, to, chunk);
   if (committed === undefined) throw new Error(`no RunCommitted log of run ${runId} in blocks ${from} to ${to}, those of its committedAt`);
   const transaction = committed.log.transactionHash;
 
@@ -132,7 +143,7 @@ export async function committedRun(
   core: Core,
   levels: readonly Uint8Array[],
   runId: bigint,
-  options: { indexed?: IndexedCommit } = {},
+  options?: ReadOptions,
 ): Promise<CommittedRun> {
   const committed = await committedJournals(contracts, provider, core, runId, options);
   const run = await contracts.challenge.runs(runId);

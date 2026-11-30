@@ -13,14 +13,14 @@ routes = [{ pattern = "jiro-ikusu.win/api/index/*", zone_name = "jiro-ikusu.win"
 [triggers]
 crons = ["* * * * *"]
 
-# The network and how it is followed (docs/INDEXER.md): START_BLOCK is the block of generation 1's
-# ChallengeBound log, before which no Season or Challenge of deployments/arbitrum-sepolia.json
-# emitted one; CONFIRMATIONS is how far behind the head the index stays. A mainnet is another
-# [env.<name>] with its own vars, route and database.
+# The network and how it is followed (docs/INDEXER.md). The index starts at the earliest season's
+# open, from the record's openBlocks (plan M5.27); START_BLOCK stands in for the seasons opened
+# before openBlocks existed: testnet-0's SeasonOpened, the earliest. CONFIRMATIONS is how far behind
+# the head the index stays. A mainnet is another [env.<name>] with its own vars, route and database.
 [vars]
 NETWORK = "arbitrum-sepolia"
 RPC_URL = "https://sepolia-rollup.arbitrum.io/rpc"
-START_BLOCK = "327552727"
+START_BLOCK = "327552759"
 CONFIRMATIONS = "64"
 CHUNK_BLOCKS = "10000"
 MAX_CHUNKS_PER_STEP = "10"

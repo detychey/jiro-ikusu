@@ -10,6 +10,9 @@
 // exits 1. --dry-run lists the runs and sends nothing. --export writes their run files and sends
 // nothing either, for a GPU machine that holds no key: referee/zk/prove-runs.sh proves them there,
 // and this script, given the proofs, settles without zk-host (docs/SEASON_RUNBOOK.md).
+// It reads the chain through ARBITRUM_SEPOLIA_RPC_URL, the operator's provider, when it is set
+// (rpcOf in scripts/contracts/deploy.mjs, plan M5.27), and its logs through the public RPC when that
+// provider takes fewer blocks per eth_getLogs (logChunkBlocksOf in src/chain/logs.ts).
 // --from-index takes each run's commit transaction from the season index (plan M5.28) instead of
 // searching the chain's logs for it, which is faster; each journal is still checked against the
 // run's onchain commitment before it is replayed or proven, and a run the index does not hold, or
@@ -26,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Contract, JsonRpcProvider, Wallet } from "ethers";
 import { createServer } from "vite";
-import { privateKeyOf } from "../../scripts/contracts/deploy.mjs";
+import { privateKeyOf, rpcOf } from "../../scripts/contracts/deploy.mjs";
 import { isEntryPoint } from "../../scripts/contracts/deployments.mjs";
 import { ZK_HOST, proofFileOf, realProof, zkHost } from "../../scripts/contracts/zk-host.mjs";
 
@@ -75,20 +78,25 @@ export async function settleScoringRuns(
   { network: name, season: label, rpc, dryRun, exportOnly, fromIndex, fetchIndex = fetch, signer, segmentPo2, log = console.log },
 ) {
   const { networkNamed } = await load("/src/chain/networks.ts");
-  const { bundledDeployment } = await load("/src/chain/deployments.ts");
+  const { bundledDeployment, openBlockOf } = await load("/src/chain/deployments.ts");
   const { confirmed, connectContracts } = await load("/src/chain/contracts.ts");
   const { committedRun } = await load("/src/chain/calldata.ts");
   const { runsToSettle, stillToSettle } = await load("/src/chain/operator.ts");
   const { checkIndex, indexedCommit } = await load("/src/chain/seasonIndex.ts");
   const { Core } = await load("/src/core.ts");
   const { settleOnchain } = await load("/src/pages/settle.ts");
+  const { LOG_CHUNK_BLOCKS, logChunkBlocksOf } = await load("/src/chain/logs.ts");
 
   const network = networkNamed(name);
   const deployment = bundledDeployment(network);
   const number = deployment.seasons[label];
   if (number === undefined) throw new Error(`the newest generation of deployments/${name}.json holds no season ${label}`);
-  const url = rpc ?? network.rpcUrls[0];
+  const url = rpcOf(name, rpc);
   const provider = new JsonRpcProvider(url, network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+  // eth_getLogs goes to the public RPC when this RPC takes fewer blocks a call, as Alchemy's free tier (plan M5.27).
+  const logUrl = logChunkBlocksOf(url) < LOG_CHUNK_BLOCKS ? network.rpcUrls[0] : url;
+  const logProvider = logUrl === url ? provider : new JsonRpcProvider(logUrl, network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+  const readOptions = { openBlockOf: (season) => openBlockOf(deployment, season), logProvider, chunk: logChunkBlocksOf(logUrl) };
   try {
     const chainId = Number(await provider.send("eth_chainId", []));
     if (chainId !== network.chainId) throw new Error(`${url} serves chain ${chainId}, not ${network.chainName} (${network.chainId})`);
@@ -108,7 +116,7 @@ export async function settleScoringRuns(
     }
     const read = async (runId) => {
       const indexed = index === undefined ? undefined : await indexedCommit(index, deployment.addresses.Challenge, runId);
-      return committedRun(reader, provider, core, levels, runId, { indexed });
+      return committedRun(reader, provider, core, levels, runId, { ...readOptions, indexed });
     };
     const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), read);
     log(`${label}, season ${number} on ${network.chainName}: ${runs.length} run(s) to settle`);
@@ -163,6 +171,7 @@ export async function settleScoringRuns(
     return { runs, rejected, failed };
   } finally {
     provider.destroy();
+    if (logProvider !== provider) logProvider.destroy();
   }
 }
 
@@ -195,7 +204,7 @@ async function main() {
     const network = networkNamed(values.network);
     let signer;
     if (sends) {
-      signerProvider = new JsonRpcProvider(values.rpc ?? network.rpcUrls[0], network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+      signerProvider = new JsonRpcProvider(rpcOf(values.network, values.rpc), network.chainId, { staticNetwork: true, cacheTimeout: -1 });
       signer = key === undefined ? await signerProvider.getSigner(0) : new Wallet(key, signerProvider);
     }
     const { failed } = await settleScoringRuns(load, {

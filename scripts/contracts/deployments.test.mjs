@@ -86,17 +86,29 @@ test("prependGeneration refuses a record of another chain", () => {
   assert.throws(() => prependGeneration(file, "local", 412346, NEWER), /records chain 31337/);
 });
 
-test("recordSeason adds the season to the newest generation only", () => {
+test("a generation's open blocks are optional", () => {
+  assert.doesNotThrow(() => assertDeploymentRecord(recordOf({ ...NEWER, seasons: { local: 1 }, openBlocks: { local: 42 } }, OLDER)));
+});
+
+test("an open block of no recorded season is refused", () => {
+  assert.throws(() => assertDeploymentRecord(recordOf({ ...NEWER, openBlocks: { local: 42 } })), /names no season of seasons/);
+});
+
+test("an open block that is not a block number is refused", () => {
+  assert.throws(() => assertDeploymentRecord(recordOf({ ...NEWER, seasons: { local: 1 }, openBlocks: { local: "42" } })), /not a block number/);
+});
+
+test("recordSeason adds the season and its open block to the newest generation only", () => {
   const file = join(dir, "local.json");
   writeFileSync(file, JSON.stringify(recordOf(NEWER, OLDER)));
-  recordSeason(file, "testnet-0", 1);
-  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), recordOf({ ...NEWER, seasons: { "testnet-0": 1 } }, OLDER));
+  recordSeason(file, "testnet-0", 1, 1_234);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), recordOf({ ...NEWER, seasons: { "testnet-0": 1 }, openBlocks: { "testnet-0": 1_234 } }, OLDER));
 });
 
 test("recordSeason refuses a label already recorded", () => {
   const file = join(dir, "local.json");
   writeFileSync(file, JSON.stringify(recordOf(OLDER)));
-  assert.throws(() => recordSeason(file, "local", 2), /already records season 1/);
+  assert.throws(() => recordSeason(file, "local", 2, 1_234), /already records season 1/);
 });
 
 test("a record whose network does not name its file is refused", () => {

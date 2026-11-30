@@ -86,7 +86,7 @@ function serving(answer: () => Response | Promise<Response>): SeasonIndex & { ur
   };
 }
 
-const read = (chain: ReturnType<typeof fakeChain>, index: SeasonIndex | undefined) => seasonPlayersIndexFirst(chain.contracts, chain.provider, 1n, LATEST, index);
+const read = (chain: ReturnType<typeof fakeChain>, index: SeasonIndex | undefined) => seasonPlayersIndexFirst(chain.contracts, chain.provider, 1n, { latest: LATEST }, index);
 
 describe("a season's players", () => {
   it("come from the index when it checks out", async () => {

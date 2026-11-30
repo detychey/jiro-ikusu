@@ -182,9 +182,10 @@ network if needed.
   `Season`. Otherwise, or on a network without an index, it reads the chain as before
   (`src/chain/players.ts`): `Challenge`'s `RunStarted`, for the players and the runs each bought,
   and `Season`'s `Claimed`, read with `eth_getLogs` in chunks of 10,000 blocks from the season's
-  first block, found by binary search on block timestamps (`src/chain/logs.ts`), checked the same
-  way, or the page says the RPC left out logs. The line under the table says which source it used,
-  and why it passed over the index. There is no ranking: players are listed by prize.
+  first block: the block of its open where the deployment record holds it (`openBlocks`, plan
+  M5.27), otherwise found by binary search on block timestamps (`src/chain/logs.ts`), checked the
+  same way, or the page says the RPC left out logs. The line under the table says which source it
+  used, and why it passed over the index. There is no ranking: players are listed by prize.
 - **Prizes and claims:** each player's prize of the bot-neutral pot, `Season.prizeOf`, which is
   what `claim` pays once the season has closed, and before that what it would pay if the season
   closed now.

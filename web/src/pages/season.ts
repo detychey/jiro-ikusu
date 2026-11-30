@@ -8,7 +8,7 @@
 
 import type { Provider } from "ethers";
 import { claim, closeSeason, connectContracts, type Contracts } from "../chain/contracts";
-import { bundledDeployment, type Deployment } from "../chain/deployments";
+import { bundledDeployment, type Deployment, openBlockOf } from "../chain/deployments";
 import { footerEntries, renderFooter } from "../chain/footer";
 import type { PlayerRow } from "../chain/players";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
@@ -35,8 +35,14 @@ export interface SeasonView {
   playersSource: string;
 }
 
-/** Season `number` as the page shows it, its players from `index` when there is one and it checks out. */
-export async function readSeason(contracts: Pick<Contracts, "season" | "challenge">, provider: Provider, number: bigint, index?: SeasonIndex): Promise<SeasonView> {
+/** Season `number` as the page shows it: its players from `index` when there is one and it checks out,
+ *  otherwise from its logs, read from `openBlock` when the deployment records it. */
+export async function readSeason(
+  contracts: Pick<Contracts, "season" | "challenge">,
+  provider: Provider,
+  number: bigint,
+  { openBlock, index }: { openBlock?: number; index?: SeasonIndex } = {},
+): Promise<SeasonView> {
   const { season } = contracts;
   const latest = await provider.getBlockNumber();
   const at = { blockTag: latest };
@@ -48,7 +54,7 @@ export async function readSeason(contracts: Pick<Contracts, "season" | "challeng
     season.lastClosedSeason(at),
   ]);
   const { runFee, rulesVersion, rakeBp, grace, commitSlack } = params;
-  const players = await seasonPlayersIndexFirst(contracts, provider, number, latest, index);
+  const players = await seasonPlayersIndexFirst(contracts, provider, number, { latest, openBlock }, index);
   const facts = { number, runFee, end, rulesVersion, rakeBp, grace, commitSlack, fees: state.fees, games: state.games, tickets: state.tickets };
   return {
     facts,
@@ -154,7 +160,7 @@ export function mount(): void {
   async function load(): Promise<void> {
     number ??= await reader.season.currentSeason();
     if (number === 0n) throw new Error("no season has opened yet");
-    const [shown, latest] = await Promise.all([readSeason(reader, provider, number, index), provider.getBlock("latest")]);
+    const [shown, latest] = await Promise.all([readSeason(reader, provider, number, { openBlock: openBlockOf(deployment, number), index }), provider.getBlock("latest")]);
     if (latest === null) throw new Error("the node returned no latest block");
     chainOffsetMs = latest.timestamp * 1000 - Date.now();
     view = shown;
