@@ -1,7 +1,8 @@
-// Keeps an operator's RPC URL, which embeds a provider key, out of everything this process prints
-// (plan M5.27). ethers puts a failed request's URL into its error messages, and errors are printed
-// whole, so the redaction sits on the output streams themselves, and on the uncaught error a
-// script ends with, which Node would otherwise print past them.
+// Keeps an operator's RPC URL, which embeds a provider key (plan M5.27), and the season index's
+// token (plan M5.30) out of everything this process prints. ethers puts a failed request's URL into
+// its error messages, and errors are printed whole, so the redaction sits on the output streams
+// themselves, and on the uncaught error a script ends with, which Node would otherwise print past
+// them.
 
 const REPLACEMENTS = new Map();
 let installed = false;
@@ -27,10 +28,15 @@ function install() {
   installed = true;
 }
 
+/** From now on, this process prints `secret` as `<label>`. */
+export function redactSecretFromOutput(secret, label) {
+  if (!installed) install();
+  REPLACEMENTS.set(secret, `<${label}>`);
+}
+
 /** From now on, this process prints `url` as `label`, and its key part as well wherever it appears alone. */
 export function redactFromOutput(url, label) {
-  if (!installed) install();
-  REPLACEMENTS.set(url, `<${label}>`);
+  redactSecretFromOutput(url, label);
   const { username, password, pathname, search } = new URL(url);
   // The key alone: a query, a path or credentials an error may quote without the rest of the URL.
   for (const part of [`${pathname}${search}`, search, pathname, password, username]) {

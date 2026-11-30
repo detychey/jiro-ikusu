@@ -192,7 +192,10 @@ network if needed.
   first block: the block of its open where the deployment record holds it (`openBlocks`, plan
   M5.27), otherwise found by binary search on block timestamps (`src/chain/logs.ts`), checked the
   same way, or the page says the RPC left out logs. The line under the table says which source it
-  used, and why it passed over the index. There is no ranking: players are listed by prize.
+  used, and why it passed over the index. The index answers only same-origin requests from
+  `https://jiro-ikusu.win` and the operator's token, rate-limited per address (`indexer/access.ts`,
+  plan M5.30): a preview or a local build gets 403, or no answer, and reads the chain. There is no
+  ranking: players are listed by prize.
 - **Prizes and claims:** each player's prize of the bot-neutral pot, `Season.prizeOf`, which is
   what `claim` pays once the season has closed, and before that what it would pay if the season
   closed now.
@@ -446,5 +449,5 @@ the phone projects only.
 | `scripts/bindings.mjs` | Generates `src/chain/bindings/` from `contracts/abi/` |
 | `scripts/preview-files.mjs` | Checks that `dist/` has the preview pages (`present`), or none of them and no vector file (`absent`) |
 | `scripts/chain-smoke.mjs` | `startRun` through `src/chain/` on a local chain |
-| `scripts/settle.mjs` | The operator's settlement of a season's scoring runs, proven with `zk-host` on zk (`--dry-run` lists them, `--export` writes their run files, `--from-index` takes the commit transactions from the season index) |
+| `scripts/settle.mjs` | The operator's settlement of a season's scoring runs, proven with `zk-host` on zk (`--dry-run` lists them, `--export` writes their run files, `--from-index` takes the commit transactions from the season index, with the operator's token in `JIRO_INDEX_TOKEN`) |
 | `scripts/challenge-e2e.mjs` | Challenge runs from purchase to commit through `src/run/` on a local chain, with reloads, and with `--settle` their settlement, replay from calldata, players' prizes, close and claims |

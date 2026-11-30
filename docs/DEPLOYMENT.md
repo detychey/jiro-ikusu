@@ -425,10 +425,23 @@ The five transactions used 7,600,680 gas and cost 0.0001520 ETH at 0.0200 gwei. 
 
 ## 11. The season index
 
-The season index Worker, `jiro-ikusu-index` ([`INDEXER.md`](INDEXER.md), plan M5.28), deploys with the site. It holds no secret.
+The season index Worker, `jiro-ikusu-index` ([`INDEXER.md`](INDEXER.md), plan M5.28), deploys with the site. It answers only the site's pages and the operator's token, rate-limits the pages per address, and caches its answers at the edge ([`INDEXER.md`](INDEXER.md#who-may-read-it), plan M5.30). Its one secret is the operator's token, `INDEX_TOKEN`.
 
 - **Deploy.** On every push to `main`, after the Pages deploy, `scripts/deploy/deploy.sh` creates the D1 database `jiro-ikusu-index` if it is missing, applies [`web/indexer/migrations/`](../web/indexer/migrations/) with `wrangler d1 migrations apply jiro-ikusu-index --remote`, then deploys the Worker with its cron, every minute, and its route `jiro-ikusu.win/api/index/*`. A pull request only bundles it (`wrangler deploy --dry-run`). `CLOUDFLARE_API_TOKEN` needs, beyond Pages and DNS, D1 Edit and Workers Scripts Edit on the account and Workers Routes Edit on the `jiro-ikusu.win` zone.
-- **Check.** `curl -s https://jiro-ikusu.win/api/index/head` gives the last block indexed and its `blockTimestamp`, which should trail the chain by about a minute once the backfill is done. The Worker's logs (Cloudflare dashboard: Workers, `jiro-ikusu-index`, Logs) print each step: `indexed` with its block range, `up to date`, or `rewound`. A step that fails throws, and the next one retries from the same cursor. Each step also records its outcome in the `step_status` table, its summary or its error, and while no block is stored the head's answer names the last step's error, so that a failing step shows without the dashboard.
+- **The operator's token,** once, and again to rotate it. Without it, operator access is off and the scripts' `--from-index` is refused; the season page does not need it.
+  1. Generate it: `openssl rand -hex 32`.
+  2. Set it on the Worker: Cloudflare dashboard, Workers & Pages, `jiro-ikusu-index`, Settings, Variables and Secrets, Add, type **Secret**, name `INDEX_TOKEN`, the value, Deploy. Deploys from `main` keep it: it is never in `wrangler.toml` or in GitHub.
+  3. On the operator's machine, export the same value as `JIRO_INDEX_TOKEN`, for instance from a file only the operator reads: `export JIRO_INDEX_TOKEN="$(cat ~/.jiro-index-token)"`. `settle.mjs --from-index` sends it as `Authorization: Bearer`, stops with a message naming the variable when it is missing, and prints it only redacted. To rotate it, repeat the three steps; the old token stops working when the Worker's secret changes.
+- **The zone's backstop,** optional: a WAF rate-limiting rule blocks an address that floods `/api/*` before any Worker runs, so that one address cannot spend the account's 100,000 Worker requests a day with requests the Worker would refuse. Cloudflare dashboard, the `jiro-ikusu.win` zone, Security, Security rules (Security, WAF, on older dashboards), Create rule, Rate limiting rule:
+  - name `api flood`;
+  - when incoming requests match: field **URI Path**, operator **starts with**, value `/api/` (on a plan without "starts with", **wildcard** `/api/*`, or **contains** `/api/`);
+  - with the same characteristics: **IP**;
+  - when the rate exceeds: **10** requests per **10 seconds**;
+  - then take action: **Block**, for **10 seconds**, the Free plan's only duration;
+  - Deploy.
+
+  The Free plan allows one such rule, with a 10 s period. 10 requests in 10 s is above what a player makes, a season page load and a feedback message, and caps one address at about 43,000 Worker requests a day; it also covers the feedback Worker on `/api/feedback`. Its blocks show under Security, Events.
+- **Check.** `curl -s -H "Authorization: Bearer $JIRO_INDEX_TOKEN" https://jiro-ikusu.win/api/index/head` gives the last block indexed and its `blockTimestamp`, which should trail the chain by about a minute once the backfill is done. The Worker's logs (Cloudflare dashboard: Workers, `jiro-ikusu-index`, Logs) print each step: `indexed` with its block range, `up to date`, or `rewound`. A step that fails throws, and the next one retries from the same cursor. Each step also records its outcome in the `step_status` table, its summary or its error, and while no block is stored the head's answer names the last step's error, so that a failing step shows without the dashboard.
 - **Rebuild from scratch,** after a change to the schema's meaning, to the start block (`START_BLOCK`, or an `openBlocks` entry older than the index), or to the events indexed: reset the cursor and the rows, and the next steps index again from the start block, about an hour for Arbitrum Sepolia's four generations. Until then the season page finds the index behind or its totals short, and reads the chain.
 
   ```bash

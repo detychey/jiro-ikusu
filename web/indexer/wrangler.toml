@@ -1,7 +1,9 @@
 # The season index Worker (plan M5.28; docs/INDEXER.md), deployed by scripts/deploy/deploy.sh on
 # pushes to main, after the D1 migrations of migrations/. Its route sits in front of the Pages site
-# on jiro-ikusu.win for /api/index/*; it has no workers.dev URL. It holds no secret: it reads the
-# public RPC, the only one that serves eth_getLogs over 10,000 blocks for free.
+# on jiro-ikusu.win for /api/index/*; it has no workers.dev URL, so its access checks cannot be
+# bypassed there. It reads the public RPC, the only one that serves eth_getLogs over 10,000 blocks
+# for free. Its one secret is INDEX_TOKEN, the operator's token (plan M5.30), which the owner sets on
+# the Worker in the Cloudflare dashboard and which deploys keep: it is never here.
 name = "jiro-ikusu-index"
 main = "worker.ts"
 compatibility_date = "2026-10-13"
@@ -28,9 +30,19 @@ START_BLOCK = "327552759"
 CONFIRMATIONS = "64"
 CHUNK_BLOCKS = "10000"
 MAX_CHUNKS_PER_STEP = "10"
+# The one origin whose pages may read the index (access.ts).
+ALLOWED_ORIGIN = "https://jiro-ikusu.win"
 
 # Created by deploy.sh when missing; the binding finds it by name.
 [[d1_databases]]
 binding = "INDEX"
 database_name = "jiro-ikusu-index"
 migrations_dir = "migrations"
+
+# Per client address and per Cloudflare location, approximate; the operator's token bypasses it.
+# A season page load reads the index once; 30 a minute is a reload every 2 s (docs/INDEXER.md).
+# The period is access.ts's RATE_LIMIT_PERIOD_SECONDS.
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "5030"
+simple = { limit = 30, period = 60 }

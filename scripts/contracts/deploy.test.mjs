@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { NETWORKS, deployContracts, parseStylusDeploy, privateKeyOf, riscZeroVerifierOf, rpcOf } from "./deploy.mjs";
+import { NETWORKS, deployContracts, indexTokenOf, parseStylusDeploy, privateKeyOf, riscZeroVerifierOf, rpcOf } from "./deploy.mjs";
 
 const ADDRESS = "0xA6E41fFD769491a42A6e5Ce453259b93983a22EF";
 const DEPLOY_TX = `0x${"11".repeat(32)}`;
@@ -64,14 +64,16 @@ test("ZkReferee on Arbitrum One would call RISC Zero's emergency stop over its 3
 const SECRET_RPC = "https://arbitrum-sepolia.example.invalid/v3/0123456789abcdef0123456789abcdef";
 
 /** Runs `body` in a child node with rpcOf imported and ARBITRUM_SEPOLIA_RPC_URL set to `url`; returns its exit status and output. */
-function childWithRpc(url, body) {
+function childWith(env, body) {
   const dir = mkdtempSync(join(tmpdir(), "rpc-of-test-"));
   const script = join(dir, "child.mjs");
-  writeFileSync(script, `import { rpcOf } from ${JSON.stringify(new URL("./deploy.mjs", import.meta.url).href)};\n${body}\n`);
-  const child = spawnSync(process.execPath, [script], { env: { ...process.env, ARBITRUM_SEPOLIA_RPC_URL: url }, encoding: "utf8" });
+  writeFileSync(script, `import { indexTokenOf, rpcOf } from ${JSON.stringify(new URL("./deploy.mjs", import.meta.url).href)};\n${body}\n`);
+  const child = spawnSync(process.execPath, [script], { env: { ...process.env, ...env }, encoding: "utf8" });
   rmSync(dir, { recursive: true, force: true });
   return { status: child.status, output: child.stdout + child.stderr };
 }
+
+const childWithRpc = (url, body) => childWith({ ARBITRUM_SEPOLIA_RPC_URL: url }, body);
 
 test("rpcOf takes the public RPC when the operator's variable is empty", () => {
   assert.equal(rpcOf("arbitrum-sepolia", undefined, { ARBITRUM_SEPOLIA_RPC_URL: " " }), NETWORKS["arbitrum-sepolia"].rpc);
@@ -97,4 +99,24 @@ test("the operator's RPC URL and its key are redacted from what a script prints,
     "const url = rpcOf('arbitrum-sepolia'); console.log(url); console.error(new URL(url).pathname); const error = new Error('failed: ' + url); error.info = { requestUrl: url }; throw error;",
   );
   assert.ok(status === 1 && output.includes("<$ARBITRUM_SEPOLIA_RPC_URL>") && !output.includes("0123456789abcdef"), output);
+});
+
+const INDEX_TOKEN = "0123456789abcdef".repeat(4);
+
+test("indexTokenOf refuses a missing JIRO_INDEX_TOKEN, naming the variable", () => {
+  assert.throws(() => indexTokenOf({}), /export JIRO_INDEX_TOKEN/);
+});
+
+test("indexTokenOf refuses an empty JIRO_INDEX_TOKEN", () => {
+  assert.throws(() => indexTokenOf({ JIRO_INDEX_TOKEN: " " }), /export JIRO_INDEX_TOKEN/);
+});
+
+test("indexTokenOf returns the operator's token", () => {
+  const { output } = childWith({ JIRO_INDEX_TOKEN: INDEX_TOKEN }, "process.stdout.write(String(indexTokenOf() === process.env.JIRO_INDEX_TOKEN));");
+  assert.equal(output, "true");
+});
+
+test("the index token is redacted from what a script prints, its fatal error included", () => {
+  const { status, output } = childWith({ JIRO_INDEX_TOKEN: INDEX_TOKEN }, "const token = indexTokenOf(); console.log(token); throw new Error(`Bearer ${token}`);");
+  assert.ok(status === 1 && output.includes("<$JIRO_INDEX_TOKEN>") && !output.includes(INDEX_TOKEN), output);
 });

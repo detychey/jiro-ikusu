@@ -1,6 +1,6 @@
 // The season index's read-only API (plan M5.28): the head, a season's totals and players, a
 // player's runs, a run with its commit transaction, and a season's committed runs, each with the
-// head it was read at, readable from any origin and cached briefly.
+// head it was read at, cached briefly. Who may read it is indexer-access.test.ts's.
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { handleApi, type IndexedSeason, MAX_AGE_SECONDS } from "../indexer/api";
@@ -113,10 +113,6 @@ describe("runs", () => {
 });
 
 describe("answers", () => {
-  it("may be read from any origin", async () => {
-    expect((await get("head")).headers.get("Access-Control-Allow-Origin")).toBe("*");
-  });
-
   it("may be cached briefly", async () => {
     expect((await get("head")).headers.get("Cache-Control")).toBe(`public, max-age=${MAX_AGE_SECONDS}`);
   });
@@ -129,7 +125,7 @@ describe("answers", () => {
     expect((await get("head", "POST")).status).toBe(405);
   });
 
-  it("answer a preflight", async () => {
-    expect((await get("head", "OPTIONS")).status).toBe(204);
+  it("refuse a preflight: no other origin may read them", async () => {
+    expect((await get("head", "OPTIONS")).status).toBe(405);
   });
 });

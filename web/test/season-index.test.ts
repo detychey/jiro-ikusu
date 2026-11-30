@@ -136,6 +136,14 @@ describe("a season's players", () => {
     expect(source).toBe("Players read from the chain's logs: the season index answered HTTP 503: the index cannot answer: D1 is down.");
   });
 
+  it.each([
+    [403, "the index answers the pages of https://jiro-ikusu.win and the operator's token only"],
+    [429, "too many requests from your address: wait a minute"],
+  ])("come from the chain's logs when the index refuses with %s", async (status, error) => {
+    const { rows, source } = await read(fakeChain(), serving(() => Response.json({ error }, { status })));
+    expect([rows.length, source]).toEqual([2, `Players read from the chain's logs: the season index answered HTTP ${status}: ${error}.`]);
+  });
+
   it("come from the chain's logs on a network without an index", async () => {
     expect((await read(fakeChain(), undefined)).source).toBe("Players read from the chain's logs.");
   });
