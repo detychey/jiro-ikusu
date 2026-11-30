@@ -15,7 +15,7 @@ Testnet season 1 runs for 14 days on Arbitrum Sepolia, with test ETH only. You p
   | [GetBlock](https://getblock.io/faucet/arb-sepolia/) | A GetBlock account, and at least 0.005 ETH on Arbitrum One at the same address | 0.1 ETH every 24 hours |
   | [Ask us](https://github.com/detychey/jiro-ikusu/issues/new?title=Test%20ETH%20on%20Arbitrum%20Sepolia) | A GitHub account: open an issue with your address | Enough for a few runs |
 
-  If you have no mainnet history, the first or the last is your way in. [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list) has more.
+  If you have no mainnet history, the first or the last is your way in. [Arbitrum's list](https://docs.arbitrum.io/chain-info#faucet-list) has more.
 - **Practice first** in [Training](https://jiro-ikusu.win/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls

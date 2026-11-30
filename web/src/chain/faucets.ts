@@ -17,6 +17,15 @@ export interface Faucet {
 
 export const FAUCETS_CHECKED = "2026-11-29";
 
+/** The faucet the wallet panel names beside Arbitrum's list (owner, 2026-11-30). */
+export const ALCHEMY_FAUCET: Faucet = {
+  name: "Alchemy",
+  url: "https://www.alchemy.com/faucets/arbitrum-sepolia",
+  requires: "at least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address",
+  gives: "0.1 ETH every 24 hours",
+  needsMainnetEth: true,
+};
+
 export const ARBITRUM_SEPOLIA_FAUCETS: readonly Faucet[] = [
   {
     name: "Sepolia PoW Faucet",
@@ -26,13 +35,7 @@ export const ARBITRUM_SEPOLIA_FAUCETS: readonly Faucet[] = [
     needsMainnetEth: false,
     route: { name: "the Arbitrum bridge", url: "https://bridge.arbitrum.io/?sourceChain=sepolia&destinationChain=arbitrum-sepolia" },
   },
-  {
-    name: "Alchemy",
-    url: "https://www.alchemy.com/faucets/arbitrum-sepolia",
-    requires: "at least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address",
-    gives: "0.1 ETH every 24 hours",
-    needsMainnetEth: true,
-  },
+  ALCHEMY_FAUCET,
   {
     name: "QuickNode",
     url: "https://faucet.quicknode.com/arbitrum/sepolia",

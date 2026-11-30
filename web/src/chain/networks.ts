@@ -3,7 +3,7 @@
 // for the pages that only read the chain, through the network's public RPC.
 
 import { JsonRpcProvider } from "ethers";
-import { ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
+import { ALCHEMY_FAUCET, ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
 
 export interface Network {
   name: string;
@@ -13,6 +13,8 @@ export interface Network {
   blockExplorerUrls: string[];
   /** Where testers get the network's ETH; none on a local chain, whose accounts start funded. */
   faucetUrl?: string;
+  /** One faucet the wallet panel names beside `faucetUrl`. */
+  featuredFaucet?: Faucet;
   /** The faucets the Challenge page lists when the wallet cannot pay a run; none on a mainnet. */
   faucets?: readonly Faucet[];
 }
@@ -24,7 +26,8 @@ export const ARBITRUM_SEPOLIA: Network = {
   rpcUrls: ["https://sepolia-rollup.arbitrum.io/rpc"],
   blockExplorerUrls: ["https://sepolia.arbiscan.io"],
   // Arbitrum's own list of faucets, which stays current as single faucets come and go.
-  faucetUrl: "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list",
+  faucetUrl: "https://docs.arbitrum.io/chain-info#faucet-list",
+  featuredFaucet: ALCHEMY_FAUCET,
   faucets: ARBITRUM_SEPOLIA_FAUCETS,
 };
 

@@ -68,3 +68,10 @@ test("I've got funds checks the balance again", async ({ page }) => {
   await page.getByRole("button", { name: "I've got funds" }).click();
   await expect(page.locator("#funding")).toBeHidden();
 });
+
+test("the wallet panel links Arbitrum's faucet list and the Alchemy faucet", async ({ page }) => {
+  await connectAt(page, ENOUGH);
+  await expect(page.locator("#faucet")).toHaveText(/Get test ETH from an Arbitrum Sepolia faucet\s+like the Alchemy faucet/);
+  await expect(page.getByRole("link", { name: "Arbitrum Sepolia faucet" })).toHaveAttribute("href", "https://docs.arbitrum.io/chain-info#faucet-list");
+  await expect(page.getByRole("link", { name: "Alchemy faucet" })).toHaveAttribute("href", "https://www.alchemy.com/faucets/arbitrum-sepolia");
+});
