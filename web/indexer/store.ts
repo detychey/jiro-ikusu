@@ -35,6 +35,25 @@ export interface CommitTransaction {
   input: string;
 }
 
+export interface StepStatus {
+  ranAt: number;
+  outcome: "ok" | "error";
+  detail: string;
+}
+
+export async function recordStep(db: Database, status: StepStatus): Promise<void> {
+  await db
+    .prepare("INSERT OR REPLACE INTO step_status (id, ran_at, outcome, detail) VALUES (1, ?, ?, ?)")
+    .bind(status.ranAt, status.outcome, status.detail)
+    .run();
+}
+
+export async function readStep(db: Database): Promise<StepStatus | undefined> {
+  const row = await db.prepare("SELECT ran_at, outcome, detail FROM step_status WHERE id = 1").first<{ ran_at: number; outcome: "ok" | "error"; detail: string }>();
+  if (row === null) return undefined;
+  return { ranAt: row.ran_at, outcome: row.outcome, detail: row.detail };
+}
+
 export async function readCursor(db: Database): Promise<Cursor | undefined> {
   const row = await db
     .prepare("SELECT block_number, block_hash, block_timestamp, indexed_at FROM cursor WHERE id = 1")

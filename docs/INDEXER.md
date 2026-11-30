@@ -33,7 +33,7 @@ The season index is a copy of the season's history, kept on Cloudflare so that t
 
 ## The schema
 
-[`web/indexer/migrations/`](../web/indexer/migrations/), applied by `wrangler d1 migrations apply` before each deploy: `events`, one row per log with its decoded arguments as JSON and its run, season and player as columns; `commit_transactions`, the input of each commit; and `cursor`, one row.
+[`web/indexer/migrations/`](../web/indexer/migrations/), applied by `wrangler d1 migrations apply` before each deploy: `events`, one row per log with its decoded arguments as JSON and its run, season and player as columns; `commit_transactions`, the input of each commit; `cursor`, one row; and `step_status`, one row, the last cron step's outcome.
 
 ## The API
 

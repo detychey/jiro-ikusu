@@ -6,7 +6,7 @@ import { handleApi } from "./api";
 import { indexerConfig, type IndexerVars } from "./config";
 import { followChain } from "./follow";
 import { jsonRpc } from "./rpc";
-import type { Database } from "./store";
+import { type Database, recordStep } from "./store";
 
 interface Env extends IndexerVars {
   INDEX: Database;
@@ -18,7 +18,14 @@ export default {
   },
   async scheduled(_controller: unknown, env: Env): Promise<void> {
     const config = indexerConfig(env);
-    const step = await followChain(env.INDEX, jsonRpc(config.rpcUrl, fetch), config, Math.floor(Date.now() / 1000));
-    console.log("season index:", JSON.stringify(step));
+    const ranAt = Math.floor(Date.now() / 1000);
+    try {
+      const step = await followChain(env.INDEX, jsonRpc(config.rpcUrl, fetch), config, ranAt);
+      console.log("season index:", JSON.stringify(step));
+      await recordStep(env.INDEX, { ranAt, outcome: "ok", detail: JSON.stringify(step) });
+    } catch (error) {
+      await recordStep(env.INDEX, { ranAt, outcome: "error", detail: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
   },
 };

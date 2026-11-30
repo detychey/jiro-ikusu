@@ -9,7 +9,7 @@
 // before it is used (docs/INDEXER.md). The data is public, so any origin may read it.
 
 import type { IndexerConfig } from "./config";
-import { readCursor, type Database } from "./store";
+import { type Database, readCursor, readStep } from "./store";
 
 /** How long a browser or proxy may keep an answer: well under the cron's minute. */
 export const MAX_AGE_SECONDS = 15;
@@ -84,7 +84,11 @@ function numberIn(text: string, what: string): number {
 
 async function headOf(db: Database, config: IndexerConfig): Promise<IndexHead> {
   const cursor = await readCursor(db);
-  if (cursor === undefined) throw new Error("the index has stored no block yet");
+  if (cursor === undefined) {
+    const step = await readStep(db);
+    const lastStep = step === undefined ? "no step has run yet" : `its last step, at ${step.ranAt}, ended ${step.outcome}: ${step.detail}`;
+    throw new Error(`the index has stored no block yet; ${lastStep}`);
+  }
   return { network: config.network, chainId: config.chainId, ...cursor };
 }
 
