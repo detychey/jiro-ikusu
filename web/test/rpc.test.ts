@@ -4,11 +4,12 @@
 import { FetchRequest } from "ethers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FINAL_DEPTH, recordAddresses, type RpcDeps, type RpcEnv, rpcHandler } from "../rpc/handler";
-import { LOG_CHUNK_BLOCKS, RPC_BATCH_MAX } from "../rpc/limits";
+import { LOG_CHUNK_BLOCKS, logChunkBlocksOf, RPC_BATCH_MAX } from "../rpc/limits";
 import { ARBITRUM_SEPOLIA, LOCAL, PROXY_PAUSE_MS, ProxiedRpcProvider, readOnlyProvider } from "../src/chain/networks";
 
 const ORIGIN = "https://jiro-ikusu.win";
-const UPSTREAM = "https://upstream.example/v3/secret-key";
+const UPSTREAM = "https://arb-sepolia.g.alchemy.com/v2/secret-key";
+const PUBLIC = "https://sepolia-rollup.arbitrum.io/rpc";
 const SEASON = "0xD30587EE0c7b2f20dcE601911D3d23F7Eb3d2Ba8";
 const STRANGER = "0x00000000000000000000000000000000000000aa";
 const HEAD = 100_000;
@@ -16,21 +17,23 @@ const hex = (n: number) => `0x${n.toString(16)}`;
 
 const env = (overrides: Partial<RpcEnv> = {}): RpcEnv => ({
   RPC_UPSTREAM: UPSTREAM,
+  PUBLIC_RPC: PUBLIC,
   ALLOWED_ORIGIN: ORIGIN,
   RATE_LIMIT: { limit: async () => ({ success: true }) },
   ...overrides,
 });
 
-/** An upstream that answers eth_blockNumber with HEAD and any other call with its method's name,
- *  and records the methods of each request, and a Map that stands in for the edge cache. */
+/** The upstream and the public RPC, which answer eth_blockNumber with HEAD and any other call with
+ *  its method's name, and record the methods of each request, the public RPC's prefixed with
+ *  "public "; and a Map that stands in for the edge cache. */
 function stubs() {
   const requests: string[][] = [];
   const stored = new Map<string, string>();
   const deps: RpcDeps = {
     fetch: async (url, init) => {
-      if (url !== UPSTREAM) throw new Error(`fetched ${url}`);
+      if (url !== UPSTREAM && url !== PUBLIC) throw new Error(`fetched ${url}`);
       const calls = JSON.parse(String(init.body)) as { id: number; method: string }[];
-      requests.push(calls.map(({ method }) => method));
+      requests.push(calls.map(({ method }) => (url === PUBLIC ? `public ${method}` : method)));
       return Response.json(calls.map(({ id, method }) => ({ jsonrpc: "2.0", id, result: method === "eth_blockNumber" ? hex(HEAD) : method })));
     },
     cache: {
@@ -162,6 +165,22 @@ describe("the RPC proxy", () => {
     expect(stored.size).toBe(0);
   });
 
+  it("sends eth_getLogs within the upstream's block cap to the upstream", async () => {
+    const { deps, requests } = stubs();
+    await rpcHandler([SEASON])(post(logsCall(1, 10)), env(), deps);
+    expect(requests.flat()).toContain("eth_getLogs");
+  });
+
+  it("sends eth_getLogs wider than the upstream's block cap to the public RPC", async () => {
+    const { deps, requests } = stubs();
+    await rpcHandler([SEASON])(post(logsCall(1, LOG_CHUNK_BLOCKS)), env(), deps);
+    expect(requests.flat().filter((method) => method.endsWith("eth_getLogs"))).toEqual(["public eth_getLogs"]);
+  });
+
+  it("answers 503 when the upstream secret is not a URL", async () => {
+    expect((await handle(post(call("eth_chainId")), env({ RPC_UPSTREAM: "not a url" }), stubs().deps)).status).toBe(503);
+  });
+
   it("answers a cached call again without the upstream, under the new call's id", async () => {
     const { deps, requests } = stubs();
     const proxy = rpcHandler([SEASON]);
@@ -183,6 +202,16 @@ describe("the RPC proxy", () => {
 
   it("serves every address the deployment record holds", () => {
     expect(recordAddresses({ generations: [{ Season: SEASON, backend: "zk", seasons: {} }] })).toEqual([SEASON]);
+  });
+});
+
+describe("the blocks of one eth_getLogs call", () => {
+  it("are 10 on Alchemy's Arbitrum Sepolia endpoint, whose free tier caps them", () => {
+    expect(logChunkBlocksOf("https://arb-sepolia.g.alchemy.com/v2/")).toBe(10);
+  });
+
+  it("are LOG_CHUNK_BLOCKS on the public RPC", () => {
+    expect(logChunkBlocksOf(PUBLIC)).toBe(LOG_CHUNK_BLOCKS);
   });
 });
 

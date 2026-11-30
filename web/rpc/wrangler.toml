@@ -12,6 +12,8 @@ routes = [{ pattern = "jiro-ikusu.win/api/rpc", zone_name = "jiro-ikusu.win" }]
 
 [vars]
 ALLOWED_ORIGIN = "https://jiro-ikusu.win"
+# eth_getLogs over more blocks than the upstream takes in one call goes here (rpc/limits.ts).
+PUBLIC_RPC = "https://sepolia-rollup.arbitrum.io/rpc"
 
 # Per client address and per Cloudflare location, approximate: a season page's first load reads a
 # few hundred calls, in batches.

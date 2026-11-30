@@ -73,6 +73,7 @@ export async function settleScoringRuns(load, { network: name, season: label, rp
   const { runsToSettle, stillToSettle } = await load("/src/chain/operator.ts");
   const { Core } = await load("/src/core.ts");
   const { settleOnchain } = await load("/src/pages/settle.ts");
+  const { logChunkBlocksOf } = await load("/rpc/limits.ts");
 
   const network = networkNamed(name);
   const deployment = bundledDeployment(network);
@@ -87,7 +88,7 @@ export async function settleScoringRuns(load, { network: name, season: label, rp
     const levels = shippedLevels();
     const reader = connectContracts(deployment, provider);
     const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), (runId) =>
-      committedRun(reader, provider, core, levels, runId, (season) => openBlockOf(deployment, season)),
+      committedRun(reader, provider, core, levels, runId, { openBlockOf: (season) => openBlockOf(deployment, season), chunk: logChunkBlocksOf(url) }),
     );
     log(`${label}, season ${number} on ${network.chainName}: ${runs.length} run(s) to settle`);
     for (const run of runs) {

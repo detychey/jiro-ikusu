@@ -277,7 +277,7 @@ node web/scripts/bindings.mjs        # after scripts/contracts/abi.sh changed co
 
 The pages that read the chain without a wallet (Season, the replay viewer, About) use
 `readOnlyProvider` (`src/chain/networks.ts`, plan M5.27). On Arbitrum Sepolia it sends its calls,
-in batches of at most 20, to the RPC proxy on the page's own origin, `/api/rpc`, and to the public
+in batches of at most 10, to the RPC proxy on the page's own origin, `/api/rpc`, and to the public
 RPC when the proxy fails: a network error, an HTTP error status (429 or 5xx from an overloaded
 provider; a preview, which has no proxy) or a body that is not JSON-RPC. It then reads the public
 RPC alone for a minute. Wallets keep the public RPC: `wallet_addEthereumChain` gives them
@@ -285,10 +285,14 @@ RPC alone for a minute. Wallets keep the public RPC: `wallet_addEthereumChain` g
 
 The proxy is the Worker of `rpc/`, routed at `jiro-ikusu.win/api/rpc` in front of the Pages site
 and deployed by `scripts/deploy/deploy.sh` on pushes to `main`. It takes a POST of one JSON-RPC
-call or a batch of at most 20 from the site's own origin, at most 600 a minute per client address
+call or a batch of at most 10 from the site's own origin, at most 600 a minute per client address
 (the `RATE_LIMIT` binding, approximate and per location), and forwards it to the upstream in its
-`RPC_UPSTREAM` secret, the operator's provider URL with its key, which the owner sets in the
-Cloudflare dashboard; without it the proxy answers 503. It serves only the methods the pages call
+`RPC_UPSTREAM` secret, the operator's provider URL with its key (Alchemy's
+`https://arb-sepolia.g.alchemy.com/v2/<key>`), which the owner sets in the Cloudflare dashboard;
+without it the proxy answers 503. An `eth_getLogs` over more blocks than the upstream takes in one
+call goes to the public RPC of `PUBLIC_RPC` instead (`logChunkBlocksOf` in `rpc/limits.ts`: 10 on
+Alchemy's free tier, 10,000 elsewhere), so the app's 10,000-block chunks reach Alchemy only when
+they fit; narrower calls, blocks and `eth_call` go to Alchemy. It serves only the methods the pages call
 (`eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getLogs`, `eth_call`,
 `eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_getBalance`, `eth_gasPrice`; never
 one that sends a transaction, and not `debug_traceTransaction`, which falls back to the public

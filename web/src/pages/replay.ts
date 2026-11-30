@@ -239,7 +239,9 @@ export function mount(): void {
     const deployment = bundledDeployment(networkOfPage(window.location.search));
     const provider = readOnlyProvider(deployment.network);
     const levels = (await paidLevels()).map(([, level]) => level);
-    const run = await committedRun(connectContracts(deployment, provider), provider, core, levels, BigInt(runId), (season) => openBlockOf(deployment, season));
+    const run = await committedRun(connectContracts(deployment, provider), provider, core, levels, BigInt(runId), {
+      openBlockOf: (season) => openBlockOf(deployment, season),
+    });
     committedRuns.set(runId, run);
     return run;
   }

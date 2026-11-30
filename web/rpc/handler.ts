@@ -1,11 +1,13 @@
 // The RPC proxy's request handler (plan M5.27): a read-only JSON-RPC endpoint for the site's own
 // pages, in front of the operator's provider in the RPC_UPSTREAM secret. It takes a POST of one
 // call or a batch of at most RPC_BATCH_MAX, from the site's origin, of the methods the pages read
-// the chain with, and logs and calls of the deployed contracts only. Answers that cannot change,
-// logs and blocks at least FINAL_DEPTH blocks below the head, are kept in the edge cache, keyed by
-// the call's method and parameters, so that every visitor of the season page shares them.
+// the chain with, and logs and calls of the deployed contracts only. An eth_getLogs over more
+// blocks than the upstream allows in one call (logChunkBlocksOf: 10 on Alchemy's free tier) goes
+// to the public RPC in PUBLIC_RPC instead, which allows LOG_CHUNK_BLOCKS. Answers that cannot
+// change, logs and blocks at least FINAL_DEPTH blocks below the head, are kept in the edge cache,
+// keyed by the call's method and parameters, so that every visitor of the season page shares them.
 
-import { LOG_CHUNK_BLOCKS, RPC_BATCH_MAX } from "./limits";
+import { LOG_CHUNK_BLOCKS, logChunkBlocksOf, RPC_BATCH_MAX } from "./limits";
 
 /** The methods the pages call through readOnlyProvider; never one that sends a transaction. */
 export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
@@ -33,6 +35,8 @@ export interface RateLimiter {
 export interface RpcEnv {
   /** The operator's provider URL, with its key: a secret the owner sets on the Worker. */
   RPC_UPSTREAM?: string;
+  /** The network's public RPC, from wrangler.toml: eth_getLogs wider than the upstream allows. */
+  PUBLIC_RPC: string;
   /** The one origin whose pages may call, from wrangler.toml. */
   ALLOWED_ORIGIN: string;
   RATE_LIMIT: RateLimiter;
@@ -113,6 +117,13 @@ export function checkCall(input: unknown, allowed: ReadonlySet<string>): Call {
   return { jsonrpc: "2.0", id, method, params };
 }
 
+/** The blocks an eth_getLogs call spans; 0 for any other call. checkCall has checked its range. */
+function logBlocksOf(call: Call): number {
+  const [filter] = call.params;
+  if (call.method !== "eth_getLogs" || !isObject(filter)) return 0;
+  return (blockNumberOf(filter.toBlock) ?? 0) - (blockNumberOf(filter.fromBlock) ?? 0) + 1;
+}
+
 /** The block a call's answer is fixed by, if the answer can never change once that block is final. */
 export function fixedBy(call: Call): number | undefined {
   const [first] = call.params;
@@ -164,7 +175,7 @@ export function rpcHandler(addresses: readonly string[]): (request: Request, env
     if (request.headers.get("Origin") !== env.ALLOWED_ORIGIN) return reply(403, { error: "this RPC serves the site's own pages only" });
     if (!(request.headers.get("Content-Type") ?? "").startsWith("application/json")) return reply(415, { error: "the calls must be JSON" });
     const upstream = env.RPC_UPSTREAM?.trim() ?? "";
-    if (upstream === "") return reply(503, { error: "the upstream RPC is not configured on the server" });
+    if (!URL.canParse(upstream)) return reply(503, { error: "the upstream RPC is not configured on the server" });
     const address = request.headers.get("CF-Connecting-IP");
     if (address === null) return reply(400, { error: "the request has no client address" });
     if (!(await env.RATE_LIMIT.limit({ key: address })).success) return reply(429, { error: "too many calls from your address" });
@@ -196,7 +207,17 @@ export function rpcHandler(addresses: readonly string[]): (request: Request, env
     );
     const missing = calls.filter((call) => !answers.has(call.id));
     if (missing.length > 0) {
-      const fetched = await send(upstream, deps, missing);
+      const upstreamLogBlocks = logChunkBlocksOf(upstream);
+      const wide = missing.filter((call) => logBlocksOf(call) > upstreamLogBlocks);
+      const narrow = missing.filter((call) => logBlocksOf(call) <= upstreamLogBlocks);
+      const routes: [string, Call[]][] = [
+        [upstream, narrow],
+        [env.PUBLIC_RPC, wide],
+      ];
+      const fetched = new Map<number | string, Answer>();
+      for (const answered of await Promise.all(routes.filter(([, routed]) => routed.length > 0).map(([url, routed]) => send(url, deps, routed)))) {
+        for (const [id, answer] of answered) fetched.set(id, answer);
+      }
       for (const [i, call] of calls.entries()) {
         const answer = fetched.get(call.id);
         if (answer === undefined) continue;
