@@ -42,9 +42,9 @@
       <form id="feedback-form" class="setup" novalidate>
         <label>Message <textarea id="feedback-message" name="message" rows="8" maxlength="4000" required></textarea></label>
         <label>Contact, if you want an answer <input id="feedback-contact" name="contact" maxlength="200" autocomplete="email" placeholder="Email, or another way to reach you" /></label>
-        <label>Page <input id="feedback-page" name="page" maxlength="200" /></label>
-        <label>Season <input id="feedback-season" name="season" maxlength="40" inputmode="numeric" /></label>
-        <label>Run id <input id="feedback-run" name="run" maxlength="40" inputmode="numeric" /></label>
+        <input id="feedback-page" name="page" type="hidden" />
+        <input id="feedback-season" name="season" type="hidden" />
+        <input id="feedback-run" name="run" type="hidden" />
         <div class="trap" aria-hidden="true">
           <label>Website <input id="feedback-website" name="website" tabindex="-1" autocomplete="off" /></label>
         </div>

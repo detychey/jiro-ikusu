@@ -15,7 +15,7 @@ test("the Feedback link leads from Training to the form, which posts it and says
   await page.locator("header.bar nav").getByRole("link", { name: "Feedback" }).click();
   await expect(page).toHaveURL(/\/feedback(\.html)?$/);
   await expect(page.locator('header.bar nav a[aria-current="page"]')).toHaveText("Feedback");
-  await expect(page.getByLabel("Page")).toHaveValue("/");
+  await expect(page.locator("#feedback-page")).toHaveValue("/");
   await page.getByLabel("Message").fill("The boss went through my trail.");
   await page.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.locator("#feedback-status")).toHaveText("Sent. Thank you for your feedback.");
@@ -25,9 +25,9 @@ test("the Feedback link leads from Training to the form, which posts it and says
 
 test("the form starts with the page, season and run of its link", async ({ page }) => {
   await page.goto("/feedback.html?page=%2Fchallenge.html&season=1&run=7");
-  await expect(page.getByLabel("Page")).toHaveValue("/challenge.html");
-  await expect(page.getByLabel("Season")).toHaveValue("1");
-  await expect(page.getByLabel("Run id")).toHaveValue("7");
+  await expect(page.locator("#feedback-page")).toHaveValue("/challenge.html");
+  await expect(page.locator("#feedback-season")).toHaveValue("1");
+  await expect(page.locator("#feedback-run")).toHaveValue("7");
 });
 
 test("the form shows the Worker's error", async ({ page }) => {

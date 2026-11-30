@@ -1,7 +1,7 @@
 // The Feedback page (plan M5.23): a short form whose fields the page checks as the feedback
 // Worker does (web/feedback/form.ts), then posts to /api/feedback, the Worker's route on
-// jiro-ikusu.win, which mails it to the team's inbox. The page, season and run fields start from
-// the link that led here: the header bar's Feedback link carries them from the Challenge and
+// jiro-ikusu.win, which mails it to the team's inbox. The page, season and run are hidden fields
+// (owner, 2026-11-30) that start from the link that led here: the header bar's Feedback link carries them from the Challenge and
 // Season pages (linkFeedback in src/page.ts), and the page falls back to the referring page of this
 // site. Only production has the Worker: elsewhere the post fails, and the page says so.
 
