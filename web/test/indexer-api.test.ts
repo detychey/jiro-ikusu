@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { handleApi, type IndexedSeason, MAX_AGE_SECONDS } from "../indexer/api";
 import { followChain } from "../indexer/follow";
+import { recordStep } from "../indexer/store";
 import { memoryDatabase } from "./d1";
 import { ALICE, BOB, CHALLENGE, CHALLENGE_ADDRESS, CONFIG, FakeChain, OLD_CHALLENGE_ADDRESS, SEASON, SEASON_ADDRESS } from "./indexer";
 
@@ -41,6 +42,13 @@ describe("the head", () => {
 
   it("is unavailable before the first step", async () => {
     expect((await handleApi(new Request("https://jiro-ikusu.win/api/index/head"), memoryDatabase(), CONFIG)).status).toBe(503);
+  });
+
+  it("names the last step's error while no block is stored", async () => {
+    const empty = memoryDatabase();
+    await recordStep(empty, { ranAt: NOW, outcome: "error", detail: "eth_getLogs failed: 403" });
+    const answer = (await (await handleApi(new Request("https://jiro-ikusu.win/api/index/head"), empty, CONFIG)).json()) as { error: string };
+    expect(answer.error).toContain(`its last step, at ${NOW}, ended error: eth_getLogs failed: 403`);
   });
 });
 

@@ -9,6 +9,10 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "jiro-ikusu.win/api/index/*", zone_name = "jiro-ikusu.win" }]
 
+# The Worker's logs, kept in the dashboard (Workers & Pages > jiro-ikusu-index > Logs).
+[observability]
+enabled = true
+
 # Every minute, the cron's shortest period.
 [triggers]
 crons = ["* * * * *"]
