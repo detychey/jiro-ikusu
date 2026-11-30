@@ -8,7 +8,7 @@ import { CHALLENGE_ABI } from "../src/chain/bindings/Challenge";
 import { SEASON_ABI } from "../src/chain/bindings/Season";
 import type { Contracts } from "../src/chain/contracts";
 import { byPrize, type PlayerRow, runsByPlayer, seasonPlayers } from "../src/chain/players";
-import { eventLogs, firstBlockAt } from "../src/chain/logs";
+import { eventLogs, firstBlockAt, LOG_CHUNK_BLOCKS, logChunkBlocksOf } from "../src/chain/logs";
 
 const SEASON = new Interface(SEASON_ABI);
 const CHALLENGE = new Interface(CHALLENGE_ABI);
@@ -111,6 +111,14 @@ describe("blocks and logs", () => {
 
   it("finds no block past the latest when searching near the given block", async () => {
     expect(await firstBlockAt(fakeNode().provider as never, 5_000n, { from: 95, near: true })).toBe(100);
+  });
+
+  it("reads 10 blocks a call from Alchemy's Arbitrum Sepolia endpoint, whose free tier caps them", () => {
+    expect(logChunkBlocksOf("https://arb-sepolia.g.alchemy.com/v2/")).toBe(10);
+  });
+
+  it("reads LOG_CHUNK_BLOCKS a call from the public RPC", () => {
+    expect(logChunkBlocksOf("https://sepolia-rollup.arbitrum.io/rpc")).toBe(LOG_CHUNK_BLOCKS);
   });
 
   it("reads logs in chunks of blocks", async () => {

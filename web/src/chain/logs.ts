@@ -4,10 +4,19 @@
 // open block the deployment records needs no search (plan M5.27).
 
 import type { BaseContract, Log, LogDescription, Provider } from "ethers";
-import { LOG_CHUNK_BLOCKS } from "../../rpc/limits";
 import { chainErrorMessage } from "./contracts";
 
-export { LOG_CHUNK_BLOCKS };
+/** The blocks one eth_getLogs call spans at most: the public RPC's cap. */
+export const LOG_CHUNK_BLOCKS = 10_000;
+
+/** The blocks one eth_getLogs call may span on RPCs that cap it below LOG_CHUNK_BLOCKS, by host:
+ *  Alchemy's free tier takes 10 on Arbitrum (plan M5.27; measured on 2026-11-30). */
+const LOG_CHUNK_BLOCKS_BY_HOST: Readonly<Record<string, number>> = { "arb-sepolia.g.alchemy.com": 10 };
+
+/** The blocks one eth_getLogs call to the RPC at `url` may span. */
+export function logChunkBlocksOf(url: string): number {
+  return LOG_CHUNK_BLOCKS_BY_HOST[new URL(url).hostname] ?? LOG_CHUNK_BLOCKS;
+}
 
 /**
  * The first block from block `from` on whose timestamp is at or after `timestamp`; the latest

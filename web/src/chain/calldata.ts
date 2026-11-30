@@ -5,7 +5,7 @@
 // run id; otherwise the call is looked for in the transaction's trace, on an RPC that serves
 // debug_traceTransaction. Journals are kept only if they match the commitment Challenge stored.
 
-import { getAddress, type JsonRpcApiProvider, toBeHex, zeroPadValue } from "ethers";
+import { getAddress, type JsonRpcApiProvider, type Provider, toBeHex, zeroPadValue } from "ethers";
 import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
 import { RUN_FILE_VERSION, type RunFile } from "../run/runfile";
 import { checkSeason } from "../run/season";
@@ -66,7 +66,9 @@ export function tracedCommitRunCalls(contracts: ChallengeOf, challenge: string, 
 export interface ReadOptions {
   /** The block of a season's open, where the deployment records it: no run of the season is older. */
   openBlockOf?: (season: bigint) => number | undefined;
-  /** The blocks one eth_getLogs call may span on the provider (logChunkBlocksOf). */
+  /** The provider of eth_getLogs, when it is not the one of every other call (plan M5.27). */
+  logProvider?: Provider;
+  /** The blocks one eth_getLogs call may span on it (logChunkBlocksOf). */
   chunk?: number;
 }
 
@@ -76,14 +78,14 @@ export async function committedJournals(
   provider: JsonRpcApiProvider,
   core: Core,
   runId: bigint,
-  { openBlockOf = () => undefined, chunk }: ReadOptions = {},
+  { openBlockOf = () => undefined, logProvider = provider, chunk }: ReadOptions = {},
 ): Promise<CommittedJournals> {
   const { challenge } = contracts;
   const run = await challenge.runs(runId);
   if (run.committedAt === 0n) throw new Error(`run ${runId} is not committed`);
   const from = await firstBlockAt(provider, run.committedAt, { from: openBlockOf(run.season) ?? 0 });
   const to = (await firstBlockAt(provider, run.committedAt + 1n, { from, near: true })) - 1;
-  const [committed] = await eventLogs(provider, challenge, "RunCommitted", [runId], from, to, chunk);
+  const [committed] = await eventLogs(logProvider, challenge, "RunCommitted", [runId], from, to, chunk);
   if (committed === undefined) throw new Error(`no RunCommitted log of run ${runId} in blocks ${from} to ${to}, those of its committedAt`);
   const transaction = committed.log.transactionHash;
   const matches = (journals: string[]): boolean =>
