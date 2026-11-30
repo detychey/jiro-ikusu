@@ -81,8 +81,9 @@ tick 0. Each tick shows its state hash and the inputs held, and a vector's trace
 for tick, with the first tick that differs.
 
 A committed Challenge run loads by its run id (plan M5.3): the viewer reads the run's journals
-from its commit transaction (README §7.2, P5) through the public RPC of the network
-`?network=<name>` names, Arbitrum Sepolia by default, with no wallet (`src/chain/calldata.ts`).
+from its commit transaction (README §7.2, P5) through the read-only provider of the network
+`?network=<name>` names (see [Chain](#chain)), Arbitrum Sepolia by default, with no wallet
+(`src/chain/calldata.ts`).
 The transaction is the one whose `RunCommitted` log names the run, among the blocks of its
 `committedAt`. A direct call's input is the `commitRun` call; a smart-account wallet embeds the
 call in its own, where the viewer finds it by its selector and run id; otherwise it looks in the
@@ -163,20 +164,21 @@ when the site was built; without that record it says so and does not connect.
 
 Training, the replay viewer and the level editor stay wallet-free (README §8.1): a test follows
 their imports and fails if Training or the editor reach `src/chain/` or ethers, or if the replay
-viewer, which reads the chain through a public RPC, reaches the wallet.
+viewer, which reads the chain through its read-only provider, reaches the wallet.
 
 ## Season
 
 `season.html` (plans M5.3, M5.15) shows a season (README §8.4), the newest by default or the one
 `?season=<n>` names, on the network `?network=<name>` names: its parameters and players' pot, its
 end with a countdown, then the countdown to the end of its settlement, and its players with their
-games, tickets and prizes. Reads go through the network's public RPC, so the page needs no wallet to show
+games, tickets and prizes. Reads go through the network's read-only provider (see [Chain](#chain)), so the page needs no wallet to show
 the season; closing, claiming and settling go through the player's wallet, switched to the
 network if needed.
 
 - **Players,** without an indexer (`src/chain/players.ts`): `Challenge`'s `RunStarted`, for the
   players and the runs each bought, and `Season`'s `Claimed`, read with `eth_getLogs` in chunks of
-  10,000 blocks from the season's first block, found by binary search on block timestamps
+  10,000 blocks from the season's first block: the block of its open where the deployment record
+  holds it (`openBlocks`, plan M5.27), otherwise found by binary search on block timestamps
   (`src/chain/logs.ts`), then each player's games and tickets from `Season.tallyOf`. Six games per
   run must add up to `Season`'s games, and the players' tickets to its tickets, or the page says the
   RPC left out logs. There is no ranking: players are listed by prize. A 14-day season on Arbitrum,
@@ -215,7 +217,7 @@ players: the game, Training and Challenge, a Challenge run with its tickets, the
 settlement and fairness, the zk proof and the season schedule (README §2, §4 to §8). The prose
 states only numbers that `test/about.test.ts` checks against their owners: `core/src/consts.rs`,
 the level bytes of `levels/` and `levels/paid/`, the contracts' constants and the README's
-estimates. What a season sets is read on the page's network instead, through its public RPC: the
+estimates. What a season sets is read on the page's network instead, through its read-only provider: the
 newest season's terms, or, before the first season opens, those of the season file that awaits its
 open, the one of the network whose `referee` is still null (README §8.4), with what follows from
 them, such as the fee per game f and the average prize (1 − r) × f, to 4 significant digits,
@@ -272,6 +274,30 @@ are generated from the ABIs of `contracts/abi/` (plan M4.3), and CI checks them 
 ```bash
 node web/scripts/bindings.mjs        # after scripts/contracts/abi.sh changed contracts/abi/
 ```
+
+The pages that read the chain without a wallet (Season, the replay viewer, About) use
+`readOnlyProvider` (`src/chain/networks.ts`, plan M5.27). On Arbitrum Sepolia it sends its calls,
+in batches of at most 20, to the RPC proxy on the page's own origin, `/api/rpc`, and to the public
+RPC when the proxy fails: a network error, an HTTP error status (429 or 5xx from an overloaded
+provider; a preview, which has no proxy) or a body that is not JSON-RPC. It then reads the public
+RPC alone for a minute. Wallets keep the public RPC: `wallet_addEthereumChain` gives them
+`rpcUrls`.
+
+The proxy is the Worker of `rpc/`, routed at `jiro-ikusu.win/api/rpc` in front of the Pages site
+and deployed by `scripts/deploy/deploy.sh` on pushes to `main`. It takes a POST of one JSON-RPC
+call or a batch of at most 20 from the site's own origin, at most 600 a minute per client address
+(the `RATE_LIMIT` binding, approximate and per location), and forwards it to the upstream in its
+`RPC_UPSTREAM` secret, the operator's provider URL with its key, which the owner sets in the
+Cloudflare dashboard; without it the proxy answers 503. It serves only the methods the pages call
+(`eth_chainId`, `eth_blockNumber`, `eth_getBlockByNumber`, `eth_getLogs`, `eth_call`,
+`eth_getTransactionByHash`, `eth_getTransactionReceipt`, `eth_getBalance`, `eth_gasPrice`; never
+one that sends a transaction, and not `debug_traceTransaction`, which falls back to the public
+RPC), `eth_call` and `eth_getLogs` only of the addresses in `deployments/arbitrum-sepolia.json`
+as built into it, and `eth_getLogs` only over block numbers, at most 10,000 of them. Answers that
+cannot change, `eth_getLogs` up to a block and a block by its number, at least 1,200 blocks (about
+5 minutes) below the head, go into the edge cache, keyed by method and parameters: a season page's
+past chunks are read from the upstream once, by its first visitor. `test/rpc.test.ts` covers the
+handler and the fallback.
 
 `web/scripts/chain-smoke.mjs` runs the module on a local chain: it loads `src/chain/` through
 Vite, connects a wallet backed by one of the node's unlocked accounts, finds the season accepting

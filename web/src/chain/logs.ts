@@ -1,23 +1,40 @@
 // Past events without an indexer (plan M5.3): eth_getLogs over a range of blocks, in chunks, as
 // public RPCs cap the blocks one call may span, and the first block at a block.timestamp, by
-// binary search, so that a season's or a commit's logs are read from their first block on.
+// search, so that a season's or a commit's logs are read from their first block on. A season whose
+// open block the deployment records needs no search (plan M5.27).
 
 import type { BaseContract, Log, LogDescription, Provider } from "ethers";
+import { LOG_CHUNK_BLOCKS } from "../../rpc/limits";
 import { chainErrorMessage } from "./contracts";
 
-/** The blocks one eth_getLogs call spans at most. */
-export const LOG_CHUNK_BLOCKS = 10_000;
+export { LOG_CHUNK_BLOCKS };
 
-/** The first block whose timestamp is at or after `timestamp`; the latest block's number plus one
- *  if there is none yet. Block timestamps never decrease, so a binary search finds it. */
-export async function firstBlockAt(provider: Provider, timestamp: bigint): Promise<number> {
-  let low = 0;
+/**
+ * The first block from block `from` on whose timestamp is at or after `timestamp`; the latest
+ * block's number plus one if there is none yet. Block timestamps never decrease, so a binary search
+ * finds it. With `near`, the answer is expected a few blocks after `from`: blocks `from`,
+ * `from` + 2, + 6, + 14… are tried first, each gap twice the last, so that it costs a few calls,
+ * not one per halving of the whole chain.
+ */
+export async function firstBlockAt(provider: Provider, timestamp: bigint, { from = 0, near = false }: { from?: number; near?: boolean } = {}): Promise<number> {
+  const isBefore = async (number: number): Promise<boolean> => {
+    const block = await provider.getBlock(number);
+    if (block === null) throw new Error(`the node returned no block ${number}`);
+    return BigInt(block.timestamp) < timestamp;
+  };
+  let low = from;
   let high = (await provider.getBlockNumber()) + 1;
+  for (let step = 1; near && low < high; step *= 2) {
+    const probe = Math.min(low + step - 1, high - 1);
+    if (!(await isBefore(probe))) {
+      high = probe;
+      break;
+    }
+    low = probe + 1;
+  }
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    const block = await provider.getBlock(middle);
-    if (block === null) throw new Error(`the node returned no block ${middle}`);
-    if (BigInt(block.timestamp) < timestamp) low = middle + 1;
+    if (await isBefore(middle)) low = middle + 1;
     else high = middle;
   }
   return low;

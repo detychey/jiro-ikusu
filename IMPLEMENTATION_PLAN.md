@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 87 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 88 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 23. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 24. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2149,6 +2149,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
 | M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 (round F8) |
 | M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
+| M5.27 | RPC load: the operator's RPC, the season's open block and a caching RPC proxy | M5.25 | M | Create a provider key; set the Actions secret `ARBITRUM_SEPOLIA_RPC_URL` and the Worker secret `RPC_UPSTREAM` (round G5) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2594,6 +2595,19 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
+#### M5.27 RPC load: the operator's RPC, the season's open block and a caching RPC proxy
+
+- **Goal:** the season page, the replay viewer and the operator's scripts read Arbitrum Sepolia in far fewer calls to a rate-limited RPC, so that testnet-1's testers and the operator's settlement do not run into the public RPC's limits.
+- **Why:** filed on 2026-11-30, the day testnet-1 opens. Everything read Arbitrum Sepolia through its public RPC. Past events are read with `eth_getLogs` in chunks of 10,000 blocks from the season's first block, which `firstBlockAt` found in about 30 `getBlock` calls; at about 4 blocks a second, a 96-hour season is about 1.4 million blocks, so each season-page load and each settlement scan made well over 100 calls, and the owner expected rate limits to bite quickly.
+- **Deliverables:**
+  - **The operator's RPC:** `rpcOf` in `scripts/contracts/deploy.mjs`: the scripts of `scripts/contracts/` and `web/scripts/settle.mjs` read Arbitrum Sepolia through `ARBITRUM_SEPOLIA_RPC_URL` when it is set and not empty, the public RPC otherwise, `--rpc` winning over both; a URL other than the public one is printed only redacted, the fatal error included (`scripts/contracts/redact.mjs`); `season-ops.yml` passes the secret of the same name, except on pull requests;
+  - **The open block:** `season.mjs open` records the block of the `open` transaction in the newest generation's optional `openBlocks` (`deployments/README.md`); the web's deployment record reads it, the season page reads the season's logs from it, and the replay viewer and `settle.mjs` search a run's commit block from it; `firstBlockAt` stays for older seasons, and finds the commit's last block a few blocks on, not by a search of the whole chain;
+  - **The RPC proxy:** a Cloudflare Worker, `web/rpc/`, on `jiro-ikusu.win/api/rpc`, deployed by `scripts/deploy/deploy.sh` on pushes to `main`: POST only from the site's origin, rate-limited per address; the methods the pages call and no other; `eth_call` and `eth_getLogs` of the deployment record's addresses only, `eth_getLogs` over at most 10,000 numbered blocks; batches of at most 20; the upstream in the `RPC_UPSTREAM` secret, 503 without it; answers that cannot change (logs up to, and blocks at, 1,200 blocks or more below the head) kept in the edge cache. `readOnlyProvider` sends to the proxy first and falls back to the public RPC on a network error, an HTTP error or a body that is not JSON-RPC, then reads the public RPC alone for a minute; wallets keep the public RPC;
+  - `web/README.md`, `deployments/README.md`, `docs/DEPLOYMENT.md` §1 and `docs/SEASON_RUNBOOK.md` §1 and §3.
+- **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the proxy's handler (allowlist, addresses, block range, batch cap, origin, missing secret, caching rule) and of the provider's fallback; the contract scripts' tests pass, with tests of `rpcOf`, its redaction and `openBlocks`; `wrangler deploy --dry-run --config web/rpc/wrangler.toml` bundles the Worker; `ci.yml` and `pages.yml` are green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/rpc/wrangler.toml --outdir <dir>`; after the merge and the secrets, a season page load on `jiro-ikusu.win` whose `/api/rpc` calls answer 200.
+- **Skills:** `indexing`, `frontend-ux`. **README:** none. **Needs user:** create a key with an RPC provider that serves Arbitrum Sepolia, then set the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL` and the Worker secret `RPC_UPSTREAM` of `jiro-ikusu-rpc`, each to the provider's URL with the key (round G5). Without them, the scripts read the public RPC as before, and the proxy answers 503, so the pages read the public RPC too.
+
 ## 11. Decision schedule
 
 Each decision, or each part of one, is closed by the owner or by exactly one item, before its first use. Where the owner answered on 2026-10-28, the items named pin the details and propose what the answer left open. A decision item is approved by merging it.
@@ -2805,6 +2819,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
   - At mid-season and after the end, settle on a rented GPU as the runbook says: `settle.mjs --export`, `prove-runs.sh` on the GPU, then `settle.mjs` with the proofs, until nothing is left to settle, before end plus grace.
   - After the close, check the report.
 - [ ] **G4** (M5.13 ready, after testnet-1): approve the settlement-cost design, hashes-only settlement, aggregation, the prover fee and the x402 proof endpoint, by merging M5.13.
+- [ ] **G5** (M5.27 ready; does not gate the season): create a key with an RPC provider that serves Arbitrum Sepolia (M5.27's PR compares the free tiers), then add the provider's URL with the key as the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL`. Give `CLOUDFLARE_API_TOKEN` Workers Scripts Edit on the account and Workers Routes Edit on the `jiro-ikusu.win` zone, so that the deploy on `main` can deploy the Worker `jiro-ikusu-rpc`; once it has, set its secret `RPC_UPSTREAM` to the same URL (Cloudflare dashboard: Workers, `jiro-ikusu-rpc`, Settings, Variables and Secrets). On the operator's machine, export the URL as `ARBITRUM_SEPOLIA_RPC_URL` before `settle.mjs`.
 
 ### Round H: phone version
 

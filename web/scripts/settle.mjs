@@ -10,6 +10,8 @@
 // exits 1. --dry-run lists the runs and sends nothing. --export writes their run files and sends
 // nothing either, for a GPU machine that holds no key: referee/zk/prove-runs.sh proves them there,
 // and this script, given the proofs, settles without zk-host (docs/SEASON_RUNBOOK.md).
+// It reads the chain through ARBITRUM_SEPOLIA_RPC_URL, the operator's provider, when it is set
+// (rpcOf in scripts/contracts/deploy.mjs, plan M5.27).
 // Usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export]
 //          [--segment-po2 <n>], for a GPU whose memory needs segments of 2^n cycles (plan M5.9)
 // Anyone may settle a run (README §7.2); the operator does, with DEPLOYER_KEY (docs/DEPLOYMENT.md),
@@ -21,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Contract, JsonRpcProvider, Wallet } from "ethers";
 import { createServer } from "vite";
-import { privateKeyOf } from "../../scripts/contracts/deploy.mjs";
+import { privateKeyOf, rpcOf } from "../../scripts/contracts/deploy.mjs";
 import { isEntryPoint } from "../../scripts/contracts/deployments.mjs";
 import { ZK_HOST, proofFileOf, realProof, zkHost } from "../../scripts/contracts/zk-host.mjs";
 
@@ -65,7 +67,7 @@ function writeRunFile(runsDir, run) {
  */
 export async function settleScoringRuns(load, { network: name, season: label, rpc, dryRun, exportOnly, signer, segmentPo2, log = console.log }) {
   const { networkNamed } = await load("/src/chain/networks.ts");
-  const { bundledDeployment } = await load("/src/chain/deployments.ts");
+  const { bundledDeployment, openBlockOf } = await load("/src/chain/deployments.ts");
   const { confirmed, connectContracts } = await load("/src/chain/contracts.ts");
   const { committedRun } = await load("/src/chain/calldata.ts");
   const { runsToSettle, stillToSettle } = await load("/src/chain/operator.ts");
@@ -76,7 +78,7 @@ export async function settleScoringRuns(load, { network: name, season: label, rp
   const deployment = bundledDeployment(network);
   const number = deployment.seasons[label];
   if (number === undefined) throw new Error(`the newest generation of deployments/${name}.json holds no season ${label}`);
-  const url = rpc ?? network.rpcUrls[0];
+  const url = rpcOf(name, rpc);
   const provider = new JsonRpcProvider(url, network.chainId, { staticNetwork: true, cacheTimeout: -1 });
   try {
     const chainId = Number(await provider.send("eth_chainId", []));
@@ -84,7 +86,9 @@ export async function settleScoringRuns(load, { network: name, season: label, rp
     const core = await Core.load(readFileSync(WASM));
     const levels = shippedLevels();
     const reader = connectContracts(deployment, provider);
-    const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), (runId) => committedRun(reader, provider, core, levels, runId));
+    const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), (runId) =>
+      committedRun(reader, provider, core, levels, runId, (season) => openBlockOf(deployment, season)),
+    );
     log(`${label}, season ${number} on ${network.chainName}: ${runs.length} run(s) to settle`);
     for (const run of runs) {
       log(`  run ${run.runId} of ${run.player}: score ${run.score}, ${run.ticks} ticks, ${run.clears} cleared, tickets ${(run.tickets / 10_000).toFixed(4)}`);
@@ -168,7 +172,7 @@ async function main() {
     const network = networkNamed(values.network);
     let signer;
     if (sends) {
-      signerProvider = new JsonRpcProvider(values.rpc ?? network.rpcUrls[0], network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+      signerProvider = new JsonRpcProvider(rpcOf(values.network, values.rpc), network.chainId, { staticNetwork: true, cacheTimeout: -1 });
       signer = key === undefined ? await signerProvider.getSigner(0) : new Wallet(key, signerProvider);
     }
     const { failed } = await settleScoringRuns(load, {

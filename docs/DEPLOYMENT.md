@@ -19,6 +19,10 @@ Round F2 creates two testnet-only keys and sets them as cloud-environment variab
 - **Separate.** The preflight fails if the two are the same account.
 - **Privileged.** The deployer stays the operator of this `Season` for good, and its treasury is immutable: keep the key for M5.5 and M5.6, which settle runs and open the next season.
 
+### RPC
+
+The scripts read Arbitrum Sepolia through the public RPC, `https://sepolia-rollup.arbitrum.io/rpc`, unless `ARBITRUM_SEPOLIA_RPC_URL` holds the operator's own provider URL (plan M5.27); `--rpc` wins over both. The URL embeds the provider's key, so it is a secret: set it in the environment, never on a command line, and the scripts print it only as `<$ARBITRUM_SEPOLIA_RPC_URL>`, error messages included (`scripts/contracts/redact.mjs`). `season-ops.yml` passes the repository secret of the same name, and reads the public RPC while it is unset. The site's read-only pages go through the RPC proxy Worker instead, whose upstream is its own secret, `RPC_UPSTREAM` ([`web/README.md`](../web/README.md#chain)).
+
 ### Funding
 
 Measured on the fork ([§5](#5-fork-rehearsal)), priced at Arbitrum Sepolia's base fee of 0.02 gwei (`cast base-fee`, block 325,487,918, 2026-11-03). Sepolia's `ArbGasInfo.getPricesInWei()` prices L1 calldata at 0 wei per byte today, and `NodeInterface.gasEstimateL1Component` returns 0 L1 gas for the full six-journal commit's 49,604 calldata bytes, so the L2 gas is the whole cost:

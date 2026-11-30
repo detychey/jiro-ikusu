@@ -36,21 +36,22 @@ export function byPrize(rows: readonly PlayerRow[]): PlayerRow[] {
 }
 
 /**
- * Season `number`'s players, read from the season's first block to block `latest` (by default the
- * newest), with Season's state read at that same block. Their runs must account for the season's
- * games, and their tickets for its tickets, or a log is missing: it throws then.
+ * Season `number`'s players, read from the season's first block, `openBlock` when the deployment
+ * records it, to block `latest` (by default the newest), with Season's state read at that same
+ * block. Their runs must account for the season's games, and their tickets for its tickets, or a
+ * log is missing: it throws then.
  */
 export async function seasonPlayers(
   { season, challenge }: Pick<Contracts, "season" | "challenge">,
   provider: Provider,
   number: bigint,
-  { latest, chunk = LOG_CHUNK_BLOCKS }: { latest?: number; chunk?: number } = {},
+  { latest, openBlock, chunk = LOG_CHUNK_BLOCKS }: { latest?: number; openBlock?: number; chunk?: number } = {},
 ): Promise<PlayerRow[]> {
   latest ??= await provider.getBlockNumber();
   const at = { blockTag: latest };
   const state = await season.seasons(number, at);
   if (state.start === 0n) throw new Error(`season ${number} has not opened`);
-  const from = await firstBlockAt(provider, state.start);
+  const from = openBlock ?? (await firstBlockAt(provider, state.start));
   const [started, claimedLogs] = await Promise.all([
     eventLogs(provider, challenge, "RunStarted", [null, null, number], from, latest, chunk),
     eventLogs(provider, season, "Claimed", [number], from, latest, chunk),

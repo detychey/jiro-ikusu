@@ -58,6 +58,7 @@ import {
   deployContracts,
   deploymentFileOf,
   privateKeyOf,
+  rpcOf,
   sendTransaction,
 } from "./deploy.mjs";
 import { isEntryPoint, prependGeneration, readDeploymentRecord } from "./deployments.mjs";
@@ -867,8 +868,8 @@ async function main() {
   const build = (args) => execFileSync("cargo", ["build", "--release", "--locked", ...args], { cwd: REPO_ROOT, stdio: ["ignore", "inherit", "inherit"] });
   build(["-p", "jiro-tools"]);
   if (values.zk || cases.includes("happy-path")) build(["--manifest-path", join(REPO_ROOT, "referee", "zk", "Cargo.toml"), "-p", "zk-host"]);
-  if (live) return runLive(values.network, values.rpc ?? NETWORKS[values.network].rpc, cases, values);
-  if (values.network !== "local") return runSuite(values.network, values.rpc ?? NETWORKS[values.network].rpc, values.zk);
+  if (live) return runLive(values.network, rpcOf(values.network, values.rpc), cases, values);
+  if (values.network !== "local") return runSuite(values.network, rpcOf(values.network, values.rpc), values.zk);
   const { anvil, rpc } = await startAnvil(values.port, false);
   try {
     await runSuite("local", rpc, values.zk);

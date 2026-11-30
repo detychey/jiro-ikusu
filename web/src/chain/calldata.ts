@@ -63,13 +63,22 @@ export function tracedCommitRunCalls(contracts: ChallengeOf, challenge: string, 
   return calls;
 }
 
+/** The block of a season's open, where the deployment records it: no run of the season is older. */
+export type OpenBlockOf = (season: bigint) => number | undefined;
+
 /** Run `runId`'s journals, read from its commit transaction. */
-export async function committedJournals(contracts: ChallengeOf, provider: JsonRpcApiProvider, core: Core, runId: bigint): Promise<CommittedJournals> {
+export async function committedJournals(
+  contracts: ChallengeOf,
+  provider: JsonRpcApiProvider,
+  core: Core,
+  runId: bigint,
+  openBlockOf: OpenBlockOf = () => undefined,
+): Promise<CommittedJournals> {
   const { challenge } = contracts;
   const run = await challenge.runs(runId);
   if (run.committedAt === 0n) throw new Error(`run ${runId} is not committed`);
-  const from = await firstBlockAt(provider, run.committedAt);
-  const to = (await firstBlockAt(provider, run.committedAt + 1n)) - 1;
+  const from = await firstBlockAt(provider, run.committedAt, { from: openBlockOf(run.season) ?? 0 });
+  const to = (await firstBlockAt(provider, run.committedAt + 1n, { from, near: true })) - 1;
   const [committed] = await eventLogs(provider, challenge, "RunCommitted", [runId], from, to);
   if (committed === undefined) throw new Error(`no RunCommitted log of run ${runId} in blocks ${from} to ${to}, those of its committedAt`);
   const transaction = committed.log.transactionHash;
@@ -115,8 +124,9 @@ export async function committedRun(
   core: Core,
   levels: readonly Uint8Array[],
   runId: bigint,
+  openBlockOf?: OpenBlockOf,
 ): Promise<CommittedRun> {
-  const committed = await committedJournals(contracts, provider, core, runId);
+  const committed = await committedJournals(contracts, provider, core, runId, openBlockOf);
   const run = await contracts.challenge.runs(runId);
   const params = await contracts.season.paramsOf(run.season);
   checkSeason(core.rulesVersion, levels.map((level) => hex(core.levelId(level))), params);
