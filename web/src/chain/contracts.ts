@@ -46,6 +46,15 @@ export function connectContracts(deployment: Deployment, runner: ContractRunner)
   };
 }
 
+/** The contracts a player's pages use: Season and Challenge through the wallet's `signer`, which
+ *  sends the player's transactions, and the entropy contract and ArbSys through `reader`, the
+ *  page's read-only RPC. Some wallets' RPCs answer every read of the entropy contract with an
+ *  error, and a run whose reveal cannot read it lapses within its short read window. */
+export function connectPlayerContracts(deployment: Deployment, signer: ContractRunner, reader: ContractRunner): Contracts {
+  const read = connectContracts(deployment, reader);
+  return { ...connectContracts(deployment, signer), entropy: read.entropy, arbSys: read.arbSys };
+}
+
 /**
  * The season accepting runs: the newest, until its end (README §8.4). The check uses the latest
  * block's timestamp; `startRun` still reverts if the season ends before its own block.
