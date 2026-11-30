@@ -1,15 +1,29 @@
-// The Challenge page's funding panel (plan M5.26), with a stubbed wallet on Arbitrum Sepolia that
-// answers every eth_call with a zero word: no season has opened, so the run fee comes from the
-// season file that awaits its open. At 0 ETH the panel lists the faucets; with enough for a run,
-// it stays hidden; "I've got funds" checks the balance again.
+// The Challenge page's funding panel (plan M5.26), with a stubbed wallet on Arbitrum Sepolia whose
+// Season holds an open season 1 at testnet-1's run fee, and answers every other eth_call with a zero
+// word. At 0 ETH the panel lists the faucets; with enough for a run, it stays hidden; "I've got
+// funds" checks the balance again.
 
 import { expect, type Page, test } from "@playwright/test";
+import { Interface } from "ethers";
+
+const SEASON = new Interface([
+  "function currentSeason() view returns (uint256)",
+  "function paramsOf(uint256) view returns (tuple(address referee, uint16 rulesVersion, bytes32[16] levelIds, uint16[16] weightsBp, uint256 runFee, uint16 rakeBp, uint64 length, uint64 grace, uint64 commitSlack))",
+]);
+const ZERO_WORD = `0x${"0".repeat(64)}`;
+/** The open season's answers, by call selector. */
+const SEASON_ANSWERS: Record<string, string> = {
+  [SEASON.encodeFunctionData("currentSeason").slice(0, 10)]: SEASON.encodeFunctionResult("currentSeason", [1n]),
+  [SEASON.encodeFunctionData("paramsOf", [1n]).slice(0, 10)]: SEASON.encodeFunctionResult("paramsOf", [
+    [`0x${"11".repeat(20)}`, 6, Array(16).fill(ZERO_WORD), Array(16).fill(10_000), 176_000_000_000_000n, 2_000, 259_200n, 86_400n, 120n],
+  ]),
+};
 
 const ENOUGH = 10n ** 16n;
 
 /** Puts a wallet holding `balance` wei, read from `window.stubBalance`, at window.ethereum. */
 async function stubWallet(page: Page, balance: bigint): Promise<void> {
-  await page.addInitScript((initial: string) => {
+  await page.addInitScript(({ initial, seasonAnswers }: { initial: string; seasonAnswers: Record<string, string> }) => {
     const state = window as unknown as { stubBalance: string; ethereum: unknown };
     state.stubBalance = initial;
     const answers: Record<string, () => unknown> = {
@@ -19,16 +33,17 @@ async function stubWallet(page: Page, balance: bigint): Promise<void> {
       eth_getBalance: () => `0x${BigInt(state.stubBalance).toString(16)}`,
       eth_gasPrice: () => "0x1312d00",
       eth_blockNumber: () => "0x1",
-      eth_call: () => `0x${"0".repeat(64)}`,
     };
+    const call = (data: string) => seasonAnswers[data.slice(0, 10)] ?? `0x${"0".repeat(64)}`;
     state.ethereum = {
-      request: ({ method }: { method: string }) => {
+      request: ({ method, params }: { method: string; params?: [{ data: string }] }) => {
+        if (method === "eth_call" && params !== undefined) return Promise.resolve(call(params[0].data));
         const answer = answers[method];
         return answer === undefined ? Promise.reject(new Error(`stub wallet: no ${method}`)) : Promise.resolve(answer());
       },
       on: () => undefined,
     };
-  }, balance.toString());
+  }, { initial: balance.toString(), seasonAnswers: SEASON_ANSWERS });
 }
 
 async function connectAt(page: Page, balance: bigint): Promise<void> {
@@ -56,8 +71,6 @@ test("an empty wallet sees where to get test ETH", async ({ page }) => {
 
 test("a wallet that can pay a run sees no funding panel", async ({ page }) => {
   await connectAt(page, ENOUGH);
-  // The page reads the season after the balance check; under the stub, none has opened.
-  await expect(page.locator("#wallet-error")).toHaveText("no season has opened yet");
   await expect(page.locator("#funding")).toBeHidden();
 });
 
