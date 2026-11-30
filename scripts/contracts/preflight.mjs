@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Contract, JsonRpcProvider, Wallet, formatEther, getAddress } from "ethers";
 import { activationsOpen, readActivationGas } from "./activation.mjs";
-import { NETWORKS, REPO_ROOT, checkRiscZeroVerifier, deploymentFileOf, privateKeyOf } from "./deploy.mjs";
+import { NETWORKS, REPO_ROOT, checkRiscZeroVerifier, deploymentFileOf, privateKeyOf, rpcOf } from "./deploy.mjs";
 import { BACKENDS, isEntryPoint, readDeploymentRecord } from "./deployments.mjs";
 
 export const NETWORK_OF_CHAIN = { 421614: "arbitrum-sepolia", 412346: "nitro-devnode", 31337: "local" };
@@ -159,8 +159,8 @@ async function main() {
   });
   const usage =
     "usage: DEPLOYER_KEY=0x… TESTER_KEY=0x… node preflight.mjs --network <network> [--rpc <url>] [--backend <mock|stylus|zk>] [--check-solvent]";
-  const rpc = values.rpc ?? NETWORKS[values.network]?.rpc;
-  if (!NETWORKS[values.network] || !rpc) throw new Error(usage);
+  if (!NETWORKS[values.network]) throw new Error(usage);
+  const rpc = rpcOf(values.network, values.rpc);
   const keys = { DEPLOYER_KEY: process.env.DEPLOYER_KEY, TESTER_KEY: process.env.TESTER_KEY };
   // No child needs them: the checks run cargo and git.
   delete process.env.DEPLOYER_KEY;

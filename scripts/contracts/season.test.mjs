@@ -314,7 +314,8 @@ describe("season operations on the local chain", () => {
       writeFileSync(seasonFile, JSON.stringify({ ...JSON.parse(readFileSync(TESTNET_1, "utf8")), network: "local" }));
       await provider.send("evm_setNextBlockTimestamp", [Number(await season.endOf(1))]);
       const run = ([, , ...files]) => files.map((file) => `${keccak256(readFileSync(join(REPO_ROOT, file)))} ${file}`).join("\n");
-      const { number } = await openSeason({ provider, operator: await provider.getSigner(0), seasonFile, recordFile, run });
+      const { number, receipt } = await openSeason({ provider, operator: await provider.getSigner(0), seasonFile, recordFile, run });
+      assert.equal(JSON.parse(readFileSync(recordFile, "utf8")).generations[0].openBlocks["testnet-1"], receipt.blockNumber);
       const params = await season.paramsOf(number);
       assert.deepEqual(
         [number, [...params.levelIds], params.weightsBp.map(Number), params.runFee, params.rakeBp],

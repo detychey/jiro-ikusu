@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Interface, JsonRpcProvider, makeError, toBeHex } from "ethers";
 import { SEASON_ABI, type SeasonParams } from "../src/chain/bindings/Season";
 import { acceptingSeason, chainErrorMessage, connectContracts } from "../src/chain/contracts";
-import { bundledDeployment, type Deployment, newestGeneration } from "../src/chain/deployments";
+import { bundledDeployment, type Deployment, newestGeneration, openBlockOf } from "../src/chain/deployments";
 import { footerEntries } from "../src/chain/footer";
 import { ARBITRUM_SEPOLIA, LOCAL, networkOfPage } from "../src/chain/networks";
 import {
@@ -262,6 +262,24 @@ describe("the deployment record", () => {
     expect(() => newestGeneration(recordOf("local", LOCAL.chainId, [{ ...NEWER, Season: "0x1234" }]), LOCAL)).toThrow(
       "the newest generation's Season is not an address",
     );
+  });
+
+  it("gives no open blocks for a generation that records none", () => {
+    expect(newestGeneration(recordOf("local", LOCAL.chainId), LOCAL).openBlocks).toEqual({});
+  });
+
+  it("refuses open blocks that are not block numbers", () => {
+    expect(() => newestGeneration(recordOf("local", LOCAL.chainId, [{ ...NEWER, openBlocks: { local: "7" } }]), LOCAL)).toThrow(
+      "the newest generation's openBlocks are not block numbers",
+    );
+  });
+
+  it("gives the open block of a season by its number", () => {
+    expect(openBlockOf({ seasons: { "testnet-0": 1, "testnet-1": 2 }, openBlocks: { "testnet-1": 7_000 } }, 2n)).toBe(7_000);
+  });
+
+  it("gives no open block for a season whose open the record does not hold", () => {
+    expect(openBlockOf({ seasons: { "testnet-0": 1 }, openBlocks: {} }, 1n)).toBeUndefined();
   });
 
   it("refuses a network the build has no record of", () => {

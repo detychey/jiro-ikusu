@@ -7,7 +7,7 @@
 
 import type { Provider } from "ethers";
 import { claim, closeSeason, connectContracts, type Contracts } from "../chain/contracts";
-import { bundledDeployment, type Deployment } from "../chain/deployments";
+import { bundledDeployment, type Deployment, openBlockOf } from "../chain/deployments";
 import { footerEntries, renderFooter } from "../chain/footer";
 import { type PlayerRow, seasonPlayers } from "../chain/players";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
@@ -31,8 +31,8 @@ export interface SeasonView {
   rows: PlayerRow[];
 }
 
-/** Season `number` as the page shows it. */
-export async function readSeason(contracts: Pick<Contracts, "season" | "challenge">, provider: Provider, number: bigint): Promise<SeasonView> {
+/** Season `number` as the page shows it; its logs are read from `openBlock` when the deployment records it. */
+export async function readSeason(contracts: Pick<Contracts, "season" | "challenge">, provider: Provider, number: bigint, openBlock?: number): Promise<SeasonView> {
   const { season } = contracts;
   const latest = await provider.getBlockNumber();
   const at = { blockTag: latest };
@@ -51,7 +51,7 @@ export async function readSeason(contracts: Pick<Contracts, "season" | "challeng
     closed: state.closed,
     closesNext: number === lastClosed + 1n,
     playersPot: state.closed ? state.playersPot : projectedPlayersPot(facts),
-    rows: await seasonPlayers(contracts, provider, number, { latest }),
+    rows: await seasonPlayers(contracts, provider, number, { latest, openBlock }),
   };
 }
 
@@ -147,7 +147,7 @@ export function mount(): void {
     number ??= await reader.season.currentSeason();
     if (number === 0n) throw new Error("no season has opened yet");
     linkFeedback({ season: number });
-    const [shown, latest] = await Promise.all([readSeason(reader, provider, number), provider.getBlock("latest")]);
+    const [shown, latest] = await Promise.all([readSeason(reader, provider, number, openBlockOf(deployment, number)), provider.getBlock("latest")]);
     if (latest === null) throw new Error("the node returned no latest block");
     chainOffsetMs = latest.timestamp * 1000 - Date.now();
     view = shown;
