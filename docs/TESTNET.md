@@ -5,18 +5,15 @@ Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at
 ## 1. Before you play
 
 - **A desktop browser with a keyboard,** and a browser wallet such as MetaMask. The Challenge page adds Arbitrum Sepolia to the wallet and switches to it.
-- **Test ETH on Arbitrum Sepolia.** A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs. When your wallet holds less than one run needs, the Challenge page shows how much, and these options (requirements as each faucet's page stated them on 2026-11-29):
+- **Test ETH on Arbitrum Sepolia.** A run costs 0.000176 ETH, about 0.30 USD at the season's opening price of 1,700 USD an ETH, plus a little gas for its three transactions: 0.002 ETH covers about ten runs. When your wallet holds less than one run needs, the Challenge page shows how much, and these options (the faucet's requirements as its page stated them on 2026-11-29):
 
   | Option | What it requires | What it gives |
   |---|---|---|
-  | [Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/), then the [Arbitrum bridge](https://bridge.arbitrum.io/?sourceChain=sepolia&destinationChain=arbitrum-sepolia) | No mainnet ETH and no account: a captcha and some minutes of mining in the browser tab | At least 0.05 Sepolia ETH a claim, on Ethereum's Sepolia; a deposit on the bridge moves it to Arbitrum Sepolia in about 15 to 30 minutes, and pays a little Sepolia gas |
-  | [Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) | At least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address | 0.1 ETH every 24 hours |
-  | [QuickNode](https://faucet.quicknode.com/arbitrum/sepolia) | A small ETH balance on Ethereum mainnet, at the same address (the amount is not stated) | A drip every 12 hours, its size shown once the address is entered |
-  | [GetBlock](https://getblock.io/faucet/arb-sepolia/) | A GetBlock account, and at least 0.005 ETH on Arbitrum One at the same address | 0.1 ETH every 24 hours |
-  | [Ask us](https://github.com/detychey/jiro-ikusu/issues/new?title=Test%20ETH%20on%20Arbitrum%20Sepolia) | A GitHub account: open an issue with your address | Enough for a few runs |
+  | [Alchemy Arbitrum Sepolia faucet](https://www.alchemy.com/faucets/arbitrum-sepolia) | At least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address | 0.1 ETH every 24 hours |
+  | [Ask us](https://jiro-ikusu.win/feedback) | The Feedback page's private form: send your address | Enough for a few runs |
 
-  If you have no mainnet history, the first or the last is your way in. [Arbitrum's list](https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list) has more.
-- **Practice first** in Training, on the [home page](https://jiro-ikusu.win): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
+  The other faucets were down on 2026-11-30 (owner); if you have no mainnet history, ask us.
+- **Practice first** in [Training](https://jiro-ikusu.win/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls
 
@@ -37,7 +34,7 @@ There is no other control: no key ends a level early (rules version 6). Every di
 
 ## 4. A Challenge run, step by step
 
-1. **Buy.** On the [Challenge page](https://jiro-ikusu.win/challenge.html), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee.
+1. **Buy.** On the Challenge page, the [home page](https://jiro-ikusu.win), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee.
 2. **Reveal.** The page waits 10 to 20 s for the run's entropy block, then asks you to confirm `revealRun`. Confirm it within about a minute: a reveal that comes too late forfeits the run. Keep the page open from the purchase until level 1 starts.
 3. **Play** the six levels. The clock runs from the reveal: the run must commit within its playing time plus 120 s, which covers the level transitions, a reload and the transactions.
 4. **Commit.** After level 6, confirm `commitRun` at once. The page shows how many seconds were left before the deadline.

@@ -48,7 +48,7 @@ async function stubWallet(page: Page, balance: bigint): Promise<void> {
 
 async function connectAt(page: Page, balance: bigint): Promise<void> {
   await stubWallet(page, balance);
-  await page.goto("/challenge.html");
+  await page.goto("/");
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await expect(page.locator("#balance")).toHaveText(/^Balance: /);
 }
@@ -58,14 +58,7 @@ test("an empty wallet sees where to get test ETH", async ({ page }) => {
   const panel = page.locator("#funding");
   await expect(panel.getByRole("heading", { level: 2 })).toHaveText("You need test ETH on Arbitrum Sepolia to play");
   await expect(panel).toContainText("One run needs ≈ 0.0003301 ETH: the run fee, 0.000176 ETH");
-  await expect(panel.locator("li a")).toHaveText([
-    "Sepolia PoW Faucet",
-    "the Arbitrum bridge",
-    "Alchemy",
-    "QuickNode",
-    "GetBlock",
-    "Ask us",
-  ]);
+  await expect(panel.locator("li a")).toHaveText(["Alchemy", "Ask us"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -80,4 +73,10 @@ test("I've got funds checks the balance again", async ({ page }) => {
   await page.evaluate((enough) => ((window as unknown as { stubBalance: string }).stubBalance = enough), ENOUGH.toString());
   await page.getByRole("button", { name: "I've got funds" }).click();
   await expect(page.locator("#funding")).toBeHidden();
+});
+
+test("the wallet panel links the Alchemy faucet", async ({ page }) => {
+  await connectAt(page, ENOUGH);
+  await expect(page.locator("#faucet")).toHaveText("Get test ETH from the Alchemy Arbitrum Sepolia faucet");
+  await expect(page.getByRole("link", { name: "Alchemy Arbitrum Sepolia faucet" })).toHaveAttribute("href", "https://www.alchemy.com/faucets/arbitrum-sepolia");
 });

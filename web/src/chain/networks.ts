@@ -3,7 +3,7 @@
 // for the pages that only read the chain, through the network's public RPC.
 
 import { JsonRpcProvider } from "ethers";
-import { ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
+import { ALCHEMY_FAUCET, ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
 
 export interface Network {
   name: string;
@@ -25,8 +25,8 @@ export const ARBITRUM_SEPOLIA: Network = {
   chainName: "Arbitrum Sepolia",
   rpcUrls: ["https://sepolia-rollup.arbitrum.io/rpc"],
   blockExplorerUrls: ["https://sepolia.arbiscan.io"],
-  // Arbitrum's own list of faucets, which stays current as single faucets come and go.
-  faucetUrl: "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info#faucet-list",
+  // The one faucet that was up (owner, 2026-11-30).
+  faucetUrl: ALCHEMY_FAUCET.url,
   faucets: ARBITRUM_SEPOLIA_FAUCETS,
   seasonIndexUrl: "https://jiro-ikusu.win/api/index",
 };

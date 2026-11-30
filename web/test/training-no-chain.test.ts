@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 const WEB = fileURLToPath(new URL("../", import.meta.url));
 const CHAIN = join(WEB, "src", "chain");
-const CHAIN_FREE_PAGES = ["index.html", "editor.html"];
+const CHAIN_FREE_PAGES = ["training.html", "editor.html"];
 const WALLET = join(CHAIN, "wallet.ts");
 
 /** The modules a page's inline script imports, as files. */
@@ -65,6 +65,6 @@ describe("the chain-free pages", () => {
   });
 
   it("the import graph reaches the wallet from the Challenge page", () => {
-    expect(chainFilesOf("challenge.html")).toContain("src/chain/wallet.ts");
+    expect(chainFilesOf("index.html")).toContain("src/chain/wallet.ts");
   });
 });

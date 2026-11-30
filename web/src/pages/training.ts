@@ -110,7 +110,7 @@ interface Attempt {
   weightBp: number | undefined;
 }
 
-/** Runs the page: index.html. */
+/** Runs the page: training.html. */
 export function mount(): void {
   const canvas = element<HTMLCanvasElement>("field");
   const levelSelect = element<HTMLSelectElement>("level");

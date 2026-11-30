@@ -72,7 +72,7 @@ async function fundingPanelOf(deployment: Deployment, provider: JsonRpcApiProvid
 async function refresh(wallet: Wallet, deployment: Deployment, connection: Connection, funding: FundingView): Promise<boolean> {
   const { network } = deployment;
   const switchButton = element<HTMLButtonElement>("switch");
-  const faucet = element<HTMLAnchorElement>("faucet");
+  const faucet = element("faucet");
   if (!onNetwork(connection, network)) {
     const status = `Connected as ${connection.account}, on chain ${connection.chainId}: Challenge runs play on ${network.chainName}.`;
     show("wallet-status", status);
@@ -88,7 +88,7 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
   const balance = await signer.provider.getBalance(connection.account);
   show("balance", `Balance: ${formatEth(balance)}`);
   if (network.faucetUrl !== undefined) {
-    faucet.href = network.faucetUrl;
+    element<HTMLAnchorElement>("faucet-link").href = network.faucetUrl;
     faucet.hidden = false;
   }
   try {
@@ -105,7 +105,7 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
 function showDisconnected(funding: FundingView): void {
   funding.show(undefined);
   for (const id of ["wallet-status", "switch", "balance"]) show(id, "");
-  element<HTMLAnchorElement>("faucet").hidden = true;
+  element("faucet").hidden = true;
   element<HTMLButtonElement>("connect").hidden = false;
   element("season").hidden = true;
 }
@@ -156,6 +156,7 @@ export function mount(): void {
   const renderer = new Renderer(canvas);
   const effects = new CaptureEffects(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const storage = browserStorage();
+  const pageTitle = document.title;
   const bindings = loadBindings(storage);
   const keys = new HeldKeys(bindings);
   const found = deploymentOfPage();
@@ -281,7 +282,7 @@ export function mount(): void {
         active = undefined;
         stopButton.hidden = true;
         buyButton.hidden = false;
-        document.title = "Jiro-ikusu Challenge";
+        document.title = pageTitle;
       }
     });
     if (!locked) show("season-error", `Run ${record.runId} is open in another tab: it plays there.`);
@@ -408,7 +409,7 @@ export function mount(): void {
       hiddenDuringRun = true;
       document.title = "Run in progress: come back - Jiro-ikusu Challenge";
     } else {
-      document.title = "Jiro-ikusu Challenge";
+      document.title = pageTitle;
     }
     element("hidden-warning").hidden = !hiddenDuringRun;
   });

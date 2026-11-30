@@ -23,7 +23,7 @@ npm --prefix web run build -- --mode preview-pages   # with the preview pages, b
 npm --prefix web run e2e -- --project=chromium --project=chromium-phone   # on web/dist
 ```
 
-The page takes optional query parameters:
+Training, `training.html`, takes optional query parameters:
 
 - `level`: a level name from the picker;
 - `nonce`: a 32-byte run nonce in hex (by default each Training run draws a random one);
@@ -38,7 +38,7 @@ The canvas exposes `data-state-hash`, `data-ticks-used` and, once the level has 
 The pages wear the visual identity of [`docs/STYLE_GUIDE.md`](../docs/STYLE_GUIDE.md), written
 by hand into each page and `src/style.css`, which holds the guide's tokens and components (§8);
 `brand/src/palette.txt` owns their colors. Each page opens with the header bar: the wordmark,
-linked to Training, and the nav of the seven pages, the page's own link marked current. The page's
+linked to the root, and the nav of the seven pages, the page's own link marked current. The page's
 intro follows, a region labeled by its `h1`; on Training that `h1` is the banner, its text the
 name in three scripts. The field is sized to the viewport, so the banner never costs it a scale
 step, and Play scrolls the field to the top. Each page's head carries the guide's meta tags, Open
@@ -49,9 +49,16 @@ builds it). `public/_redirects` sends the URLs of the preview the identity was f
 `test/pages.test.ts` checks the pages' header bar, head tags and banner, and the smoke test that
 the root loads its font and that Play scrolls the field to the top.
 
+The root, `index.html`, is the Challenge page, and Training is `training.html` (plan M5.22): the
+site lands on Challenge with no redirect, and Training keeps its own description and makes no
+network call. `public/challenge.html`, the Challenge page's old URL, is a page with no style that
+replaces itself with the root, keeping the query (`?network=`) and the hash, or, with no script,
+refreshes to `/`. `e2e/landing.spec.ts` checks the root's links to Training and About and the
+forward from the old URL.
+
 ## Training
 
-The game page is Training (README §8.1): free, with no wallet, and no network call once the
+The game page is Training, `training.html` (README §8.1): free, with no wallet, and no network call once the
 engine and the levels have loaded. Each attempt draws a random run nonce, as README §6.3 allows
 in Training. The picker lists the 16 levels, then the other levels: the open field, walls and
 minions, and the editor's level. A level from any source, a file or the editor included, is
@@ -104,7 +111,7 @@ It imports and exports `.bin` files and hex, and Play opens the game on the edit
 
 ## Challenge
 
-`challenge.html` (plans M5.1, M5.2 and M5.7) is where Challenge runs (README §8.2) are played. It
+`index.html`, the root (plans M5.1, M5.2, M5.7 and M5.22), is where Challenge runs (README §8.2) are played. It
 connects the player's injected wallet (EIP-1193, `window.ethereum`), and when the
 wallet is on another network it offers a switch, adding the network to the wallet if the wallet
 does not know it. On the right network it shows the account's ETH balance and, on Arbitrum
@@ -431,6 +438,7 @@ the phone projects only.
 | `public/fonts/` | Jiro Pixel 12, the subset of Fusion Pixel that `brand/README.md` builds, with its license |
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
 | `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
+| `public/challenge.html` | The Challenge page's old URL, forwarded to the root with its query |
 | `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |
 | `test/drive.ts` | Plays a level through the page's session on a fake clock, with the controls of a journal or a script, or any input source |

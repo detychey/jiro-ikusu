@@ -59,7 +59,6 @@ export interface FundingOption {
   url: string;
   label: string;
   text: string;
-  route?: { name: string; url: string };
 }
 
 export interface FundingPanel {
@@ -79,12 +78,11 @@ export function fundingPanel(network: Network, need: FundingNeed, balance: bigin
       `of gas for its three transactions at the network's gas price now. This wallet holds ${formatEth(balance)}. ` +
       "Test ETH is free and has no value; get some from one of these, to this wallet's address:",
     options: [
-      ...need.faucets.map(({ name, url, requires, gives, needsMainnetEth, route }) => ({
+      ...need.faucets.map(({ name, url, requires, gives, needsMainnetEth }) => ({
         name,
         url,
         label: needsMainnetEth ? "needs mainnet ETH" : "no mainnet ETH needed",
         text: `${requires}. Gives ${gives}.`,
-        ...(route === undefined ? {} : { route }),
       })),
       { name: "Ask us", url: ASK_US.url, label: ASK_US.label, text: `${ASK_US.text}.` },
     ],
