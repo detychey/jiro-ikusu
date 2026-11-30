@@ -2,17 +2,19 @@
 // with a countdown, its players with their games, tickets and prizes, the permissionless close once
 // its settlement has ended, the player's claim once it has closed, and the settlement of the
 // player's scoring runs (settle.ts). Reads go through the network's public RPC, so the page shows the season
-// without a wallet; closing, claiming and settling go through the player's wallet. `?season=<n>`
-// picks a season; by default it is the newest.
+// without a wallet; closing, claiming and settling go through the player's wallet. The players come
+// from the season index when it checks out against Season, and from the chain's logs otherwise
+// (seasonIndex.ts, plan M5.28). `?season=<n>` picks a season; by default it is the newest.
 
 import type { Provider } from "ethers";
 import { claim, closeSeason, connectContracts, type Contracts } from "../chain/contracts";
-import { bundledDeployment, type Deployment } from "../chain/deployments";
+import { bundledDeployment, type Deployment, openBlockOf } from "../chain/deployments";
 import { footerEntries, renderFooter } from "../chain/footer";
-import { type PlayerRow, seasonPlayers } from "../chain/players";
+import type { PlayerRow } from "../chain/players";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
+import { type SeasonIndex, seasonPlayersIndexFirst } from "../chain/seasonIndex";
 import { connect, formatEth, injectedWallet, onNetwork, signerOf, switchNetwork, type Wallet } from "../chain/wallet";
-import { element, loadCore, messageOf, pending, showFacts } from "../page";
+import { element, linkFeedback, loadCore, messageOf, pending, showFacts } from "../page";
 import { projectedPlayersPot, type SeasonFacts, seasonEntries } from "../run/season";
 import { openRunStore } from "../run/store";
 import { paidLevels } from "../shipped";
@@ -29,10 +31,18 @@ export interface SeasonView {
   playersPot: bigint;
   /** The players, by prize. */
   rows: PlayerRow[];
+  /** Where the players came from: the season index, or the chain's logs and why. */
+  playersSource: string;
 }
 
-/** Season `number` as the page shows it. */
-export async function readSeason(contracts: Pick<Contracts, "season" | "challenge">, provider: Provider, number: bigint): Promise<SeasonView> {
+/** Season `number` as the page shows it: its players from `index` when there is one and it checks out,
+ *  otherwise from its logs, read from `openBlock` when the deployment records it. */
+export async function readSeason(
+  contracts: Pick<Contracts, "season" | "challenge">,
+  provider: Provider,
+  number: bigint,
+  { openBlock, index }: { openBlock?: number; index?: SeasonIndex } = {},
+): Promise<SeasonView> {
   const { season } = contracts;
   const latest = await provider.getBlockNumber();
   const at = { blockTag: latest };
@@ -44,6 +54,7 @@ export async function readSeason(contracts: Pick<Contracts, "season" | "challeng
     season.lastClosedSeason(at),
   ]);
   const { runFee, rulesVersion, rakeBp, grace, commitSlack } = params;
+  const players = await seasonPlayersIndexFirst(contracts, provider, number, { latest, openBlock }, index);
   const facts = { number, runFee, end, rulesVersion, rakeBp, grace, commitSlack, fees: state.fees, games: state.games, tickets: state.tickets };
   return {
     facts,
@@ -51,7 +62,8 @@ export async function readSeason(contracts: Pick<Contracts, "season" | "challeng
     closed: state.closed,
     closesNext: number === lastClosed + 1n,
     playersPot: state.closed ? state.playersPot : projectedPlayersPot(facts),
-    rows: await seasonPlayers(contracts, provider, number, { latest }),
+    rows: players.rows,
+    playersSource: players.source,
   };
 }
 
@@ -124,6 +136,8 @@ export function mount(): void {
   renderFooter(element("footer"), footerEntries(deployment, __GIT_SHA__));
   const provider = readOnlyProvider(deployment.network);
   const reader = connectContracts(deployment, provider);
+  const { seasonIndexUrl } = deployment.network;
+  const index: SeasonIndex | undefined = seasonIndexUrl === undefined ? undefined : { url: seasonIndexUrl, fetch: (url) => window.fetch(url) };
   let view: SeasonView | undefined;
   /** The chain's clock minus the page's, in milliseconds. */
   let chainOffsetMs = 0;
@@ -146,7 +160,8 @@ export function mount(): void {
   async function load(): Promise<void> {
     number ??= await reader.season.currentSeason();
     if (number === 0n) throw new Error("no season has opened yet");
-    const [shown, latest] = await Promise.all([readSeason(reader, provider, number), provider.getBlock("latest")]);
+    linkFeedback({ season: number });
+    const [shown, latest] = await Promise.all([readSeason(reader, provider, number, { openBlock: openBlockOf(deployment, number), index }), provider.getBlock("latest")]);
     if (latest === null) throw new Error("the node returned no latest block");
     chainOffsetMs = latest.timestamp * 1000 - Date.now();
     view = shown;
@@ -159,6 +174,7 @@ export function mount(): void {
       })),
     );
     renderPlayers(view);
+    element("players-source").textContent = view.playersSource;
     showClaim();
     tick();
   }

@@ -17,6 +17,8 @@ export interface Deployment {
   addresses: Record<ContractKey, string>;
   /** Season numbers by label, as `open` assigned them. */
   seasons: Record<string, number>;
+  /** The block of each season's open by label, where `open` recorded it (plan M5.27). */
+  openBlocks: Record<string, number>;
 }
 
 // The records in the repository when the site was built: committed ones, and a local chain's
@@ -40,13 +42,16 @@ export function newestGeneration(record: unknown, network: Network): Deployment 
   const generations = record.generations;
   if (!Array.isArray(generations) || !isObject(generations[0])) throw new Error(`${where} has no generation`);
   const newest = generations[0];
-  const { deployedAt, sourceCommit, backend, seasons } = newest;
+  const { deployedAt, sourceCommit, backend, seasons, openBlocks = {} } = newest;
   if (typeof deployedAt !== "string" || typeof sourceCommit !== "string") {
     throw new Error(`${where}: the newest generation misses deployedAt or sourceCommit`);
   }
   if (!BACKENDS.some((known) => known === backend)) throw new Error(`${where}: unknown backend ${JSON.stringify(backend)}`);
   if (!isObject(seasons) || !Object.values(seasons).every((number) => Number.isSafeInteger(number))) {
     throw new Error(`${where}: the newest generation's seasons are not season numbers`);
+  }
+  if (!isObject(openBlocks) || !Object.values(openBlocks).every((block) => Number.isSafeInteger(block))) {
+    throw new Error(`${where}: the newest generation's openBlocks are not block numbers`);
   }
   const addresses = Object.fromEntries(
     CONTRACT_KEYS.map((key) => {
@@ -64,7 +69,14 @@ export function newestGeneration(record: unknown, network: Network): Deployment 
     backend: backend as Deployment["backend"],
     addresses,
     seasons: seasons as Record<string, number>,
+    openBlocks: openBlocks as Record<string, number>,
   };
+}
+
+/** The block of season `number`'s open, if the deployment records it: no log of the season is older. */
+export function openBlockOf(deployment: Pick<Deployment, "seasons" | "openBlocks">, number: bigint): number | undefined {
+  const label = Object.keys(deployment.seasons).find((name) => BigInt(deployment.seasons[name] as number) === number);
+  return label === undefined ? undefined : deployment.openBlocks[label];
 }
 
 /** The newest generation on `network` of the records the site was built with. */

@@ -15,7 +15,8 @@
 //         stop, not paused, over the pinned 3.1 Groth16 verifier (deploy.mjs's
 //         checkRiscZeroVerifier, plan M5.10).
 //     It writes the season number `open` assigned into the record, under the season file's name,
-//     and the referee it opened with into the season file, whose `referee` is null until then.
+//     with the block of its open (`openBlocks`, from which the web reads its logs), and the referee
+//     it opened with into the season file, whose `referee` is null until then.
 //   - status: every season of every generation, read at one block: its dates, its runs (bought,
 //     revealed, committed, settled, late), fees, pot and claims, its games and tickets, and each
 //     player's games, tickets and prize of the v1 payout (README §8.4); and each Season's balance,
@@ -45,7 +46,7 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { Contract, Wallet, formatEther, getAddress } from "ethers";
 import { readProgramTimeLeft } from "./activation.mjs";
-import { JIRO_TOOLS, LOCAL_NETWORKS, NETWORKS, REPO_ROOT, checkRiscZeroVerifier, connect, deploymentFileOf, privateKeyOf, sendTransaction } from "./deploy.mjs";
+import { JIRO_TOOLS, LOCAL_NETWORKS, NETWORKS, REPO_ROOT, checkRiscZeroVerifier, connect, deploymentFileOf, privateKeyOf, rpcOf, sendTransaction } from "./deploy.mjs";
 import { isEntryPoint, readDeploymentRecord, recordSeason } from "./deployments.mjs";
 import { LEVEL_DIRS, botRun, liveCommittedRun, liveContext, measurements, totals } from "./e2e.mjs";
 import { eventOf } from "./localnet.mjs";
@@ -216,7 +217,7 @@ export async function openSeason({ provider, operator, seasonFile, recordFile, r
   const contract = new Contract(generation.Season, SEASON_ABI, operator);
   const receipt = await sendTransaction("Season.open", contract.open(seasonParamsOf(season, generation.Referee)), contract);
   const number = Number(eventOf(contract, receipt, "SeasonOpened").season);
-  recordSeason(recordFile, label, number);
+  recordSeason(recordFile, label, number, receipt.blockNumber);
   writeFileSync(seasonFile, `${JSON.stringify({ ...season, referee: generation.Referee }, null, 2)}\n`);
   console.log(`${label} is season ${number} of Season ${generation.Season}, with the referee ${generation.Referee}`);
   return { number, receipt };
@@ -524,7 +525,7 @@ async function main() {
   }
   const network = values.network;
   const key = signingKeyOf(command, network);
-  const provider = await connect(network, values.rpc ?? NETWORKS[network].rpc);
+  const provider = await connect(network, rpcOf(network, values.rpc));
   const signer = command === "status" ? undefined : network === "local" ? await provider.getSigner(0) : new Wallet(key, provider);
   const recordFile = deploymentFileOf(network);
   const label = values.season === undefined ? undefined : basename(values.season, ".json");

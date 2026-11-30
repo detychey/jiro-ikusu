@@ -6,6 +6,8 @@ web/test-results/
 web/playwright-report/
 contracts/out/
 contracts/cache/
+# wrangler's local state, from wrangler dev and local D1 migrations (plan M5.28)
+.wrangler/
 
 # Per-user Claude Code settings
 .claude/settings.local.json

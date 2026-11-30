@@ -12,6 +12,8 @@
 // On nitro-devnode and arbitrum-sepolia, DEPLOYER_KEY holds the deployer's key. Arbitrum Sepolia
 // refuses the mock backend and RISC Zero's mock verifier: there, ZkReferee calls the pinned
 // emergency stop (plan M4.12, M4.14).
+// Every script of this directory reads Arbitrum Sepolia through ARBITRUM_SEPOLIA_RPC_URL, the
+// operator's provider, when it is set, and its public RPC otherwise; --rpc wins over both (rpcOf).
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,14 +23,16 @@ import { parseArgs, stripVTControlCharacters } from "node:util";
 import { Contract, ContractFactory, JsonRpcProvider, Wallet, getAddress } from "ethers";
 import { readProgramVersion } from "./activation.mjs";
 import { BACKENDS, isEntryPoint, prependGeneration } from "./deployments.mjs";
+import { redactFromOutput } from "./redact.mjs";
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 // nitro-devnode seals a block per transaction within milliseconds; ethers polls receipts every 4 s
-// by default. Arbitrum Sepolia's public RPC is polled once a second.
+// by default. Arbitrum Sepolia's public RPC is polled once a second. `rpcEnv` names the variable
+// that holds the operator's own RPC for the network, a provider's URL with its key (plan M5.27).
 export const NETWORKS = {
   local: { chainId: 31337, rpc: "http://127.0.0.1:8545", pollingMs: 100 },
   "nitro-devnode": { chainId: 412346, rpc: "http://127.0.0.1:8547", pollingMs: 100 },
-  "arbitrum-sepolia": { chainId: 421614, rpc: "https://sepolia-rollup.arbitrum.io/rpc", pollingMs: 1_000 },
+  "arbitrum-sepolia": { chainId: 421614, rpc: "https://sepolia-rollup.arbitrum.io/rpc", rpcEnv: "ARBITRUM_SEPOLIA_RPC_URL", pollingMs: 1_000 },
 };
 // The chains that exist only while their node runs: the only ones for mocks.
 export const LOCAL_NETWORKS = ["local", "nitro-devnode"];
@@ -75,6 +79,24 @@ export function buildContracts() {
       artifactOf(name),
     ]),
   );
+}
+
+/**
+ * The RPC URL the scripts use on `network`: `flag`, the --rpc option, when given; else the
+ * operator's RPC in the network's variable of `env` when it is set and not empty; else the
+ * network's public RPC. Any URL but the public one may embed a key, so from then on this process
+ * prints it only redacted (redact.mjs).
+ */
+export function rpcOf(network, flag, env = process.env) {
+  const known = NETWORKS[network];
+  if (!known) throw new Error(`unknown network ${network}: expected one of ${Object.keys(NETWORKS).join(", ")}`);
+  const operator = known.rpcEnv === undefined ? "" : (env[known.rpcEnv] ?? "").trim();
+  const [url, label] = flag !== undefined ? [flag, "the --rpc URL"] : operator !== "" ? [operator, `$${known.rpcEnv}`] : [known.rpc, undefined];
+  if (label !== undefined && url !== known.rpc) {
+    if (!URL.canParse(url)) throw new Error(`${label} is not a URL`);
+    redactFromOutput(url, label);
+  }
+  return url;
 }
 
 /** A provider that refuses any chain but the network's, with no read cache between transactions. */
@@ -286,7 +308,7 @@ async function main() {
     );
   }
   const network = values.network;
-  const rpc = values.rpc ?? NETWORKS[network]?.rpc;
+  const rpc = rpcOf(network, values.rpc);
   const provider = await connect(network, rpc);
   const deployerKey = network === "local" ? undefined : privateKeyOf("DEPLOYER_KEY", process.env.DEPLOYER_KEY, network);
   // No child needs it from the environment: the Stylus build runs third-party build scripts.

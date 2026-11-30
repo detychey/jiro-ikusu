@@ -77,6 +77,12 @@ describe("a committed run's journals", () => {
     expect(await committedJournals(contracts, provider, core, 7n)).toEqual({ transaction: COMMIT_HASH, source: "its commitRun call", journals: JOURNALS });
   });
 
+  it("read the commit's log through the log provider when one is given", async () => {
+    const { contracts, provider } = chain(CHALLENGE_ADDRESS, commitRun(7n));
+    const withoutLogs = { ...(provider as object), getLogs: async () => [] } as never;
+    expect((await committedJournals(contracts, withoutLogs, core, 7n, { logProvider: provider })).transaction).toBe(COMMIT_HASH);
+  });
+
   it("come from the call a smart account embeds", async () => {
     const { contracts, provider } = chain(FORWARDER_ADDRESS, execute(commitRun(7n)));
     expect((await committedJournals(contracts, provider, core, 7n)).source).toBe("a commitRun call embedded in it");
@@ -98,5 +104,22 @@ describe("a committed run's journals", () => {
     const trace = { to: CHALLENGE_ADDRESS, input: commitRun(7n, other) };
     const { contracts, provider } = chain(CHALLENGE_ADDRESS, commitRun(7n, other), trace);
     await expect(committedJournals(contracts, provider, core, 7n)).rejects.toThrow("has no commitRun call of run 7 that matches its commitment");
+  });
+});
+
+describe("a committed run's journals from the season index", () => {
+  const INDEXED_HASH = `0x${"1d".repeat(32)}`;
+
+  it("are kept when they match the stored commitment, without reading the chain's logs", async () => {
+    const { contracts, provider } = chain(CHALLENGE_ADDRESS, "0x");
+    const indexed = { transaction: INDEXED_HASH, to: CHALLENGE_ADDRESS, input: commitRun(7n) };
+    expect(await committedJournals(contracts, provider, core, 7n, { indexed })).toEqual({ transaction: INDEXED_HASH, source: "its commitRun call", journals: JOURNALS });
+  });
+
+  it("are passed over for the chain's when they do not match the stored commitment", async () => {
+    const other = [...JOURNALS.slice(1), JOURNALS[0] as string];
+    const { contracts, provider } = chain(CHALLENGE_ADDRESS, commitRun(7n));
+    const indexed = { transaction: INDEXED_HASH, to: CHALLENGE_ADDRESS, input: commitRun(7n, other) };
+    expect(await committedJournals(contracts, provider, core, 7n, { indexed })).toEqual({ transaction: COMMIT_HASH, source: "its commitRun call", journals: JOURNALS });
   });
 });

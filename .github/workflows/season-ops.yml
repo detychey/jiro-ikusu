@@ -7,7 +7,8 @@
 # (docs/SEASON_RUNBOOK.md). They sign with TESTER_KEY: anyone may close, withdraw and play, so the
 # operator's key never reaches Actions. Nothing here proves a run: a whole run takes hours on a CPU
 # (docs/DEPLOYMENT.md), and the operator settles from its own machine (web/scripts/settle.mjs). On
-# PRs that touch season.mjs or this file: the read-only status, with no secret. A run that may send
+# PRs that touch season.mjs or this file: the read-only status, with no secret. The scripts read the
+# chain through the ARBITRUM_SEPOLIA_RPC_URL secret when it is set, and the public RPC otherwise. A run that may send
 # transactions is never cancelled. Never a required check.
 name: season-ops
 
@@ -36,6 +37,9 @@ jobs:
         shell: bash
     env:
       BOT_SEASON: testnet-1
+      # The operator's RPC (plan M5.27), a provider URL with its key, which Actions masks in the log;
+      # empty on a pull request, or while the secret is unset, and the scripts then read the public RPC.
+      ARBITRUM_SEPOLIA_RPC_URL: ${{ github.event_name != 'pull_request' && secrets.ARBITRUM_SEPOLIA_RPC_URL || '' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:

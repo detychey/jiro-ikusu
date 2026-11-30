@@ -17,6 +17,8 @@ export interface Network {
   featuredFaucet?: Faucet;
   /** The faucets the Challenge page lists when the wallet cannot pay a run; none on a mainnet. */
   faucets?: readonly Faucet[];
+  /** The season index's API (plan M5.28; docs/INDEXER.md), a cache the chain checks; none on a local chain. */
+  seasonIndexUrl?: string;
 }
 
 export const ARBITRUM_SEPOLIA: Network = {
@@ -29,6 +31,7 @@ export const ARBITRUM_SEPOLIA: Network = {
   faucetUrl: "https://docs.arbitrum.io/chain-info#faucet-list",
   featuredFaucet: ALCHEMY_FAUCET,
   faucets: ARBITRUM_SEPOLIA_FAUCETS,
+  seasonIndexUrl: "https://jiro-ikusu.win/api/index",
 };
 
 /** The anvil chain of scripts/contracts/localnet.mjs, on its default port. */

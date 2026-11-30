@@ -19,6 +19,10 @@ Round F2 creates two testnet-only keys and sets them as cloud-environment variab
 - **Separate.** The preflight fails if the two are the same account.
 - **Privileged.** The deployer stays the operator of this `Season` for good, and its treasury is immutable: keep the key for M5.5 and M5.6, which settle runs and open the next season.
 
+### RPC
+
+The scripts read Arbitrum Sepolia through the public RPC, `https://sepolia-rollup.arbitrum.io/rpc`, unless `ARBITRUM_SEPOLIA_RPC_URL` holds the operator's own provider URL (plan M5.27); `--rpc` wins over both. The provider is Alchemy's free plan (owner, 2026-11-30): `https://arb-sepolia.g.alchemy.com/v2/<key>`. Its free tier caps one `eth_getLogs` at 10 blocks on Arbitrum (measured on 2026-11-30: 500, 2,000 and 10,000 blocks are refused with code -32600), so the split is by method: `settle.mjs` sends `eth_getLogs` to the public RPC, in calls of 10,000 blocks, and everything else, `eth_call`, blocks, transactions, receipts and gas, to Alchemy. `logChunkBlocksOf` in `web/src/chain/logs.ts` holds the blocks per call of each RPC, 10 for Alchemy's endpoint: on a paid plan, remove that entry and the logs go to Alchemy too. Alchemy also takes the key in an `Authorization: Bearer` header with no key in the URL, `https://arb-sepolia.g.alchemy.com/v2/`, where a proxy injects the header, as a cloud session's network secret does (checked from the operator's container on 2026-11-30). The URL embeds the provider's key, so it is a secret: set it in the environment, never on a command line, and the scripts print it only as `<$ARBITRUM_SEPOLIA_RPC_URL>`, error messages included (`scripts/contracts/redact.mjs`). `season-ops.yml` passes the repository secret of the same name, and reads the public RPC while it is unset. The web pages read the public RPC, and the season's history is to come from an indexer (plan M5.28).
+
 ### Funding
 
 Measured on the fork ([§5](#5-fork-rehearsal)), priced at Arbitrum Sepolia's base fee of 0.02 gwei (`cast base-fee`, block 325,487,918, 2026-11-03). Sepolia's `ArbGasInfo.getPricesInWei()` prices L1 calldata at 0 wei per byte today, and `NodeInterface.gasEstimateL1Component` returns 0 L1 gas for the full six-journal commit's 49,604 calldata bytes, so the L2 gas is the whole cost:
@@ -418,3 +422,23 @@ The five transactions used 7,600,680 gas and cost 0.0001520 ETH at 0.0200 gwei. 
 - **Sourcify and solvency.** All four sources are an `exact_match` on Sourcify, creation and runtime (`bash scripts/contracts/sourcify.sh`). `isSolvent()` is true, and `preflight.mjs --check-solvent` reads `ready: yes`.
 - **The fixtures on generation 4:** `verify-proof.mjs --fixture challengeRun` reads `verifyRun accepts the proof: run score 34590`, and `--fixture run` reads run score 28. These estimates (764,453 and 595,152 gas) include L1 calldata gas, which generation 3's 451,504 and 417,132 mostly did not.
 - **`season.mjs status`** passes at block 333,748,410 (exit 0). It reads the stops of generations 4, 3 and 2 as `PASS`. Generation 1's reads `FAIL`, which is allowed because testnet-0, its only season, is closed.
+
+## 11. The season index
+
+The season index Worker, `jiro-ikusu-index` ([`INDEXER.md`](INDEXER.md), plan M5.28), deploys with the site. It holds no secret.
+
+- **Deploy.** On every push to `main`, after the Pages deploy, `scripts/deploy/deploy.sh` creates the D1 database `jiro-ikusu-index` if it is missing, applies [`web/indexer/migrations/`](../web/indexer/migrations/) with `wrangler d1 migrations apply jiro-ikusu-index --remote`, then deploys the Worker with its cron, every minute, and its route `jiro-ikusu.win/api/index/*`. A pull request only bundles it (`wrangler deploy --dry-run`). `CLOUDFLARE_API_TOKEN` needs, beyond Pages and DNS, D1 Edit and Workers Scripts Edit on the account and Workers Routes Edit on the `jiro-ikusu.win` zone.
+- **Check.** `curl -s https://jiro-ikusu.win/api/index/head` gives the last block indexed and its `blockTimestamp`, which should trail the chain by about a minute once the backfill is done. The Worker's logs (Cloudflare dashboard: Workers, `jiro-ikusu-index`, Logs) print each step: `indexed` with its block range, `up to date`, or `rewound`. A step that fails throws, and the next one retries from the same cursor. Each step also records its outcome in the `step_status` table, its summary or its error, and while no block is stored the head's answer names the last step's error, so that a failing step shows without the dashboard.
+- **Rebuild from scratch,** after a change to the schema's meaning, to the start block (`START_BLOCK`, or an `openBlocks` entry older than the index), or to the events indexed: reset the cursor and the rows, and the next steps index again from the start block, about an hour for Arbitrum Sepolia's four generations. Until then the season page finds the index behind or its totals short, and reads the chain.
+
+  ```bash
+  npm ci --ignore-scripts --prefix scripts/deploy
+  scripts/deploy/node_modules/.bin/wrangler d1 execute jiro-ikusu-index --remote --config web/indexer/wrangler.toml \
+    --command "DELETE FROM events; DELETE FROM commit_transactions; DELETE FROM cursor;"
+  ```
+
+  wrangler needs `wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. The same reset is `resetIndex` in [`web/indexer/store.ts`](../web/indexer/store.ts), which a reorg below the start block runs.
+
+- **A new schema** is a new migration file, `0002_…sql`, never an edit of an applied one; deploy.sh applies it before the Worker that needs it. If its rows come from logs already indexed, rebuild after it.
+- **A new generation** of `deployments/arbitrum-sepolia.json` is indexed once the site deploys with it: the Worker bundles the record. A generation deployed after the cursor needs no rebuild.
+- **Another network,** such as Arbitrum One: an `[env.<name>]` in [`web/indexer/wrangler.toml`](../web/indexer/wrangler.toml) with its vars, database and route, deployed with `--env <name>` ([`INDEXER.md`](INDEXER.md#other-networks)).

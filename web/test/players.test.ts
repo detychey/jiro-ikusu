@@ -8,7 +8,7 @@ import { CHALLENGE_ABI } from "../src/chain/bindings/Challenge";
 import { SEASON_ABI } from "../src/chain/bindings/Season";
 import type { Contracts } from "../src/chain/contracts";
 import { byPrize, type PlayerRow, runsByPlayer, seasonPlayers } from "../src/chain/players";
-import { eventLogs, firstBlockAt } from "../src/chain/logs";
+import { eventLogs, firstBlockAt, LOG_CHUNK_BLOCKS, logChunkBlocksOf } from "../src/chain/logs";
 
 const SEASON = new Interface(SEASON_ABI);
 const CHALLENGE = new Interface(CHALLENGE_ABI);
@@ -26,12 +26,17 @@ interface Logged {
   data: string;
 }
 
-/** A node with TIMESTAMPS' blocks and `logs`, which records the block range of each eth_getLogs. */
+/** A node with TIMESTAMPS' blocks and `logs`, which records the block range of each eth_getLogs
+ *  and the number of each block read. */
 function fakeNode(logs: Logged[] = []) {
   const ranges: [number, number][] = [];
+  const blocksRead: number[] = [];
   const provider = {
     getBlockNumber: async () => TIMESTAMPS.length - 1,
-    getBlock: async (n: number) => (TIMESTAMPS[n] === undefined ? null : { timestamp: TIMESTAMPS[n] }),
+    getBlock: async (n: number) => {
+      blocksRead.push(n);
+      return TIMESTAMPS[n] === undefined ? null : { timestamp: TIMESTAMPS[n] };
+    },
     getLogs: async ({ address, topics, fromBlock, toBlock }: { address: string; topics: (string | null)[]; fromBlock: number; toBlock: number }) => {
       ranges.push([fromBlock, toBlock]);
       return logs
@@ -40,7 +45,7 @@ function fakeNode(logs: Logged[] = []) {
         .map((log, index) => ({ ...log, index, transactionHash: `0x${"00".repeat(32)}` }) as unknown as Log);
     },
   };
-  return { provider, ranges };
+  return { provider, ranges, blocksRead };
 }
 
 function seasonLog(blockNumber: number, name: string, args: unknown[]): Logged {
@@ -82,6 +87,38 @@ describe("blocks and logs", () => {
 
   it("finds the block of an exact timestamp", async () => {
     expect(await firstBlockAt(fakeNode().provider as never, 1_200n)).toBe(20);
+  });
+
+  it("finds the first block at a timestamp from a given block", async () => {
+    expect(await firstBlockAt(fakeNode().provider as never, 1_205n, { from: 15 })).toBe(21);
+  });
+
+  it("reads no block before the given block", async () => {
+    const { provider, blocksRead } = fakeNode();
+    await firstBlockAt(provider as never, 1_205n, { from: 15 });
+    expect(Math.min(...blocksRead)).toBeGreaterThanOrEqual(15);
+  });
+
+  it("finds a block near the given block", async () => {
+    expect(await firstBlockAt(fakeNode().provider as never, 1_235n, { from: 20, near: true })).toBe(24);
+  });
+
+  it("reads a few blocks to find one near the given block", async () => {
+    const { provider, blocksRead } = fakeNode();
+    await firstBlockAt(provider as never, 1_235n, { from: 20, near: true });
+    expect(blocksRead.length).toBeLessThanOrEqual(5);
+  });
+
+  it("finds no block past the latest when searching near the given block", async () => {
+    expect(await firstBlockAt(fakeNode().provider as never, 5_000n, { from: 95, near: true })).toBe(100);
+  });
+
+  it("reads 10 blocks a call from Alchemy's Arbitrum Sepolia endpoint, whose free tier caps them", () => {
+    expect(logChunkBlocksOf("https://arb-sepolia.g.alchemy.com/v2/")).toBe(10);
+  });
+
+  it("reads LOG_CHUNK_BLOCKS a call from the public RPC", () => {
+    expect(logChunkBlocksOf("https://sepolia-rollup.arbitrum.io/rpc")).toBe(LOG_CHUNK_BLOCKS);
   });
 
   it("reads logs in chunks of blocks", async () => {
@@ -136,6 +173,12 @@ describe("a season's players", () => {
     const { provider, ranges } = fakeNode(logs);
     await seasonPlayers(fakeContracts(tallies, 18n, 110_000n), provider as never, 1n);
     expect(Math.min(...ranges.map(([from]) => from))).toBe(20);
+  });
+
+  it("reads from the season's recorded open block, without searching for it", async () => {
+    const { provider, ranges, blocksRead } = fakeNode(logs);
+    await seasonPlayers(fakeContracts(tallies, 18n, 110_000n), provider as never, 1n, { openBlock: 20 });
+    expect({ from: Math.min(...ranges.map(([from]) => from)), blocksRead }).toEqual({ from: 20, blocksRead: [] });
   });
 
   it("reads Season's state at the block its logs stop at", async () => {

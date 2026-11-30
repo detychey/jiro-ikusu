@@ -1,8 +1,8 @@
 # Jiro-ikusu implementation plan
 
-**Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
+**Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 89 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 92 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 24. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 27. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -118,7 +118,8 @@ Each work item block has these fields:
 
   | Secret | Store | Used by | Set in round (§13) | First item |
   |---|---|---|---|---|
-  | `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the account, DNS Edit on the `jiro-ikusu.win` zone), `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions repository secrets | `pages.yml` | A1 | M2.2 |
+  | `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the account, DNS Edit on the `jiro-ikusu.win` zone; from M5.23 also Workers Scripts Edit on the account and Workers Routes Edit on the zone), `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions repository secrets | `pages.yml` | A1 | M2.2 |
+  | `FEEDBACK_TO`, the feedback inbox | A secret of the `jiro-ikusu-feedback` Worker, set in the Cloudflare dashboard; never in GitHub | `web/feedback/` | M5.23 | M5.23 |
   | `DEPLOYER_KEY` | Cloud-environment variable; on the operator's proving machine for M5.6 | `scripts/contracts/deploy.mjs` in the container; `season.mjs open`; `web/scripts/settle.mjs` | F2 | M4.14 |
   | `TESTER_KEY` | Cloud-environment variable; also an Actions secret for `season-ops.yml` | e2e on Sepolia; `season.mjs` close, withdraw and claim; bot runs | F2 | M4.14, M5.8 |
   | Prover-network credential (name set by the framework) | Cloud-environment variable; also an Actions secret if a workflow proves | `prove`, `settle.mjs` | B3 or F0; G2 for the Actions secret | M4.8, M4.10 |
@@ -2147,9 +2148,12 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
 | M5.22 | Challenge as the landing page | M5.21 | S | Merge right after testnet-1's open |
+| M5.23 | Feedback form | M5.21 | M | Enable Email Routing, verify the inbox, widen the deploy token and set the Worker's secret |
 | M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
 | M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 (round F8) |
 | M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
+| M5.27 | RPC load: the operator's RPC and the season's open block | M5.25 | S | Create an Alchemy key; set the Actions secret `ARBITRUM_SEPOLIA_RPC_URL` (round G5) |
+| M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2213,6 +2217,7 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 #### M5.3 Settlement, season pages, replay of committed runs
 
 - **Goal:** verify-by-exception settlement from the dApp, a leaderboard without an indexer, and every committed run replayable from chain data.
+- **Amended on 2026-11-30 (README §13 D24):** the owner reversed "without an indexer" for history reads: "yes, go ahead with the indexer, I guess this will be useful for the posttestnet version too", and "redirect the RPC work to a Cloudflare-hosted copy of the season's history (an indexer), with the chain kept as the referee". M5.28 builds the season index; the season page reads its players from it when it checks out against `Season`, and keeps this item's chunked `eth_getLogs` scan as its fallback, and `settle.mjs` keeps the chain scan as its default.
 - **Size:** built, this item came out at L, about 1,940 changed lines, within L's 2,000: the settlement's fallback and retries, the trace path of the calldata loader, and the end-to-end season of two players, with its close and claims, are most of it.
 - **Deliverables:**
   - `web/src/pages/settle.ts`, for the backend in `deployments/<network>.json`:
@@ -2573,6 +2578,19 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** merge right after testnet-1 opens (Mon 30 Nov 2026, 18:00 UTC), so the landing switches with the season.
 
+#### M5.23 Feedback form
+
+- **Goal:** testers send feedback from the site, mailed to the owner's inbox, beside GitHub issues.
+- **Why:** filed on 2026-11-29. The owner asked for a simple feedback form on the website whose submissions are emailed to a spare inbox of theirs, during the testnet seasons.
+- **Deliverables:**
+  - `web/feedback.html` and `web/src/pages/feedback.ts`, in `vite.config.ts`'s pages and in the header bar's nav of every page: a message, an optional contact, and the page, season and run as hidden fields (owner, 2026-11-30: "we don't need the fields Page Season Run id"), filled in from the Challenge and Season pages' Feedback link (`linkFeedback`) or the referring page; it checks the fields with the server's rules before it posts, and shows the server's error;
+  - `web/feedback/`: the checks (`form.ts`: length caps, plain text, no control characters, no HTML, no unknown field, a honeypot) and the Worker (`handler.ts`, `worker.ts`, `wrangler.toml`) on the route `jiro-ikusu.win/api/feedback`: POST from the site's origin only, a per-address rate limit, a plain-text email with fixed headers from `feedback@jiro-ikusu.win` through Email Routing's `send_email` binding to the inbox of the `FEEDBACK_TO` secret, which no file, log of CI or answer names; Pages Functions cannot bind `send_email`, so it is a Worker;
+  - `scripts/deploy/deploy.sh` deploys the Worker on pushes to `main`, and `pages.yml`'s deploy job checks out `web/feedback/`;
+  - links from the About page and `docs/TESTNET.md` §5; the nav in `docs/STYLE_GUIDE.md` §8 and `web/README.md`; the token's scopes in §1.3.
+- **Done when:** the web typecheck, lint, tests and build pass, `preview-files.mjs` and the brand check too; unit tests cover the checks and the handler with the binding stubbed, and that no answer or header carries the inbox; a Playwright test sends the form with `/api/feedback` stubbed and sees its success and its error, on chromium and chromium-phone; `wrangler deploy --dry-run` bundles the Worker with its bindings; the page renders without horizontal scroll at 1280 and 390 px; **(user)** a message sent from `jiro-ikusu.win/feedback.html` after the merge reaches the inbox.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `scripts/deploy/node_modules/.bin/wrangler deploy --config web/feedback/wrangler.toml --dry-run`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** in the Cloudflare dashboard, before the merge: enable Email Routing on `jiro-ikusu.win`, add and verify the inbox as a destination address, and add Workers Scripts Edit and Workers Routes Edit (on the zone) to the deploy token; after the first deploy on `main`, set the `FEEDBACK_TO` secret on the `jiro-ikusu-feedback` Worker. The steps are in the PR body.
+
 #### M5.24 Rules version 6: no commit (X)
 
 - **Goal:** the commit control X is removed from the game: a level ends only when it is cleared, at its time limit or work budget, or when its last life is lost, which still scores zero (D5).
@@ -2608,6 +2626,33 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the run's cost, the "can pay a run" check and the panel's text; `preview-files.mjs absent` and the brand check pass; a Playwright test on chromium and chromium-phone connects a stubbed wallet at 0 ETH and sees the panel, with enough for a run and sees none, and after "I've got funds" sees it go; the panel renders without horizontal scroll at 1280 and 390 px.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
+
+#### M5.27 RPC load: the operator's RPC and the season's open block
+
+- **Goal:** the operator's scripts read Arbitrum Sepolia through the operator's own provider, within its free tier, and every reader of a season's logs starts at the season's open block instead of searching for it, so that testnet-1's settlement and pages make fewer calls to a rate-limited RPC.
+- **Why:** filed on 2026-11-30, the day testnet-1 opens. Everything read Arbitrum Sepolia through its public RPC. Past events are read with `eth_getLogs` in chunks of 10,000 blocks from the season's first block, which `firstBlockAt` found in about 30 `getBlock` calls; at about 4 blocks a second, a 96-hour season is about 1.4 million blocks, and the owner expected rate limits to bite quickly. The owner chose Alchemy's free plan as the provider (2026-11-30); its free tier caps `eth_getLogs` at 10 blocks on Arbitrum. The owner then chose a Cloudflare-hosted indexer for the season's history (M5.28), so the web pages keep the public RPC and this item has no RPC proxy.
+- **Deliverables:**
+  - **The operator's RPC:** `rpcOf` in `scripts/contracts/deploy.mjs`: the scripts of `scripts/contracts/` and `web/scripts/settle.mjs` read Arbitrum Sepolia through `ARBITRUM_SEPOLIA_RPC_URL` when it is set and not empty, the public RPC otherwise, `--rpc` winning over both; a URL other than the public one is printed only redacted, the fatal error included (`scripts/contracts/redact.mjs`); `season-ops.yml` passes the secret of the same name, except on pull requests;
+  - **The split:** `logChunkBlocksOf` in `web/src/chain/logs.ts`, the blocks one `eth_getLogs` call may span on an RPC: 10 on Alchemy's Arbitrum Sepolia endpoint, 10,000 elsewhere. `settle.mjs` sends `eth_getLogs` to the public RPC in calls of 10,000 blocks when its RPC takes fewer, and every other call to its RPC;
+  - **The open block:** `season.mjs open` records the block of the `open` transaction in the newest generation's optional `openBlocks` (`deployments/README.md`); the web's deployment record reads it, the season page reads the season's logs from it, and the replay viewer and `settle.mjs` search a run's commit block from it; `firstBlockAt` stays for older seasons, and finds the commit's last block a few blocks on, not by a search of the whole chain;
+  - `web/README.md`, `deployments/README.md`, `docs/DEPLOYMENT.md` §1 and `docs/SEASON_RUNBOOK.md` §1 and §3.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of `openBlocks`, `firstBlockAt` from a block, `logChunkBlocksOf` and the log provider; the contract scripts' tests pass, with tests of `rpcOf`, its redaction and `openBlocks`; `ci.yml` is green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8546 --players 2 --settle --backend zk` on `localnet.mjs --up --backend zk --port 8546`.
+- **Skills:** `indexing`. **README:** none. **Needs user:** create an Alchemy key on the free plan (the owner's choice, 2026-11-30) and set the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL` to `https://arb-sepolia.g.alchemy.com/v2/<key>` (round G5). Without it, the scripts read the public RPC as before.
+
+#### M5.28 The season index: a Cloudflare copy of the season's history, with the chain as the referee
+
+- **Goal:** the season page and the operator's settlement read the season's history from a season index on Cloudflare instead of scanning Arbitrum's logs, while every outcome still comes from the chain.
+- **Size:** built, about 2,050 changed lines, just over L's 2,000; its tests are a third of it. It stays one item: the Worker, its readers and its fallback are one trust model, which no half of it would test.
+- **Why:** filed on 2026-11-30, the day testnet-1 opens. Every season-page load and every settlement pass scanned the season's logs in chunks of 10,000 blocks through the public RPC, well over 100 calls each over a 14-day season, and Alchemy's free tier caps `eth_getLogs` at 10 blocks. The owner: "yes, go ahead with the indexer, I guess this will be useful for the posttestnet version too", and "redirect the RPC work to a Cloudflare-hosted copy of the season's history (an indexer), with the chain kept as the referee" (README §13 D24). It reverses M5.3's "without an indexer" for history reads; M5.27's operator RPC and open blocks stay for the reads that remain on the chain, and the index starts at the seasons' open blocks.
+- **Deliverables:**
+  - `web/indexer/`: a Cloudflare Worker, `jiro-ikusu-index`, with a cron step every minute that follows Arbitrum Sepolia from a cursor stored in D1 to 64 blocks behind the head, in `eth_getLogs` calls of 10,000 blocks over the `Season` and `Challenge` of every generation of `deployments/arbitrum-sepolia.json`, from the earliest season's open block: its `openBlocks` (M5.27), or `START_BLOCK` for a season opened before them; it stores `RunStarted`, `RunRevealed`, `RunCommitted`, `RunSettled`, `RunLate`, `SeasonOpened`, `TicketsAdded`, `SeasonClosed` and `Claimed`, the earlier shapes of generations 1 and 2 included, keyed by (txHash, logIndex) and inserted or ignored, and each commit transaction's input; it rewinds when the cursor's block hash changes; the D1 migration; a read-only JSON API under `jiro-ikusu.win/api/index/` (head, a season's totals and players, a player's runs, a run with its commit, a season's commits), readable from any origin, cached 15 s;
+  - `web/src/chain/seasonIndex.ts`: the season page's players from the index when its head trails the chain by at most 300 s and its totals of games and tickets equal `Season`'s at its head block, with every tally and prize read from `Season`, and the chain scan otherwise, with the reason under the table; `calldata.ts` takes a commit transaction from the index and keeps its journals only if they match the onchain commitment, reading the chain otherwise; `settle.mjs --from-index`, the chain scan staying the default;
+  - `scripts/deploy/deploy.sh` and `pages.yml`: on `main`, the D1 database created if missing, the migrations applied and the Worker deployed; on a pull request, the Worker bundled;
+  - `docs/INDEXER.md`, what the index is and is not; `docs/DEPLOYMENT.md` §11, deploying it and rebuilding it from scratch; `docs/SEASON_RUNBOOK.md` §1 and §3, its daily check and its use in settlement; `web/README.md`; README §13 D24.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of the indexer's log decoding, cursor, chunking, reorg rewind, idempotent writes and API handlers on an in-memory stand-in for D1 (`node:sqlite`), and of the page's fallback on a mismatch, a stale index, an unreachable index and an error answer; the contract scripts' tests pass; `pages.yml`'s deploy job bundles the Worker on this PR; `ci.yml` and `pages.yml` are green; **(user)** after the merge, `https://jiro-ikusu.win/api/index/head` answers and trails the chain by about a minute once the backfill is done.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/indexer/wrangler.toml --outdir <dir>`; locally, `wrangler dev --test-scheduled` on a local D1 against Arbitrum Sepolia, then `curl /__scheduled` and `/api/index/head`.
+- **Skills:** `indexing`, `frontend-ux`. **README:** §13 D24. **Needs user:** give `CLOUDFLARE_API_TOKEN` D1 Edit and Workers Scripts Edit on the account and Workers Routes Edit on the `jiro-ikusu.win` zone before merging (round G6), so that the deploy on `main` creates the database and deploys the Worker; no secret, the public RPC serving the logs.
 
 ## 11. Decision schedule
 
@@ -2820,6 +2865,8 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
   - At mid-season and after the end, settle on a rented GPU as the runbook says: `settle.mjs --export`, `prove-runs.sh` on the GPU, then `settle.mjs` with the proofs, until nothing is left to settle, before end plus grace.
   - After the close, check the report.
 - [ ] **G4** (M5.13 ready, after testnet-1): approve the settlement-cost design, hashes-only settlement, aggregation, the prover fee and the x402 proof endpoint, by merging M5.13.
+- [ ] **G5** (M5.27 ready; does not gate the season): create an Alchemy key on the free plan, with Arbitrum Sepolia enabled (the owner's choice, 2026-11-30; M5.27's PR compares the free tiers), then add `https://arb-sepolia.g.alchemy.com/v2/<key>` as the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL`. On the operator's machine, export the URL as `ARBITRUM_SEPOLIA_RPC_URL` before `settle.mjs`, or, where a network secret injects `Authorization: Bearer <key>` for `arb-sepolia.g.alchemy.com`, `https://arb-sepolia.g.alchemy.com/v2/` with no key in it.
+- [ ] **G6** (M5.28 ready; does not gate the season): give `CLOUDFLARE_API_TOKEN` D1 Edit and Workers Scripts Edit on the account, and Workers Routes Edit on the `jiro-ikusu.win` zone, then merge M5.28: the deploy on `main` creates the D1 database `jiro-ikusu-index`, applies its migration and deploys the Worker `jiro-ikusu-index` on `jiro-ikusu.win/api/index/*`. It needs no secret. About an hour later, once it has caught up, `https://jiro-ikusu.win/api/index/head` trails the chain by about a minute, and the season page says "Players from the season index".
 
 ### Round H: phone version
 

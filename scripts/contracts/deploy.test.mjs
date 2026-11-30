@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { NETWORKS, deployContracts, parseStylusDeploy, privateKeyOf, riscZeroVerifierOf } from "./deploy.mjs";
+import { NETWORKS, deployContracts, parseStylusDeploy, privateKeyOf, riscZeroVerifierOf, rpcOf } from "./deploy.mjs";
 
 const ADDRESS = "0xA6E41fFD769491a42A6e5Ce453259b93983a22EF";
 const DEPLOY_TX = `0x${"11".repeat(32)}`;
@@ -55,4 +59,42 @@ test("ZkReferee on arbitrum-sepolia calls RISC Zero's emergency stop over its 3.
 
 test("ZkReferee on Arbitrum One would call RISC Zero's emergency stop over its 3.1 Groth16 verifier", () => {
   assert.equal(riscZeroVerifierOf(42161), "0x5144A37e65fd032F628663Cb21E16490378a8630");
+});
+
+const SECRET_RPC = "https://arbitrum-sepolia.example.invalid/v3/0123456789abcdef0123456789abcdef";
+
+/** Runs `body` in a child node with rpcOf imported and ARBITRUM_SEPOLIA_RPC_URL set to `url`; returns its exit status and output. */
+function childWithRpc(url, body) {
+  const dir = mkdtempSync(join(tmpdir(), "rpc-of-test-"));
+  const script = join(dir, "child.mjs");
+  writeFileSync(script, `import { rpcOf } from ${JSON.stringify(new URL("./deploy.mjs", import.meta.url).href)};\n${body}\n`);
+  const child = spawnSync(process.execPath, [script], { env: { ...process.env, ARBITRUM_SEPOLIA_RPC_URL: url }, encoding: "utf8" });
+  rmSync(dir, { recursive: true, force: true });
+  return { status: child.status, output: child.stdout + child.stderr };
+}
+
+test("rpcOf takes the public RPC when the operator's variable is empty", () => {
+  assert.equal(rpcOf("arbitrum-sepolia", undefined, { ARBITRUM_SEPOLIA_RPC_URL: " " }), NETWORKS["arbitrum-sepolia"].rpc);
+});
+
+test("rpcOf takes the --rpc URL over the operator's variable", () => {
+  assert.equal(rpcOf("arbitrum-sepolia", NETWORKS["arbitrum-sepolia"].rpc, { ARBITRUM_SEPOLIA_RPC_URL: SECRET_RPC }), NETWORKS["arbitrum-sepolia"].rpc);
+});
+
+test("rpcOf takes the operator's variable when it is set", () => {
+  const { output } = childWithRpc(SECRET_RPC, "process.stdout.write(String(rpcOf('arbitrum-sepolia') === process.env.ARBITRUM_SEPOLIA_RPC_URL));");
+  assert.equal(output, "true");
+});
+
+test("rpcOf refuses an operator's variable that is not a URL, without quoting it", () => {
+  const { status, output } = childWithRpc("not a url 0123456789abcdef", "rpcOf('arbitrum-sepolia');");
+  assert.ok(status !== 0 && output.includes("$ARBITRUM_SEPOLIA_RPC_URL is not a URL") && !output.includes("0123456789abcdef"), output);
+});
+
+test("the operator's RPC URL and its key are redacted from what a script prints, its fatal error included", () => {
+  const { status, output } = childWithRpc(
+    SECRET_RPC,
+    "const url = rpcOf('arbitrum-sepolia'); console.log(url); console.error(new URL(url).pathname); const error = new Error('failed: ' + url); error.info = { requestUrl: url }; throw error;",
+  );
+  assert.ok(status === 1 && output.includes("<$ARBITRUM_SEPOLIA_RPC_URL>") && !output.includes("0123456789abcdef"), output);
 });

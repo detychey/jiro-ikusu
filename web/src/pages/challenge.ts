@@ -28,7 +28,7 @@ import {
 import { type Core, hex } from "../core";
 import { CaptureEffects } from "../effects";
 import { CONTROLS, HeldKeys, loadBindings } from "../input";
-import { downloadJson, element, exclusive, fitField, loadCore, messageOf, pending, percent, showFacts, showHud } from "../page";
+import { downloadJson, element, exclusive, fitField, linkFeedback, loadCore, messageOf, pending, percent, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
 import { buyRun, continueRun, playUnfinished, type RunEnv, SeasonChanged } from "../run/flow";
 import type { Margin } from "../run/play";
@@ -243,6 +243,7 @@ export function mount(): void {
     const accepting = await acceptingSeason(contracts.season, env.provider);
     const state = await contracts.season.seasons(accepting.number);
     const { number, runFee, end, params } = accepting;
+    if (active === undefined) linkFeedback({ season: number });
     const { rulesVersion, rakeBp, grace, commitSlack } = params;
     const facts = { number, runFee, end, rulesVersion, rakeBp, grace, commitSlack, fees: state.fees, games: state.games, tickets: state.tickets };
     showFacts(
@@ -278,6 +279,7 @@ export function mount(): void {
       keys.clear();
       show("run-error", "");
       show("run-status", `Run ${record.runId} of season ${record.season}`);
+      linkFeedback({ season: record.season, run: record.runId });
       try {
         const done = await continueRun(env, record);
         if (done.commit !== undefined) showOutcomes(env, done);

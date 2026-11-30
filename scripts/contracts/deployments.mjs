@@ -1,6 +1,7 @@
 // The deployment records of deployments/README.md: assertDeploymentRecord checks a record against
 // the schema, prependGeneration adds a generation in front of a record's earlier ones, which it
-// keeps unchanged, and recordSeason adds a season number to the newest generation. Usage: node deployments.mjs <deployments/<network>.json>...
+// keeps unchanged, and recordSeason adds a season number, and the block of its open, to the newest
+// generation. Usage: node deployments.mjs <deployments/<network>.json>...
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,16 +11,18 @@ export const BACKENDS = ["mock", "stylus", "zk"];
 export const CONTRACT_KEYS = ["ArbSys", "ArbBlockhashEntropy", "Referee", "Season", "Challenge"];
 const ACCOUNT_KEYS = ["operator", "treasury"];
 const GENERATION_KEYS = ["deployedAt", "sourceCommit", "backend", ...ACCOUNT_KEYS, ...CONTRACT_KEYS, "seasons"];
+// Generations whose seasons opened before plan M5.27 have no openBlocks.
+const OPTIONAL_GENERATION_KEYS = ["openBlocks"];
 const RECORD_KEYS = ["network", "chainId", "generations"];
 
 function fail(where, problem) {
   throw new Error(`deployment record ${where}: ${problem}`);
 }
 
-function assertKeys(where, value, keys) {
+function assertKeys(where, value, keys, optional = []) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) fail(where, "is not an object");
   const missing = keys.filter((key) => !(key in value));
-  const unknown = Object.keys(value).filter((key) => !keys.includes(key));
+  const unknown = Object.keys(value).filter((key) => !keys.includes(key) && !optional.includes(key));
   if (missing.length > 0) fail(where, `misses ${missing.join(", ")}`);
   if (unknown.length > 0) fail(where, `has unknown keys ${unknown.join(", ")}`);
 }
@@ -35,8 +38,8 @@ function assertChecksummedAddress(where, value) {
 }
 
 function assertGeneration(where, generation) {
-  assertKeys(where, generation, GENERATION_KEYS);
-  const { deployedAt, sourceCommit, backend, seasons } = generation;
+  assertKeys(where, generation, GENERATION_KEYS, OPTIONAL_GENERATION_KEYS);
+  const { deployedAt, sourceCommit, backend, seasons, openBlocks = {} } = generation;
   if (typeof deployedAt !== "string" || new Date(deployedAt).toISOString() !== deployedAt) {
     fail(`${where}.deployedAt`, `${JSON.stringify(deployedAt)} is not an ISO 8601 UTC time`);
   }
@@ -48,6 +51,11 @@ function assertGeneration(where, generation) {
   if (seasons === null || typeof seasons !== "object" || Array.isArray(seasons)) fail(`${where}.seasons`, "is not an object");
   for (const [label, number] of Object.entries(seasons)) {
     if (!Number.isSafeInteger(number) || number < 1) fail(`${where}.seasons.${label}`, `${JSON.stringify(number)} is not a season number`);
+  }
+  if (openBlocks === null || typeof openBlocks !== "object" || Array.isArray(openBlocks)) fail(`${where}.openBlocks`, "is not an object");
+  for (const [label, block] of Object.entries(openBlocks)) {
+    if (!(label in seasons)) fail(`${where}.openBlocks.${label}`, "names no season of seasons");
+    if (!Number.isSafeInteger(block) || block < 1) fail(`${where}.openBlocks.${label}`, `${JSON.stringify(block)} is not a block number`);
   }
 }
 
@@ -84,12 +92,14 @@ export function prependGeneration(file, network, chainId, generation) {
   return record;
 }
 
-/** Records that season `label` of `file`'s newest generation got the number `open` assigned. */
-export function recordSeason(file, label, number) {
+/** Records that season `label` of `file`'s newest generation got the number `open` assigned, in
+ *  the transaction of block `openBlock`, from which its logs are read (plan M5.27). */
+export function recordSeason(file, label, number, openBlock) {
   const record = readDeploymentRecord(file);
   const [newest] = record.generations;
   if (label in newest.seasons) fail(`.generations[0].seasons.${label}`, `already records season ${newest.seasons[label]}`);
   newest.seasons[label] = number;
+  newest.openBlocks = { ...newest.openBlocks, [label]: openBlock };
   assertDeploymentRecord(record);
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   return record;
