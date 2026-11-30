@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ARBITRUM_SEPOLIA, LOCAL } from "../src/chain/networks";
 import { awaitingOpen, readLiveSeason, refereeFacts, seasonFileTerms, seasonName, termsFacts } from "../src/pages/about";
+import { sourceConstant } from "./drive";
 
 const repo = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, repo), "utf8");
@@ -15,14 +16,8 @@ const prose = read("web/about.html")
   .replace(/<[^>]+>/g, "")
   .replace(/\s+/g, " ");
 
-/** A numeric constant of a Rust or Solidity source, by name. */
-function constant(path: string, name: string): number {
-  const match = new RegExp(`\\b${name}\\b[^=;]*=\\s*([0-9_]+)`).exec(read(path));
-  if (match?.[1] === undefined) throw new Error(`${path} has no constant ${name}`);
-  return Number(match[1].replaceAll("_", ""));
-}
 
-const core = (name: string) => constant("core/src/consts.rs", name);
+const core = (name: string) => sourceConstant("core/src/consts.rs", name);
 const W = core("W");
 const TICK_HZ = core("TICK_HZ");
 const RUN_LEVELS = core("RUN_LEVELS");
@@ -67,10 +62,10 @@ describe("the page's prose states the numbers of their owners", () => {
       "the paid levels (README §8.2)",
       `the season's ${SEASON_LEVELS} paid levels, copies of the ${SEASON_LEVELS} levels with ${extraLives} more lives and a target of ${paidTargetBp / 100} %`,
     ],
-    ["the entropy block (README §7.2)", `an Arbitrum block ${constant("contracts/src/ArbBlockhashEntropy.sol", "REVEAL_DELAY")} blocks ahead`],
-    ["the reveal window (README §7.2)", `readable for ${constant("contracts/src/ArbBlockhashEntropy.sol", "READ_WINDOW")} blocks, about a minute`],
-    ["the rake's cap (README §8.4)", `at most ${constant("contracts/src/Season.sol", "MAX_RAKE_BP") / 100} % in the contract`],
-    ["the games of a run (README §8.4)", `${constant("contracts/src/Season.sol", "GAMES_PER_RUN")} per run bought`],
+    ["the entropy block (README §7.2)", `an Arbitrum block ${sourceConstant("contracts/src/ArbBlockhashEntropy.sol", "REVEAL_DELAY")} blocks ahead`],
+    ["the reveal window (README §7.2)", `readable for ${sourceConstant("contracts/src/ArbBlockhashEntropy.sol", "READ_WINDOW")} blocks, about a minute`],
+    ["the rake's cap (README §8.4)", `at most ${sourceConstant("contracts/src/Season.sol", "MAX_RAKE_BP") / 100} % in the contract`],
+    ["the games of a run (README §8.4)", `${sourceConstant("contracts/src/Season.sol", "GAMES_PER_RUN")} per run bought`],
     ["the fee per game (README §8.4)", `the run fee / ${RUN_LEVELS}`],
     ["a season's levels (README §8.4)", `the ${SEASON_LEVELS} levels with their weights`],
   ])("%s", (_, phrase) => {
@@ -82,6 +77,12 @@ describe("the page's prose states the numbers of their owners", () => {
     ["the reveal window's length", "about a minute"],
   ])("as the README estimates %s", (_, phrase) => {
     expect([read("README.md").includes(phrase), prose.includes(phrase)]).toEqual([true, true]);
+  });
+
+  it("says that a reload's closed level plays on standing still, as README §7.2 does since rules version 6 (plan M5.31)", () => {
+    const rule = "a closed level plays on with the player standing still until it ends";
+    const said = "A reload closes the level in play. It plays on without you, standing still, until it ends";
+    expect([read("README.md").includes(rule), prose.includes(said), prose.includes("with the claim it had")]).toEqual([true, true, false]);
   });
 });
 

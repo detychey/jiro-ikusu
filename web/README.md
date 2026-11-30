@@ -130,8 +130,11 @@ faucets, a mainnet or the local chain, never shows the panel. `e2e/funding.spec.
 stubbed wallet at 0 ETH and with enough for a run. The footer lists the contract addresses of the deployment, linked to the explorer, and
 the git sha the site was built from.
 
-Once the wallet is on the right network, the page shows the season accepting runs: its run fee,
-its players' pot so far (the fees less the rake), its games and average ticket, and its parameters. It
+Once the wallet is on the right network, the page shows the newest season: its run fee, its
+players' pot so far (the fees less the rake), its games and average ticket, and its parameters.
+Before the first season opens, or once the newest has ended, it says so, as "Season 1 ended on Thu
+3 Dec, 18:01 UTC. No season accepts runs now.", with Buy disabled; a failure to read the season is
+shown under it, and neither stops the runs from resuming (plan M5.31). It
 refuses to buy a run unless the engine's rules version is the season's `rulesVersion` and the 16
 shipped levels are the season's `levelIds`, slot by slot (`src/run/season.ts`); a run bought
 anyway would never settle. Buy pays into the season shown: if another season, or another fee,
@@ -141,20 +144,59 @@ polling `isRevealable` every second, to `revealRun` at once, the six drawn level
 a 3 s transition between them, and one `commitRun` with the six journals as soon as the sixth
 level ends (README §7.2). A countdown shows the slack left before the run's deadline, with the
 contract's formula, as if the run were committed now, and the time left before `commitRun`
-refuses it. "End the run and commit it now" closes the level in play and every unplayed level:
-no input ends a level since rules version 6, so each plays on with no control held until it
-ends (README §7.2). A hidden tab gets a warning, in its title and on the page, as browsers
-throttle the timers of hidden tabs.
+refuses it. "End the run early" closes the level in play and every unplayed level: no input
+ends a level since rules version 6, so each plays on with no control held until it ends, and
+usually runs out of lives (README §7.2). So its first click only asks for a second, within 4 s,
+its label saying so while the game runs on: "Click again to end run 7: the level in play and the
+levels left play on without you and usually score 0" (`SecondClick` in `src/pages/guards.ts`). A
+hidden tab gets a warning, in its title and on the page, as browsers throttle the timers of hidden
+tabs.
+
+Challenge has no touch input yet (M3.18 is set aside). On a device whose pointers are all coarse,
+`(pointer: coarse)` without `(any-pointer: fine)`, as a phone in a wallet's browser, the page
+shows in place of Buy that Challenge runs need a keyboard for now, with a link to Training, which
+has touch controls, and "I have a keyboard connected", after which a key bound to a control brings
+Buy back (`KeyboardGate` in `src/pages/guards.ts`). `e2e/challenge.spec.ts` checks it in
+`chromium-phone`, and Buy elsewhere, on the stubbed chain of `e2e/chain-stub.ts`.
+
+The page reads the chain through the network's public RPC, each request given 8 s and a receipt
+polled every second (`readOnlyProvider`, `src/chain/networks.ts`), and the wallet only signs and
+sends (`playerRunner`, `src/chain/contracts.ts`): it is sent each transaction with its gas limit,
+estimated on the page's RPC, answers its hash, and the page follows the transaction on its own
+RPC, which `wait()` reads too. Every read and gas estimate of the run flow is retried through the
+RPC's failures (`isRpcFailure` in `src/chain/retry.ts`: a call or estimate with no revert data,
+which is what ethers makes of any JSON-RPC error there, a server error, a timeout, an error ethers
+cannot place, a network error but for a change of network, and a fetch with no answer), after 0.5,
+1 and 2 s, then every 4 s, until the step's deadline: the reveal window for the reveal, `commitRun`'s
+bound for the play and the commit, and 60 s where nothing onchain bounds the step; meanwhile the
+run's status reads "The network is not answering, retrying…". A revert, the chain's answer, is
+never retried, nor a prompt the player rejected. Before each prompt, the purchase, the reveal and
+the commit, the page asks the wallet its `eth_chainId` and sends nothing to a wallet on another
+chain: it says "Switch to Arbitrum Sepolia to commit run 7" and shows the wallet panel's switch.
+A failed step says plainly what happened and what to do next, with the raw error under a closed
+"Technical details" (`src/run/failure.ts`, `showError` in `src/page.ts`).
 
 Every step is written to IndexedDB first (`src/run/store.ts`), and the level in play, its events
-and its tick count, every second, at its start and at its end. When the wallet connects, the
-page resumes every run of the account that it holds and that is neither committed nor
+and its tick count, every second, at its start and at its end. A purchase is stored just before
+the wallet's payment prompt, with the latest block and, once the page's RPC shows it, its
+transaction, in a database of its own, `jiro-ikusu-purchases`, so that the runs' database keeps
+its version. If the prompt or what follows fails, but for the player's rejection, the page says
+"Checking whether your payment went through…" and looks for the player's `RunStarted` in that
+season from that block (`eventLogs`, in calls of `logChunkBlocksOf` blocks): it adopts the run,
+"Payment found: run 7 is yours.", and goes on to its reveal, or, once 64 blocks have passed without
+it, says "No payment found: nothing was paid.". When the wallet connects, Buy reads "Checking for
+unfinished runs…" and stays disabled while the page checks the purchases a reload left pending,
+stores forfeited, and names, the account's runs of the newest run's season that were bought but
+not revealed before their read window lapsed ("Run 7 was bought but not revealed within about a
+minute: it is forfeited, and its fee stays in the pot."), reading the season's runs 20 at a time,
+and resumes every run of the account that it holds and that is neither committed nor
 forfeited, oldest first, with the account's unrevealed runs whose entropy block is still
 readable that the chain holds and the store lacks, as after a reload while `startRun` confirmed.
-It reads the chain for a reveal or a commit whose receipt the reload lost, closes the
-interrupted level as README §7.2 specifies, by replaying the stored events through tick c − 1
-and appending an X alone at tick c unless the level ended by then, and resumes at the next
-level. The chain's latest block, not the page's clock, decides that `commitRun`'s bound has
+The season's end stops none of this: a run bought before it can still be revealed and committed
+(README §7.2). It reads the chain for a reveal or a commit whose receipt the reload lost, closes
+the interrupted level as README §7.2 specifies, by replaying the stored events through tick c − 1
+and appending mask 0 at tick c unless the level ended by then or no control was held, and resumes
+at the next level. The chain's latest block, not the page's clock, decides that `commitRun`'s bound has
 passed; a commit onchain of other journals forfeits the run in this browser. One run plays at a
 time in a tab, and a Web Lock per run keeps a second tab from playing it: that tab says the run
 is open in another tab. After the commit the page shows the six Outcomes, as the core replays
@@ -317,15 +359,19 @@ node web/scripts/chain-smoke.mjs --rpc http://127.0.0.1:8545
 ```
 
 `web/scripts/challenge-e2e.mjs` runs a Challenge run end to end on a local chain (plan M5.2), on a
-fake clock that the wallet stamps on each transaction, with the inputs of `jiro-tools playtest`'s
-bots fed as keys, and reloads that rebuild the page's objects on the same store. It checks that
+fake clock that the wallet stamps on each transaction, the wallet only signing and sending as on the
+page, with the inputs of `jiro-tools playtest`'s bots fed as keys, and reloads that rebuild the
+page's objects on the same store and look for lost runs as Connect does. It checks that
 the commitment is the core's `run_commitment` of the stored journals, that the commit's calldata
 carries them, that each journal is its bot's or the closed one of README §7.2, that the run file
 reproduces the six Outcomes, and that `settleRun`, against MockReferee set to them, finds the run
 on time. `--reload-during-buy` reloads once the wallet sent `startRun`, before the page sees its
-hash; `--stale-season` lets the season end and the next open after the page showed it, which
-`buyRun` refuses, and a `startRun` for it sent anyway reverts. `--players <n>` plays a run from
-each of n accounts, from account 2 on.
+hash, and after the reload the page finds the payment; `--stale-season` lets the season end and
+the next open after the page showed it, which `buyRun` refuses, and a `startRun` for it sent anyway
+reverts; `--reload-after-season-end` buys a run a minute before its season's end and reloads it in
+its second level after the end, when the page says the season ended and must still resume the run,
+commit it on time and see it settle (plan M5.31). `--players <n>` plays a run from each of n
+accounts, from account 2 on.
 
 `--settle` (plans M5.3, M5.15) settles each player's scoring run through `src/pages/settle.ts` instead, the
 second player's level by level, with `settleRun` held to a gas cap of 1: on the mock backend the
@@ -349,7 +395,8 @@ node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --reload-at 3
 node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --reload-after-end out-of-lives
 node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --reload-after-end cleared
 node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --reload-during-buy
-node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --stale-season   # last: it opens a season
+node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --stale-season   # it opens a season
+node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --reload-after-season-end   # last: it ends a season
 
 node scripts/contracts/localnet.mjs --up                                       # a fresh chain
 node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --players 2 --settle
@@ -404,23 +451,26 @@ the phone projects only.
 | `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison and the page |
 | `src/pages/editor.ts` | The level editor: painting, fields, live validation, import, export and Play |
 | `src/level.ts` | The editor's model of a level, its cells and fields, which the core encodes and decodes |
-| `src/page.ts` | What the pages share: elements by id, loading the engine, the field's size, the HUD, error messages, claims in percent |
+| `src/page.ts` | What the pages share: elements by id, loading the engine, the field's size, the HUD, error messages with their technical details, claims in percent |
 | `src/journal.ts` | The level id a journal's header names, and the events of a journal the core has accepted |
 | `src/pages/season.ts` | The season page: parameters, pot, countdown, players with their tickets and prizes, close, claim |
 | `src/pages/settle.ts` | The player's scoring runs, and their settlement: in the browser, or by the operator on zk |
-| `src/pages/challenge.ts` | The Challenge page: wallet, network switch, balance and faucet link, season view, the run with its field, countdown and Outcomes, run file, footer |
+| `src/pages/challenge.ts` | The Challenge page: wallet, network switch, balance and faucet link, season view, Buy and the scan on Connect, the run with its field, countdown and Outcomes, run file, footer |
+| `src/pages/guards.ts` | The Challenge page's guards: Buy on a touch-only device, and the second click that ends a run early |
 | `src/pages/funding.ts` | The Challenge page's funding panel, shown when the wallet cannot pay a run |
 | `src/run/season.ts` | The season check before `startRun`, and the season view's entries |
-| `src/run/flow.ts` | A run from `startRun` to `commitRun`, resumable from the run store |
+| `src/run/flow.ts` | A run from `startRun` to `commitRun`, resumable from the run store, its reads retried and the wallet's network checked before each prompt; a lost payment found onchain, and the runs whose reveal lapsed unseen |
+| `src/run/failure.ts` | What a failed step tells the player: a plain message, the raw error as its cause |
 | `src/run/play.ts` | The six levels back to back, written to the store every second, closing a level by README §7.2, and the countdown's margin |
 | `src/run/deadline.ts` | The commit deadline, with the contract's formula |
-| `src/run/store.ts` | The runs in IndexedDB |
+| `src/run/store.ts` | The runs, and the purchases whose run the page has not seen, in IndexedDB |
 | `src/run/runfile.ts` | The run file v1 of `docs/VERIFICATION.md`: writing, reading and replaying it |
 | `src/run/score.ts` | A run's score, ticks, clears and tickets, whether it scores, and the cheapest-first order of settlement |
 | `src/chain/networks.ts` | The networks the app plays on, with what a wallet needs to add them, the page's network, and a read-only provider |
 | `src/chain/deployments.ts` | The newest generation of a deployment record, and the records the site was built with |
-| `src/chain/wallet.ts` | The injected wallet: connecting, the network check and switch, the signer, ETH amounts |
-| `src/chain/contracts.ts` | The contracts through the bindings: the season accepting runs, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
+| `src/chain/wallet.ts` | The injected wallet: connecting, the network check before each prompt and the switch, the signer, ETH amounts |
+| `src/chain/contracts.ts` | The contracts through the bindings: the newest season and whether it accepts runs, the player's runner, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
+| `src/chain/retry.ts` | Which errors are the RPC failing, and reads retried through them until a deadline |
 | `src/chain/logs.ts` | `eth_getLogs` in chunks of blocks, and the first block at a timestamp |
 | `src/chain/players.ts` | A season's players from its events, with their games, tickets, prizes and claims |
 | `src/chain/calldata.ts` | A committed run's journals from its commit transaction, and its run file |
@@ -433,13 +483,13 @@ the phone projects only.
 | `src/pages/probe.ts` | The probe page, in previews only: the lifecycle log in IndexedDB, the clock probe and the feature report |
 | `src/vectors.mjs` | The vectors' kinds, and their checks through jiro-wasm, plain JavaScript shared by `test/vectors.mjs`, the vectors page, the build and `scripts/preview-files.mjs` |
 | `src/probe.webmanifest` | The preview pages' web app manifest, to install them |
-| `src/errors.ts` | The core's error codes by name, with their meaning |
+| `src/errors.ts` | The core's error codes by name, with their meaning, and the causes an error wraps |
 | `src/style.css` | The pages' stylesheet: the tokens and components of the style guide's §8, and the Jiro Pixel 12 font |
 | `public/fonts/` | Jiro Pixel 12, the subset of Fusion Pixel that `brand/README.md` builds, with its license |
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
 | `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
 | `public/challenge.html` | The Challenge page's old URL, forwarded to the root with its query |
-| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
+| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |
 | `test/drive.ts` | Plays a level through the page's session on a fake clock, with the controls of a journal or a script, or any input source |
 | `test/fingers.ts` | Synthetic pointer events on the touch controls |
@@ -450,4 +500,4 @@ the phone projects only.
 | `scripts/preview-files.mjs` | Checks that `dist/` has the preview pages (`present`), or none of them and no vector file (`absent`) |
 | `scripts/chain-smoke.mjs` | `startRun` through `src/chain/` on a local chain |
 | `scripts/settle.mjs` | The operator's settlement of a season's scoring runs, proven with `zk-host` on zk (`--dry-run` lists them, `--export` writes their run files, `--from-index` takes the commit transactions from the season index, with the operator's token in `JIRO_INDEX_TOKEN`) |
-| `scripts/challenge-e2e.mjs` | Challenge runs from purchase to commit through `src/run/` on a local chain, with reloads, and with `--settle` their settlement, replay from calldata, players' prizes, close and claims |
+| `scripts/challenge-e2e.mjs` | Challenge runs from purchase to commit through `src/run/` on a local chain, with reloads, after the season's end too, and with `--settle` their settlement, replay from calldata, players' prizes, close and claims |

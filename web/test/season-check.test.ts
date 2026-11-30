@@ -7,7 +7,7 @@ import type { AcceptingSeason } from "../src/chain/contracts";
 import type { SeasonParams } from "../src/chain/bindings/Season";
 import { hex } from "../src/core";
 import { buyRun, type RunEnv, SeasonChanged } from "../src/run/flow";
-import { averageTicket, checkSeason, seasonEntries } from "../src/run/season";
+import { averageTicket, checkSeason, noSeasonText, seasonEntries } from "../src/run/season";
 import { freshStore, runEnv, shippedLevels } from "./challenge";
 import { loadEngine, repo } from "./drive";
 
@@ -127,5 +127,16 @@ describe("the season view", () => {
 
   it("shows the commit slack", () => {
     expect(entry("Commit slack")).toEqual(["Commit slack", "120 s"]);
+  });
+});
+
+describe("the season status when no season accepts runs (plan M5.31)", () => {
+  it("names the newest season's end, to the minute in UTC, as testnet-1's", () => {
+    // testnet-1 ends at 2026-12-03 18:01:40 UTC.
+    expect(noSeasonText({ number: 1n, end: 1_796_320_900n })).toBe("Season 1 ended on Thu 3 Dec, 18:01 UTC. No season accepts runs now.");
+  });
+
+  it("says when no season has opened yet", () => {
+    expect(noSeasonText(undefined)).toBe("No season has opened yet.");
   });
 });

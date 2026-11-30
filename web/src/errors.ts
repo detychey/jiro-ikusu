@@ -1,5 +1,6 @@
 // The error codes of the core (core/src/error.rs): journals and replay, 1 to 15 (README §6.3),
-// and levels, 20 to 45 (README §5), each under the core's name with what it means.
+// and levels, 20 to 45 (README §5), each under the core's name with what it means; and the errors
+// an error wraps as its causes.
 
 export const ERRORS: Readonly<Record<number, readonly [name: string, meaning: string]>> = {
   1: ["Truncated", "the journal ends inside its 71-byte header or its events"],
@@ -49,4 +50,13 @@ export const ERRORS: Readonly<Record<number, readonly [name: string, meaning: st
 export function describeError(code: number): string {
   const known = ERRORS[code];
   return known === undefined ? `error ${code}` : `error ${code} (${known[0]}): ${known[1]}`;
+}
+
+/** `error` and the errors it wraps as causes, outermost first. */
+export function causesOf(error: unknown): unknown[] {
+  const causes: unknown[] = [];
+  for (let cause = error; cause !== undefined && cause !== null && !causes.includes(cause); cause = (cause as { cause?: unknown }).cause) {
+    causes.push(cause);
+  }
+  return causes;
 }

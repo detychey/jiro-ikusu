@@ -23,6 +23,13 @@ export function loadEngine(): Promise<Core> {
   return Core.load(wasm);
 }
 
+/** A numeric constant of a Rust or Solidity source of the repository, by name. */
+export function sourceConstant(path: string, name: string): number {
+  const match = new RegExp(`\\b${name}\\b[^=;]*=\\s*([0-9_]+)`).exec(readFileSync(new URL(path, repo), "utf8"));
+  if (match?.[1] === undefined) throw new Error(`${path} has no constant ${name}`);
+  return Number(match[1].replaceAll("_", ""));
+}
+
 /** The controls held on each tick, from a journal's events (README §6.2). */
 export function schedule(journal: Uint8Array): Map<number, Control[]> {
   return new Map(journalEvents(journal).map(({ tick, mask }) => [tick, controlsOf(mask)]));

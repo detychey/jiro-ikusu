@@ -24,6 +24,24 @@ export function checkSeason(rulesVersion: number, shippedLevelIds: readonly stri
   if (slot >= 0) refuse(`its level in slot ${slot} is ${season.levelIds[slot]}, and the page ships ${shippedLevelIds[slot]}`);
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A block timestamp, in seconds, to the minute in UTC, as "Thu 3 Dec, 18:01 UTC". */
+export function utcMinute(timestamp: bigint): string {
+  const date = new Date(Number(timestamp) * 1000);
+  const twoDigits = (value: number) => String(value).padStart(2, "0");
+  const time = `${twoDigits(date.getUTCHours())}:${twoDigits(date.getUTCMinutes())}`;
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${time} UTC`;
+}
+
+/** Why no season accepts runs (plan M5.31): none has opened, when `newest` is undefined, or the
+ *  newest ended. A run bought before the end can still be revealed and committed (README §7.2). */
+export function noSeasonText(newest: { number: bigint; end: bigint } | undefined): string {
+  if (newest === undefined) return "No season has opened yet.";
+  return `Season ${newest.number} ended on ${utcMinute(newest.end)}. No season accepts runs now.`;
+}
+
 /** What the season view shows (README §8.4): the season's price, pot and parameters. */
 export interface SeasonFacts {
   number: bigint;

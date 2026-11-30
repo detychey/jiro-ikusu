@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { IDBFactory } from "fake-indexeddb";
 import type { Contracts } from "../src/chain/contracts";
+import { LOG_CHUNK_BLOCKS } from "../src/chain/logs";
 import { type Core, fromHex, hex } from "../src/core";
 import { type Control, DEFAULT_BINDINGS, HeldKeys } from "../src/input";
 import type { RunEnv } from "../src/run/flow";
@@ -106,25 +107,30 @@ export function playEnv(core: Core, store: RunStore, levels: Uint8Array[], scrip
   };
 }
 
-/** A run env on `contracts`, a stand-in that each test fills with the calls it allows. */
+/** A run env on `contracts`, a stand-in that each test fills with the calls it allows, with a
+ *  wallet on the page's network. */
 export function runEnv(core: Core, store: RunStore, levels: Uint8Array[], contracts: object): RunEnv {
   return {
     ...playEnv(core, store, levels, { controls: () => undefined }),
     contracts: contracts as Contracts,
     provider: {} as RunEnv["provider"],
+    logChunkBlocks: LOG_CHUNK_BLOCKS,
     chainId: 31337,
     levelIds: [],
     view: { status: () => {}, levelStarted: () => {}, ticked: () => {}, levelEnded: () => {}, margin: () => {} },
+    requireNetwork: async () => {},
   };
 }
 
-/** A run onchain, for `chainEnv`: its player, its entropy block, and its reveal and commit. */
+/** A run onchain, for `chainEnv`: its player, its entropy block, its reveal and commit, and its
+ *  season, 1 unless given. */
 export interface OnchainRun {
   player: string;
   target: bigint;
   revealedAt?: bigint;
   committedAt?: bigint;
   commitment?: string;
+  season?: bigint;
 }
 
 /** What `chainEnv`'s node reads: MockArbSys's block, and the latest block's timestamp in seconds. */
@@ -149,8 +155,8 @@ export function chainEnv(core: Core, store: RunStore, levels: Uint8Array[], runs
       runCount: async () => BigInt(runs.length),
       entropyIdOf: async (runId: bigint) => runId,
       runs: async (runId: bigint) => {
-        const { player, revealedAt = 0n, committedAt = 0n, commitment = `0x${"00".repeat(32)}` } = runAt(runId);
-        return { player, revealedAt, committedAt, commitment, season: 1n, runNonce: RUN_NONCE };
+        const { player, revealedAt = 0n, committedAt = 0n, commitment = `0x${"00".repeat(32)}`, season = 1n } = runAt(runId);
+        return { player, revealedAt, committedAt, commitment, season, runNonce: RUN_NONCE };
       },
     },
     entropy: {
