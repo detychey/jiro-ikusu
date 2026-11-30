@@ -2,17 +2,15 @@
 // pause between them but a short transition. The level in play is written to the run store every
 // second, at its start and at its end; a level the page will not play on (after a reload, or
 // when the player stops the run) is closed by README §7.2's rule, and so is every unplayed level,
-// which gets an X at tick 0.
+// which gets no event: a closed level plays on with no control held until it ends.
 
 import { type Core, CoreError, type EndReason, fromHex, hex, RUN_LEVELS } from "../core";
-import { CONTROL_BITS, type InputSource } from "../input";
+import type { InputSource } from "../input";
 import { journalEvents } from "../journal";
 import { CHALLENGE, startSession } from "../session";
 import { deadlineOf, latestCommitOf } from "./deadline";
 import type { LiveLevel, RunRecord, RunStore } from "./store";
 
-/** The mask a closing event holds: X alone (README §7.2). */
-export const X_ALONE = CONTROL_BITS.x;
 export const SAVE_INTERVAL_MS = 1_000;
 /** The time between two levels, for the player to see how the level ended. */
 export const TRANSITION_MS = 3_000;
@@ -55,8 +53,9 @@ export interface PlayEnv {
 /**
  * Closes a level that has not ended but will not be played on (README §7.2): with n the ticks
  * known to be processed and e the last event's tick (−1 without one), c = max(n, e + 1). The
- * core's Recorder replays the events through tick c − 1; if the level has not ended by then, it
- * plays an X alone at tick c. Returns the journal.
+ * core's Recorder replays the events through tick c − 1; if the level has not ended by then and a
+ * control is still held, it plays mask 0 at tick c. No input ends a level since rules version 6,
+ * so the level then plays on, standing still, until it ends. Returns the journal.
  */
 export function closeLevel(core: Core, level: Uint8Array, runNonce: Uint8Array, live: LiveLevel): Uint8Array {
   const lastTick = live.events.at(-1)?.tick ?? -1;
@@ -74,7 +73,7 @@ export function closeLevel(core: Core, level: Uint8Array, runNonce: Uint8Array, 
     }
     core.tick(mask);
   }
-  if (core.endReason() === undefined) core.tick(X_ALONE);
+  if (core.endReason() === undefined && mask !== 0) core.tick(0);
   return core.journal();
 }
 
@@ -104,8 +103,9 @@ export function runLevels(record: RunRecord, levels: readonly Uint8Array[]): Uin
   });
 }
 
-/** The margin of a run closed now (README §7.2): the live level closes at its next tick, and
- *  each unplayed level uses one tick. */
+/** A lower bound on the margin of a run closed now (README §7.2): the live level uses at least
+ *  its next tick, and each unplayed level at least one tick. A closed level plays on to its end,
+ *  which only adds ticks, and so time to the deadline. */
 export function marginOf(record: RunRecord, closedTicks: readonly number[], liveTicks: number | undefined, chainNowMs: number): Margin {
   const revealedAt = BigInt(revealOf(record).revealedAt);
   const slack = BigInt(record.commitSlack);

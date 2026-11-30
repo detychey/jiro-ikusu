@@ -141,8 +141,9 @@ polling `isRevealable` every second, to `revealRun` at once, the six drawn level
 a 3 s transition between them, and one `commitRun` with the six journals as soon as the sixth
 level ends (README §7.2). A countdown shows the slack left before the run's deadline, with the
 contract's formula, as if the run were committed now, and the time left before `commitRun`
-refuses it. "End the run and commit it now" closes the level in play and gives every unplayed
-level an X at tick 0. A hidden tab gets a warning, in its title and on the page, as browsers
+refuses it. "End the run and commit it now" closes the level in play and every unplayed level:
+no input ends a level since rules version 6, so each plays on with no control held until it
+ends (README §7.2). A hidden tab gets a warning, in its title and on the page, as browsers
 throttle the timers of hidden tabs.
 
 Every step is written to IndexedDB first (`src/run/store.ts`), and the level in play, its events
@@ -331,18 +332,17 @@ node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545 --players 2 --set
 
 ## Controls
 
-The defaults are the arrow keys for the four directions, and the key X for the game's button of
-the same name, which banks the level (README §2). Since rules version 3 there is no A or B: the
-fast cut is always on while cutting, and the shield is removed. Where the browser reports the
-keyboard layout (the Keyboard API, in Chromium browsers), the default for X is the key that prints
-X, and the panel names each key as the keyboard prints it. Elsewhere the default is the QWERTY place
-of that letter: the panel marks the names as QWERTY and says so, and names a key the player
-presses as it printed. The Controls panel rebinds each control to any key and refuses a key
+The defaults are the arrow keys for the four directions (README §2). Since rules version 3 there
+is no A or B: the fast cut is always on while cutting, and the shield is removed. Since rules
+version 6 there is no X, the commit. Where the browser reports the keyboard layout (the Keyboard
+API, in Chromium browsers), the panel names each key as the keyboard prints it. Elsewhere it names
+a letter or digit key by its QWERTY place, marks the names as QWERTY and says so, and names a key
+the player presses as it printed. The Controls panel rebinds each control to any key and refuses a key
 already bound to another control. Bindings are stored in the browser's localStorage when it is available. The journal
 records controls, not keys, so a binding never changes a game's outcome (D8).
 
 Each tick samples the controls once (README §6.1). A key pressed and released between two
-samples still counts in the next one, so a quick tap of X is never lost. The keys and the touch
+samples still counts in the next one, so a quick tap is never lost. The keys and the touch
 controls are input sources, `sample()` and `clear()`, and the tick samples their OR, each source
 once: `session.ts` and `run/play.ts` take one source.
 

@@ -96,7 +96,7 @@ Touch produces controls, never keys, and the journal records controls *(D8)*. So
 |---|---|---|---|
 | Directions | A floating stick in the left zone; its origin is where the thumb lands, as Apple's guidelines advise [24]. Past the dead zone, the angle sets a direction (§3.2). | 0-3 | [R4.5-1] direction resolution; [PIN-05]. Lifting the finger stands the player still. |
 | A and B | None since rules version 3 | none | [R4.5-6]: the fast cut is always on while cutting, and the shield is removed *(D6)*. The rules ignore bits 4 and 5, and clients never set them ([§6.1](../README.md#61-input-mask)). |
-| X, commit | Enters the mask once a pointer has been down on X through `xHold` earlier samples (§3.3) | 6 | [R4.4-7], [R4.10-2]: X ends the level and discards an open cut. [PIN-07]: X at tick 0 scores claim 0. |
+| X | None since rules version 6 (plan M5.24) | none | The commit is removed: no input ends a level ([§4.10](../README.md#410-end-of-level)). The rules ignore bit 6, and clients never set it ([§6.1](../README.md#61-input-mask)). |
 | Y | None | none | *(D8)*: not journaled |
 | Bit 7 | Never set | none | [§6.1](../README.md#61-input-mask); decode code 10 |
 
@@ -107,24 +107,18 @@ Touch produces controls, never keys, and the journal records controls *(D8)*. So
 - **Follow.** The origin follows the finger once it is more than the follow radius away, so a reversal costs little travel.
 - A plain band, two bits whenever in the band, is rules-neutral too. The owner chose the conditional band (OD3).
 
-### 3.3 X, and what its guard costs
+### 3.3 No X since rules version 6
 
-A one-tick X is enough to end a level, so a stray tap on a touch X commits. A guard against that has a cost, which the owner accepted on 2026-11-11 (OD3):
+Until rules version 6 (owner, 2026-11-29: "Remove X and keep the zero"; plan M5.24), the touch controls had a COMMIT button, X, which entered the mask only once a pointer had been down on it through `xHold` earlier samples, 4 by default, a guard against stray taps that M3.14's playtest was to choose from 0, 2, 4 and 8 ticks (OD3). With the commit gone, the button, its hold and `xHold` are gone too, and the stick is the only touch control.
 
-- **Commit is an emergency action.** "Running out of lives scores zero, which makes Commit meaningful" *(D5)*. A hold of `xHold` ticks delays it by `xHold` × 66.667 ms; at 8 ticks, a minion of period 1 moves 8 cells in that time ([`levels/README.md`](../levels/README.md): levels 08, 10-12 and 14-16).
-- **Ranking.** Touch and keyboard players rank in one table, where ties go to fewer ticks *(D10)*. A hold adds `xHold` ticks to every level committed by X.
-- **So the hold is measured, not assumed.** M3.14's playtest counts accidental commits at `xHold` = 0, 2, 4 and 8, with X placed apart from the stick, and keeps the shortest hold that meets A7. Alternatives, if no hold works: X out of thumb reach with no hold, or a two-tap arm (a tap arms X, a second tap within a few ticks commits).
-- **The keyboard X stays a single press,** and a gamepad's X needs no hold (M3.23).
 - **Challenge's Stop** (end the run and commit it now) is page UI, not a mask bit: it needs a hold of 15 ticks (1 s).
-
-The README states only that X may need a short hold, set in this file (M3.13); the number stays here.
 
 ### 3.4 Sampling, releases and parameters
 
 - **One input path.** `HeldKeys` and a new `TouchControls` implement one input source (`sample()`, `clear()`). The tick samples the OR of every source once (`web/src/session.ts`, `web/src/run/play.ts`). Keyboard and gamepad stay active beside touch.
-- **Taps shorter than a tick** count once, by the rule `HeldKeys` already applies to keys (`web/src/input.ts`: "a tap shorter than a tick still counts once"). That covers a stick flick. X needs its full hold.
+- **Taps shorter than a tick** count once, by the rule `HeldKeys` already applies to keys (`web/src/input.ts`: "a tap shorter than a tick still counts once"). That covers a stick flick.
 - **Releases.** Every touch control is released on `pointerup`, `pointercancel` and `lostpointercapture`, and on `visibilitychange` to hidden, `blur` and `pagehide`. A released control is out of the next sample.
-- **Multi-touch.** One finger steers while another holds X. A pointer holds the button under it, and releases it when it slides off.
+- **Multi-touch.** The first finger that lands on the stick's zone steers; any other pointer holds nothing.
 - **Where they show.** On `(pointer: coarse)`: on Training from M3.13, and on Challenge only from M3.18, which waits for testnet-1's report or puts them behind a flag that stays off during testnet-1 (OD7), so that no testnet-1 run is played by touch. The Controls panel turns them on, off or mirrored for left-handed play, stored per browser like the key bindings, and on coarse pointers it explains them in place of the keys, keeping the bindings table for a keyboard.
 
 | Parameter | Default |
@@ -133,13 +127,10 @@ The README states only that X may need a short hold, set in this file (M3.13); t
 | Follow radius | 48 CSS px |
 | Diagonal band | 20°, centered on each diagonal |
 | Stick zone | 144 × 144 CSS px at least |
-| X | 56 × 56 CSS px |
-| Gaps between controls | 8 px at least |
 | Edge clearance | 16 px from the screen's side edges **[estimate]**, against edge back-swipes, which a page cannot turn off on Android [35]; resized from M3.12's measurement of the back-gesture zone (§14). Controls stay inside the bottom safe area. |
-| `xHold` | 4, provisional until M3.14's playtest (A7), which chooses it from 0, 2, 4 and 8 ticks (OD3) |
 | Stop hold | 15 ticks |
 
-Every length is a multiple of 4 px ([STYLE_GUIDE.md §8](STYLE_GUIDE.md#8-interface)), and 64 px clears Apple's 44-pt minimum [24]. The defaults are tuned in M3.14's playtest. **The look** goes into the style guide as a new §8 component, "Touch controls", which cites this table for its sizes: a cabinet button on a 4-px shelf, named by its action, COMMIT, over its letter, X, both in Jiro Pixel 12 at 12 px (COMMIT is 47 px wide, inside X's 56), which the guide's §4 adds to the face's uses; Apple's guidelines advise against controller letters as a button's only art [24]. The stick is a 2-px `--claim` ring with a `--player` knob, and X's hold shows in whole ticks. Nothing blinks, and `prefers-reduced-motion` removes the press translate.
+Every length is a multiple of 4 px ([STYLE_GUIDE.md §8](STYLE_GUIDE.md#8-interface)), and 64 px clears Apple's 44-pt minimum [24]. The defaults are tuned in M3.14's playtest. **The look** goes into the style guide as a new §8 component, "Touch controls", which cites this table for its sizes. The stick is a 2-px `--claim` ring with a `--player` knob. Until rules version 6 the component also had the COMMIT button (§3.3). Nothing blinks, and `prefers-reduced-motion` removes the press translate.
 
 ## 4. Layout and field scale
 
@@ -157,8 +148,8 @@ Every length is a multiple of 4 px ([STYLE_GUIDE.md §8](STYLE_GUIDE.md#8-interf
 The values of the HUD stay at 24 px, the style guide's minimum for essential values in Jiro Pixel 12 (its §4); its labels are the 12-px labels of its §8.
 
 - **Compact HUD.** One row of three cells, each a label (12/16) over a value (24/24): claim, with the target in its label ("CLAIM · 75.00 %" over "74.92 %"), lives and time. The cells are as wide as their content and 8 px apart. With the site's font, the claim label is 112 px wide, the lives label 39, and the time value ("180 s") 60, so the row takes at most 227 px, inside the 288 px of a 320-px screen. Until rules version 3 it also showed the shield. In Challenge, a second row: the run squares with "Level n of 6", the deadline margin, and Stop at its end, a 40-px secondary button behind its hold (§3.3), about 255 px in all **[estimate]**. Each row is 40 px, plus 8 px of padding.
-- **Portrait,** top to bottom: the HUD, the field, the controls zone (176 px tall: the stick zone on the left, X on the right). W_avail = W − left and right insets − 32. H_avail = H − top inset − max(bottom inset, 16) − HUD (48, or 96 in Challenge) − 176 − 24, the 24 being three 8-px gaps.
-- **Portrait at 320 px:** 288 px of width fit the 144-px stick zone, an 8-px gap and X's 56 px.
+- **Portrait,** top to bottom: the HUD, the field, the controls zone (176 px tall: the stick zone on the left, or on the right when mirrored). W_avail = W − left and right insets − 32. H_avail = H − top inset − max(bottom inset, 16) − HUD (48, or 96 in Challenge) − 176 − 24, the 24 being three 8-px gaps.
+- **Portrait at 320 px:** 288 px of width fit the 144-px stick zone.
 - **Landscape:** two side zones of 160 px (16 px of edge clearance and a 144-px control area), 16 px between each zone and the field. The HUD splits over the zones' tops: claim and time on the left; lives, the run and Stop on the right. W_avail = W − insets − 352; H_avail = H − insets − 16.
 
 ```text
@@ -166,12 +157,12 @@ portrait, 360 x 640                       landscape, 640 x 360
 +------------------------------------+    +------------+--------------+------------+
 | CLAIM·75.00 %  LIVES  TIME         |    | CLAIM·75 % |              | LIVES      |
 | 74.92 %        3      161 s        |    | 74.92 %    |              | 3          |
-+------------------------------------+    | TIME 161 s |   field      |       [X]  |
++------------------------------------+    | TIME 161 s |   field      |            |
 |                                    |    |            |   240        |            |
 |            field 300               |    |   ( o )    |              |            |
 |                                    |    |            |              |            |
 +------------------------------------+    +------------+--------------+------------+
-|   ( o )  stick zone      [X]       |
+|   ( o )  stick zone                |
 |                                    |
 +------------------------------------+
 ```
@@ -276,7 +267,7 @@ iOS suspends a hidden page's timers [10], and a page may be killed while hidden;
 A level in play whose page is hidden has no rule today: the loop catches up on return, sampling the controls held at return. Three policies satisfy README §7.2; none is a pause *(D8)*:
 
 - **(a) Catch up with no control held.** Ticks that fell due while hidden run on return with mask 0, before any live sample. The level goes on, and the player stands still meanwhile.
-- **(b) Close on hide.** The level closes with X at c = max(n, e + 1), as for an abandoned level ([§7.2](../README.md#72-run-flow)), n being the ticks processed before the hide.
+- **(b) Close on hide.** The level closes at c = max(n, e + 1), as for an abandoned level ([§7.2](../README.md#72-run-flow)), n being the ticks processed before the hide. Since rules version 6 a closed level plays on with no control held until it ends, so (b) costs what (a) costs; until then the close held X, which ended the level with its claim kept, and the table below compares the policies under that rule.
 - **(c) Decide by hidden time.** On return, a hide of at most H seconds catches up as (a); a longer one closes the level as (b). The choice reads only the elapsed time, never a simulated outcome, which would be search after the fact ([§7.2](../README.md#72-run-flow), "Real-time play").
 
 Standing still is not safe: minions walk the rail ([R4.7-1]), and a minion that ends its move on the player's cell hits them ([R4.9-9], n = 0). Running out of lives scores the level zero *(D5)*. 15 of the 16 levels have minions, and seven move them every tick. On a level with three period-1 minions on a 236-cell rail, the border of an open field, a player standing still is hit about every 5 s, with 2 s of invulnerability after each hit **[estimate]**. Costs on such a level, with testnet-0's 120 s of slack **[estimate]**; M3.16 measures them with the core:
@@ -289,8 +280,8 @@ Standing still is not safe: minions walk the rail ([R4.7-1]), and a minion that 
 | 2 min | Anywhere | Zero; the time after the lives run out comes from slack anyway | Claim kept; 120 s of slack, so the run is late unless nothing else used any | As (b) |
 
 - Levels with slower or fewer minions cost (a) less; level 01 has none.
-- A close under (b) or (c) is a commit without the X hold. It happens only when the player left, and it is the client's §7.2 duty for an abandoned level, so this is acceptable.
-- The policy applies to every client, desktop included, so M3.16 merges while no run can be bought or committed on time: a season never mixes two honest-client policies. Later changes to the policy, to H, to the 1,000-ms frame-gap bound (§6.5) or, once the touch controls are live on Challenge (M3.18, with its flag on if it has one), to `xHold` (§3.3) merge under the same condition, which the runbook's freeze rule ([`SEASON_RUNBOOK.md` §2](SEASON_RUNBOOK.md#2-freeze-rule)) and `CLAUDE.md`'s sync row state (M3.11).
+- Until rules version 6, a close under (b) or (c) was a commit without the X hold. It happened only when the player left, and it was the client's §7.2 duty for an abandoned level, so this was acceptable.
+- The policy applies to every client, desktop included, so M3.16 merges while no run can be bought or committed on time: a season never mixes two honest-client policies. Later changes to the policy, to H, to the 1,000-ms frame-gap bound (§6.5) merge under the same condition, which the runbook's freeze rule ([`SEASON_RUNBOOK.md` §2](SEASON_RUNBOOK.md#2-freeze-rule)) and `CLAUDE.md`'s sync row state (M3.11).
 - **Recommended: (c),** with H chosen in M3.16 from the measured costs and M3.12's interruption lengths; 10 s is the candidate. M3.16 writes the README §7.2 client-duty sentence for the chosen policy.
 
 ### 6.4 Training pauses on hide
@@ -345,7 +336,7 @@ Any of these is a new dependency or a custody decision, reviewed with the ethski
 
 ### 9.1 Unit tests (vitest)
 
-- `touch.test.ts`: the angle-to-bits table, the dead zone, the conditional band, follow, each release event, X through `xHold` − 1 and `xHold` samples, taps shorter than a tick, multi-touch.
+- `touch.test.ts`: the angle-to-bits table, the dead zone, the conditional band, follow, each release event, taps shorter than a tick, multi-touch.
 - `input.test.ts`: the combined sources.
 - `loop.test.ts`: the hidden-page policy; a frame gap above the bound counts as hidden; Training's pause keeps ticks continuous; Challenge cannot pause.
 - `sw.test.ts`: the precache list equals the build's files under their served URLs; no entry is a `.html` path; the cache name carries the sha; an `/assets/` file of the previous cache is copied, not fetched.
@@ -365,7 +356,7 @@ Any of these is a new dependency or a custody decision, reviewed with the ethski
 ### 9.4 End-to-end (Playwright)
 
 - New projects: `chromium-phone` (Pixel 7 with touch, in which `phone-layout.spec.ts` sets each viewport of §4.3 but the installed row, in portrait and landscape) and `webkit-iphone` (iPhone 15, both orientations). CI emulation supplies no safe-area insets, so the installed row is a device check (A4b). `pages.yml` installs WebKit beside Chromium; today `web/playwright.config.ts` has no WebKit or phone project.
-- Specs: `touch.spec.ts` (play by touch; X needs its hold); `phone-layout.spec.ts` (A4a); `install.spec.ts` (A6's manifest part); `pwa.spec.ts` (A14, A15); `challenge-phone.spec.ts` (the local-chain run in both phone projects, and at 375 × 548, with an injected wallet that forwards to the local chain).
+- Specs: `touch.spec.ts` (play by touch); `phone-layout.spec.ts` (A4a); `install.spec.ts` (A6's manifest part); `pwa.spec.ts` (A14, A15); `challenge-phone.spec.ts` (the local-chain run in both phone projects, and at 375 × 548, with an injected wallet that forwards to the local chain).
 - Playwright's WebKit is not iOS Safari: installing, backgrounding and system gestures need real iPhones [26]. So safe areas and gestures are device checks (A4b).
 
 ### 9.5 Devices
@@ -391,9 +382,9 @@ The owner's own phones, rows 1 and 3 at least; a paid real-device cloud [26] onl
 | A3 | While visible, at every frame, before `pump()` runs, the ticks due, floor((t − t0) / 66.667) + 1, exceed the ticks already run by at most 2, which bounds a frame gap at about 133 ms, over a 2,700-tick level, on the rows at hand, rows 1 and 3 at least, iOS Low Power Mode and Android battery saver included | M3.12 |
 | A4a | In CI, in `chromium-phone`, for each viewport of §4.3 but the installed row, in portrait and landscape: the field size follows §4.1, the field is drawn below 4 px per cell, and the play view asks to turn the phone where §4.1 says so; the field, HUD and controls lie inside the viewport without overlapping, and no HUD cell's text overflows it; the end panel is in view; a scripted 150-px touch swipe on the play view, started where the document could scroll that far in the swipe's direction, leaves `scrollX` and `scrollY` unchanged. At 360 × 640, Play is in the first viewport before play. At 1280 × 800 and 1920 × 1080 the desktop field is unchanged. | M3.14 |
 | A4b | On the rows at hand, rows 1 and 3 at least, and §4.3's installed row on row 1: the same, within the safe areas; no scroll, zoom, reload or back navigation from a swipe, pinch or double-tap that starts on the field or a control. Exempt are only the edge gestures a page cannot block: on iOS, the home-indicator swipe and the Notification Center and Control Center pulls; on Android, the back swipe from a side edge and the home swipe from the bottom edge. | M3.14 |
-| A5 | Control sizes meet §3.4. Each release event clears its control by the next sample. X held through `xHold` − 1 samples commits nothing; through `xHold`, it commits. | M3.13 |
+| A5 | Control sizes meet §3.4. Each release event clears its control by the next sample. Until rules version 6 also: X held through `xHold` − 1 samples commits nothing; through `xHold`, it commits. | M3.13 |
 | A6 | `Page.getAppManifest` parses `display` "standalone", `id`, `scope` and `short_name` with no error. On rows 1 and 3 the installed icon opens with `(display-mode: standalone)` matching. | M3.15 |
-| A7 | Two players besides the owner, on their own phones, each clear L01, L02 and L03 by touch. For `xHold` = 0, 2, 4 and 8 in turn, stopping at the first that passes, each player plays 20 levels at that hold; after every X commit, the playtest build asks "Did you mean to commit?" and logs the answer with the level, the tick, `xHold` and the journal's hash. A hold passes when each player logged at most one "no" in their 20 levels. | M3.14 |
+| A7 | Two players besides the owner, on their own phones, each clear L01, L02 and L03 by touch. Its test of X's hold is void since rules version 6 removed X (§3.3). | M3.14 |
 | A8 | Under the chosen policy, hides of 5 s and 30 s mid-level, and under (c) also of H − 1 s and H + 1 s, end as the policy says, in unit tests for every length and in the local-chain e2e for 5 s and 30 s: under (a) every hide catches up, under (b) every hide closes the level, and under (c) a hide of at most H catches up and a longer one closes. Catching up: the hidden span holds at most one event, with mask 0, at the first tick due after the hide. Closing: the level ends with X at c = max(n, e + 1). The run commits on time with replayable journals. In Training, a 5-s hide pauses the level, and its ticks stay continuous. | M3.16 |
 | A9 | Hidden during the entropy wait and visible again inside the window, the page sends `revealRun` within one poll | M3.16 |
 | A10 | The wake lock is requested at Play and at Buy, requested again on `visible`, and released at the level's end and at the commit receipt. On rows 1 and 3, with Auto-Lock at 30 s (iOS) and the screen timeout at 30 s or less (Android), the screen stays on through a 60-s idle in a level, and locks or dims through the same idle on the level select, which holds no wake lock. | M3.17 |
@@ -429,7 +420,7 @@ Changes outside this file, by item:
 | File | Change | Item |
 |---|---|---|
 | README | Status line; §2's first paragraph points to D16; §6.5's last sentence becomes "On phones it is the same client *(D16)*" (not rule text: the PR says so, and `RULES_VERSION` stays); §9's M3 row; §13 D1 extended and D16 added | M3.11 |
-| README | §2: on a touchscreen, on-screen controls produce the same controls, and X may need a short hold, set in this file | M3.13 |
+| README | §2: on a touchscreen, on-screen controls produce the same controls; until rules version 6, X could need a short hold, set in this file | M3.13 |
 | README | Status line: Training plays on phones | M3.15 |
 | README | §7.2: the hidden-page client duty, under "Closing a level early"; §8.1: Training pauses while hidden | M3.16 |
 | README | §8.2: on a phone, Challenge is played in a wallet app's own browser *(D16)* | M3.18 |
@@ -454,7 +445,7 @@ The owner answered OD1 and OD3-OD7 on 2026-11-11, when scheduling M3, each with 
 |---|---|---|---|---|---|
 | OD1 | Platform, order and scope (D16) | (a) The web client, touch-first; installable for Training; Challenge in wallet browsers; the service worker last and optional; no store build; no native client. (b) (a), plus a Training-only store build now. (c) A native or cross-platform app. | **(a).** Include offline Training (M3.20), after M3.19. | **(a)** (owner, 2026-11-11): D16 adopted. Offline Training (M3.20) is an optional last step, after M3.19. | M3.11 |
 | OD2 | Challenge's hidden-page policy (§6.3) | (a) Catch up with no control held. (b) Close on hide. (c) By hidden time: catch up up to H seconds, close beyond. | **(c),** with H from M3.16's measured costs and M3.12's interruption lengths; 10 s is the candidate. | Open until M3.16 | M3.16, after M3.12 |
-| OD3 | Touch scheme and X's guard (§3) | (a) The floating stick with the conditional band, A and B held, X apart from them with a hold chosen by the playtest from 0, 2, 4 and 8 ticks. (b) A two-tap arm for X. (c) No guard, X out of thumb reach. | **(a),** accepting §3.3's cost: the shortest hold that meets A7. A mirrored layout as an option. | **(a)** (owner, 2026-11-11), with the mirrored layout as an option. The hold is chosen in M3.14. | M3.11 (scheme), M3.14 (hold) |
+| OD3 | Touch scheme and X's guard (§3) | (a) The floating stick with the conditional band, A and B held, X apart from them with a hold chosen by the playtest from 0, 2, 4 and 8 ticks. (b) A two-tap arm for X. (c) No guard, X out of thumb reach. | **(a),** accepting §3.3's cost: the shortest hold that meets A7. A mirrored layout as an option. | **(a)** (owner, 2026-11-11), with the mirrored layout as an option. The hold was to be chosen in M3.14; X is gone since rules version 6 (§3.3). | M3.11 (scheme), M3.14 (hold) |
 | OD4 | Field scale on phones (§4.1) | (a) Whole CSS px per cell, at least 4, on coarse pointers: 300 to 360 px on most phones. (b) 240 px everywhere, as today. | **(a),** with the guide's §8 amended and its §9 stamps defined for every whole cell size | **(a)** (owner, 2026-11-11). The style guide's amendments come in M3.14. | M3.11, built in M3.14 |
 | OD5 | Wallet path on phones (§7) | (a) Wallet browsers only. (b) Also a connector for the installed app and browser tabs, after M3.21's spike. (c) A smart account with a session key. (d) An embedded wallet. | **(a)** now. M3.21's spike, covering (b) and (c), only if Challenge outside wallet browsers matters. | **(a)** (owner, 2026-11-11): wallet browsers only for now. M3.21 and M3.22 stay conditional, built only if Challenge outside wallet browsers is wanted later. | M3.11; M3.21 if asked |
 | OD6 | Store presence (§1.4) | (a) None while paid runs exist. (b) A free Training-only TWA on Google Play, as its own build on its own origin or path. (c) (b) on iOS too, subject to 4.2. | **(a)** | **(a)** (owner, 2026-11-11): no store presence while paid runs exist (plan §16). | M3.11 |
@@ -496,11 +487,11 @@ A second review, of the work items against the plan's rules and of the platform 
 | A revealed run lost to a kill, eviction or the storage silos | `persist()`; the pre-buy notice; saving every 250 ms; refusal without IndexedDB. Accepted residual: journals are local until the commit. | M3.16, M3.17 |
 | A cached or newly deployed build resumes a run under other rules | The resume guard; network-first navigations; the season check at Buy (M5.2); the freeze while a season is open ([`SEASON_RUNBOOK.md` §2](SEASON_RUNBOOK.md#2-freeze-rule)) | M3.17, M3.20 |
 | Wallet browsers lack a feature, reload the tab or clear data | Feature checks with their own messages; device checks | M3.12, M3.18 |
-| Touch players are handicapped in a shared ranking: X's hold, small-screen precision | X's hold measured; touch against keyboard compared in the report | M3.14, M3.19 |
-| An accidental commit or Stop by touch | X's hold and placement; the Stop hold | M3.13, M3.14, M3.18 |
+| Touch players are handicapped in a shared ranking: small-screen precision (X's hold until rules version 6) | Touch against keyboard compared in the report | M3.14, M3.19 |
+| An accidental Stop by touch (an accidental commit until rules version 6) | The Stop hold | M3.13, M3.14, M3.18 |
 | Browser or system gestures reload or leave the page mid-level | `touch-action` and `overscroll-behavior`; edge clearance. Residual: the edge gestures of iOS and Android that a page cannot block (A4b). | M3.14 |
 | JavaScriptCore runs the wasm differently | WebKit parity in CI; the vectors page on every device | M3.12 |
-| Two honest-client policies in one season | M3.16 merges while no run can be bought or committed on time; later changes to the policy, H, the frame-gap bound or, once the touch controls are live on Challenge, `xHold` fall under the season freeze (§6.3) | M3.11, M3.16 |
+| Two honest-client policies in one season | M3.16 merges while no run can be bought or committed on time; later changes to the policy, H or the frame-gap bound fall under the season freeze (§6.3) | M3.11, M3.16 |
 | Phone players skew testnet-1's fast-cut measurement | OD7 | M5.6 |
 | Training bests split between the browser and the installed app | The install hint says so | M3.15 |
 | An installed iOS app with a service worker freezes after backgrounding, as reported in 2020 [36] | Backgrounding the installed app checked on row 1 with the worker; the kill switch | M3.20 |

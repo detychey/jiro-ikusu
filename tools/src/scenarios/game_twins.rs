@@ -10,7 +10,9 @@ use jiro_core::types::InputMask;
 
 use super::game::{GameCase, calm, check, game_case, recorded};
 use super::level::{twin_field, with_obstacles};
-use super::play::{Run, first_run, header, random_play, record, script};
+use super::play::{
+    Run, first_run, header, random_play, record, record_until, script, script_then_stop,
+};
 
 pub fn cases() -> Result<Vec<GameCase>, String> {
     Ok(vec![
@@ -140,18 +142,17 @@ fn pinned() -> Result<GameCase, String> {
 
 /// The bosses still on either side of x = 30, and a cut up that column: the capture separates
 /// them, under the floor of half the target, so both sides stay open and the level goes on
-/// until the commit.
+/// until its time limit.
 fn separation() -> Result<GameCase, String> {
     let name = "twin-bosses-separation";
     let level = Level {
         second_boss: Some(calm_second(4, (45, 20))),
         ..calm((5, 20))
     };
-    let level_header = header(&level, super::journal::header().run_nonce);
-    let run = record(
+    let (level, level_header, run) = record_until(
         &level,
-        &level_header,
-        script(&[(InputMask::UP, 59)], InputMask::X),
+        super::journal::header().run_nonce,
+        script_then_stop(&[(InputMask::UP, 59)]),
     )?;
     let last = run.last();
     check(
@@ -165,7 +166,7 @@ fn separation() -> Result<GameCase, String> {
         &level,
         level_header,
         run,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }
 
@@ -188,7 +189,7 @@ fn separation_floor() -> Result<GameCase, String> {
                 (InputMask::DOWN, 15),
                 (InputMask::RIGHT, 59),
             ],
-            InputMask::X,
+            InputMask::NONE,
         ),
     )?;
     let last = run.last();
@@ -210,18 +211,17 @@ fn separation_floor() -> Result<GameCase, String> {
 }
 
 /// Both bosses right of x = 30, and the same cut: the capture takes the left side and the level
-/// goes on until the commit.
+/// goes on until its time limit.
 fn capture_together() -> Result<GameCase, String> {
     let name = "twin-bosses-capture-together";
     let level = Level {
         second_boss: Some(calm_second(4, (45, 40))),
         ..calm((45, 10))
     };
-    let level_header = header(&level, super::journal::header().run_nonce);
-    let run = record(
+    let (level, level_header, run) = record_until(
         &level,
-        &level_header,
-        script(&[(InputMask::UP, 59)], InputMask::X),
+        super::journal::header().run_nonce,
+        script_then_stop(&[(InputMask::UP, 59)]),
     )?;
     let last = run.last();
     check(
@@ -235,7 +235,7 @@ fn capture_together() -> Result<GameCase, String> {
         &level,
         level_header,
         run,
-        EndReason::Committed,
+        EndReason::TimeLimit,
     )
 }
 
@@ -256,7 +256,7 @@ fn random_twin() -> Result<GameCase, String> {
         &level,
         || {
             seed += 1;
-            Box::new(random_play(seed, 6, 1_500, false))
+            Box::new(random_play(seed, 6, false))
         },
         |run: &Run| run.last().ticks_used >= 500 && run.captures() >= 3,
     )?;

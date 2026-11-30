@@ -58,10 +58,7 @@ fn a_merged_report_names_every_scripted_policy() {
     let named = Policy::ALL
         .iter()
         .all(|policy| report.contains(&format!("| {} |", policy.name())));
-    assert!(
-        named && report.contains("reference mix (bold, committer)"),
-        "{report}"
-    );
+    assert!(named && report.contains("reference mix (bold)"), "{report}");
 }
 
 #[test]

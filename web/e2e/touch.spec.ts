@@ -1,9 +1,8 @@
 // Play by touch (plan M3.13, docs/PHONE.md §9.4), in the phone projects only: a tap on Play, the
-// stick, COMMIT's hold, §3.4's sizes (A5) and the mirrored setting. Playwright's touchscreen only
-// taps, so drags and holds are PointerEvents of pointerType "touch" dispatched in the page.
+// stick, §3.4's sizes (A5) and the mirrored setting. Playwright's touchscreen only taps, so drags
+// are PointerEvents of pointerType "touch" dispatched in the page.
 
 import { expect, type Page, test } from "@playwright/test";
-import { TOUCH_DEFAULTS } from "../src/touch";
 
 /** A finger, in the page: it goes down on element `id` at `from`, an offset from the element's
  *  top-left corner, moves to `to`, and moves there in place on every frame until `ticks` ticks have
@@ -63,37 +62,12 @@ test("a tap on Play starts the level, and the stick steers the player", async ({
   expect([end.x < start.x - 3, end.y]).toEqual([true, start.y]);
 });
 
-test("a tap on COMMIT for 2 ticks, shorter than X's hold, does not end the level", async ({ page }) => {
-  await startByTap(page);
-  const [, lifted] = await finger(page, "pad-x", [28, 28], [28, 28], 2);
-  await expect.poll(() => ticksUsed(page)).toBeGreaterThan(lifted + 15);
-  expect((await field(page)).endReason).toBeUndefined();
-});
-
-test("holding COMMIT 2 px inside its top edge, moving in place, ends the level after X's hold", async ({ page }) => {
-  await startByTap(page);
-  const [down, lifted] = await finger(page, "pad-x", [28, 2], [28, 2], 60);
-  expect([(await field(page)).endReason, lifted]).toEqual(["Committed", down + TOUCH_DEFAULTS.xHold + 1]);
-});
-
-/** The distance between two boxes, 0 when they overlap. */
-function distance(a: DOMRect, b: DOMRect): number {
-  const dx = Math.max(0, a.left - b.right, b.left - a.right);
-  const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
-  return Math.hypot(dx, dy);
-}
-
 for (const width of [320, 412]) {
   test(`the controls' sizes meet docs/PHONE.md §3.4 at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/training.html");
-    const boxes = await page.evaluate(() =>
-      Object.fromEntries(["stick", "pad-x"].map((id) => [id, document.getElementById(id)?.getBoundingClientRect().toJSON()])),
-    );
-    const { stick, "pad-x": x } = boxes;
-    expect([stick.width >= 144 && stick.height >= 144, `${x.width} x ${x.height}`]).toEqual([true, "56 x 56"]);
-    expect(distance(stick, x)).toBeGreaterThanOrEqual(8);
-    expect(Math.min(stick.left, width - x.right)).toBeGreaterThanOrEqual(16);
+    const stick = await page.evaluate(() => document.getElementById("stick")?.getBoundingClientRect().toJSON());
+    expect([stick.width >= 144 && stick.height >= 144, stick.left >= 16, width - stick.right >= 16]).toEqual([true, true, true]);
   });
 }
 
@@ -103,6 +77,7 @@ test("the mirrored setting puts the stick on the right, and stays after a reload
   await page.locator("#touch-mirrored").tap();
   await page.reload();
   await expect(page.locator("#touch-mirrored")).toBeChecked();
-  const [stick, x] = await Promise.all([page.locator("#stick").boundingBox(), page.locator("#pad-x").boundingBox()]);
-  expect((stick?.x ?? 0) > (x?.x ?? 0)).toBe(true);
+  const [stick, touch] = await Promise.all([page.locator("#stick").boundingBox(), page.locator("#touch").boundingBox()]);
+  const middle = (box: typeof stick) => (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  expect(middle(stick) > middle(touch)).toBe(true);
 });

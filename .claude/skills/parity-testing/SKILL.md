@@ -22,7 +22,7 @@ Each vector maps (level bytes, run nonce, journal bytes) to a per-tick trace of 
 - a player stranded off the rail by their own capture [COV-08];
 - several hits in one tick, with and without invulnerability [COV-09];
 - end conditions that meet on the same tick, such as clearing the level and losing the last life [COV-10];
-- the Commit key [COV-11];
+- bit 6, the Commit key until rules version 6, which the rules now ignore [COV-11];
 - the time limit, including events at tick T − 1 and T [COV-12];
 - a full journal [COV-13].
 
