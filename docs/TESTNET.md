@@ -1,6 +1,6 @@
 # Testing Jiro-ikusu on Arbitrum Sepolia
 
-Testnet season 1 runs for 14 days on Arbitrum Sepolia, with test ETH only. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
+Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at 18:00 UTC to 3 December at 18:00 UTC, with test ETH only. Testnet seasons follow one another with a 24-hour break between them, while we adjust the game from your feedback. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
 
 ## 1. Before you play
 
@@ -29,6 +29,7 @@ There is no other control: no key ends a level early (rules version 6). Every di
 - **Running out of lives scores 0 for the level.** A level ends when it is cleared, at its time limit, or when the last life is lost; there is no key to bank a claim, so every cut until the end risks the claim you hold.
 - **A run is six levels,** drawn from the 16 paid levels by the chain after you pay, and played back to back. Each level is one paid game.
 - **Every game earns a ticket:** your claim over the level's target, capped at 1, or 0 when you ran out of lives. A cleared level is a full ticket.
+- **The house bot plays too.** One bot run a day comes from `0x534379c3CB4119601811eCFE89DDd50bb4dF11B6`, the operator's tester key (README §7.4, D22). Its games share the pot like yours, and the season's report counts people's games apart from the bot's.
 - **Every game of every run counts.** At the end of the season, the pot, the fees less the 20 % rake, is shared among all the season's games: the higher a game's ticket, the larger its prize, and no game earns more than its fee (README §8.4). While the season's average ticket is at least 0.8, a game's prize is its share of the pot by its ticket; below 0.8, a perfect game gets its fee back, about 0.05 USD of test ETH, and a game of ticket 0 still gets part of its fee back. A run you bought but never played or committed counts with tickets of 0. There is no ranking and no best run.
 
 ## 4. A Challenge run, step by step
