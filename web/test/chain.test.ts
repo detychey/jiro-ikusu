@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Interface, JsonRpcProvider, makeError, toBeHex } from "ethers";
 import { SEASON_ABI, type SeasonParams } from "../src/chain/bindings/Season";
-import { acceptingSeason, chainErrorMessage, connectContracts } from "../src/chain/contracts";
+import { acceptingSeason, chainErrorMessage, connectContracts, connectPlayerContracts } from "../src/chain/contracts";
 import { bundledDeployment, type Deployment, newestGeneration, openBlockOf } from "../src/chain/deployments";
 import { footerEntries } from "../src/chain/footer";
 import { ARBITRUM_SEPOLIA, LOCAL, networkOfPage } from "../src/chain/networks";
@@ -363,6 +363,20 @@ describe("a returned struct", () => {
     // @ts-expect-error SeasonParams names no length field: the name reads the Result's field count.
     const shadowed: bigint = decoded.length;
     expect(shadowed).toBe(9);
+  });
+});
+
+describe("a player's contracts", () => {
+  const signer = new JsonRpcProvider("http://127.0.0.1:1", LOCAL.chainId, { staticNetwork: true });
+  const reader = new JsonRpcProvider("http://127.0.0.1:2", LOCAL.chainId, { staticNetwork: true });
+  const contracts = connectPlayerContracts(SEPOLIA_DEPLOYMENT, signer, reader);
+
+  it("read the entropy contract and ArbSys through the page's reader", () => {
+    expect([contracts.entropy.runner, contracts.arbSys.runner]).toEqual([reader, reader]);
+  });
+
+  it("send Season and Challenge calls through the wallet's signer", () => {
+    expect([contracts.season.runner, contracts.challenge.runner]).toEqual([signer, signer]);
   });
 });
 

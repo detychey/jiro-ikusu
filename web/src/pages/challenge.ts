@@ -8,10 +8,10 @@
 
 import type { JsonRpcApiProvider } from "ethers";
 import { bundledDeployment, type Deployment } from "../chain/deployments";
-import { type AcceptingSeason, acceptingSeason, connectContracts, type Contracts } from "../chain/contracts";
+import { type AcceptingSeason, acceptingSeason, connectContracts, connectPlayerContracts, type Contracts } from "../chain/contracts";
 import { footerEntries, renderFooter } from "../chain/footer";
 import { fundingNeed, fundingPanel, type FundingPanel, runCost } from "../chain/funding";
-import { networkOfPage } from "../chain/networks";
+import { networkOfPage, readOnlyProvider } from "../chain/networks";
 import {
   type Connection,
   connect,
@@ -191,7 +191,7 @@ export function mount(): void {
     if (wallet === undefined) throw new Error("connect the wallet first");
     const loaded = await (engine ??= loadEngine());
     const signer = await signerOf(wallet, connection, deployment.network);
-    const contracts = connectContracts(deployment, signer);
+    const contracts = connectPlayerContracts(deployment, signer, readOnlyProvider(deployment.network));
     const env: RunEnv = {
       ...loaded,
       input: keys,

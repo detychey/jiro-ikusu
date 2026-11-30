@@ -7,7 +7,7 @@
 // (seasonIndex.ts, plan M5.28). `?season=<n>` picks a season; by default it is the newest.
 
 import type { Provider } from "ethers";
-import { claim, closeSeason, connectContracts, type Contracts } from "../chain/contracts";
+import { claim, closeSeason, connectContracts, connectPlayerContracts, type Contracts } from "../chain/contracts";
 import { bundledDeployment, type Deployment, openBlockOf } from "../chain/deployments";
 import { footerEntries, renderFooter } from "../chain/footer";
 import type { PlayerRow } from "../chain/players";
@@ -187,7 +187,7 @@ export function mount(): void {
       connection = await connect(wallet);
     }
     const signer = await signerOf(wallet, connection, deployment.network);
-    const contracts = connectContracts(deployment, signer);
+    const contracts = connectPlayerContracts(deployment, signer, provider);
     player = { account: connection.account, contracts };
     connectButton.hidden = true;
     element("wallet-status").textContent = `Connected as ${connection.account}, on ${deployment.network.chainName}.`;
