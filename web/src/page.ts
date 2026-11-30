@@ -111,3 +111,14 @@ export function downloadJson(name: string, value: unknown): void {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+/** Points the header bar's Feedback link at the Feedback page with this page and, where it knows
+ *  them, its season and run, so that the form starts filled in (plan M5.23). */
+export function linkFeedback(context: { season?: bigint | string; run?: bigint | string }): void {
+  const link = document.querySelector<HTMLAnchorElement>('header.bar nav a[href^="feedback.html"]');
+  if (link === null) throw new Error("the header bar has no Feedback link");
+  const query = new URLSearchParams({ page: location.pathname + location.search });
+  if (context.season !== undefined) query.set("season", String(context.season));
+  if (context.run !== undefined) query.set("run", String(context.run));
+  link.setAttribute("href", `feedback.html?${query}`);
+}

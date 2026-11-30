@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jiro-ikusu feedback</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="preload" href="/fonts/jiro-pixel-12.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Jiro-ikusu feedback" />
+    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Jiro-ikusu (ジロイクス, 极络益克司): a red cut about to close around the name. Cut. Claim. Commit." />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/"><img src="/brand/wordmark.svg" width="368" height="44" alt="Jiro-ikusu" /></a>
+      <nav>
+        <a href="/">Training</a>
+        <a href="challenge.html">Challenge</a>
+        <a href="season.html">Season</a>
+        <a href="replay.html">Replay</a>
+        <a href="editor.html">Editor</a>
+        <a href="about.html">About</a>
+        <a href="feedback.html" aria-current="page">Feedback</a>
+      </nav>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Jiro-ikusu feedback</h1>
+      <p>Tell us what worked, what broke and what confused you. Your message goes to the team's inbox and nowhere else. To discuss it in public, or to attach a run file, <a href="https://github.com/detychey/jiro-ikusu/issues">open an issue on GitHub</a> instead.</p>
+    </section>
+    <main>
+      <form id="feedback-form" class="setup" novalidate>
+        <label>Message <textarea id="feedback-message" name="message" rows="8" maxlength="4000" required></textarea></label>
+        <label>Contact, if you want an answer <input id="feedback-contact" name="contact" maxlength="200" autocomplete="email" placeholder="Email, or another way to reach you" /></label>
+        <label>Page <input id="feedback-page" name="page" maxlength="200" /></label>
+        <label>Season <input id="feedback-season" name="season" maxlength="40" inputmode="numeric" /></label>
+        <label>Run id <input id="feedback-run" name="run" maxlength="40" inputmode="numeric" /></label>
+        <div class="trap" aria-hidden="true">
+          <label>Website <input id="feedback-website" name="website" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <button id="feedback-send" type="submit">Send feedback</button>
+        <p id="feedback-status" role="status"></p>
+        <p id="feedback-error" class="error" role="alert"></p>
+      </form>
+    </main>
+    <script type="module">
+      import { mount } from "/src/pages/feedback.ts";
+      mount();
+    </script>
+  </body>
+</html>

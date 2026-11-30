@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17).** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 88 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 90 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 24. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 25. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -118,7 +118,8 @@ Each work item block has these fields:
 
   | Secret | Store | Used by | Set in round (§13) | First item |
   |---|---|---|---|---|
-  | `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the account, DNS Edit on the `jiro-ikusu.win` zone), `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions repository secrets | `pages.yml` | A1 | M2.2 |
+  | `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the account, DNS Edit on the `jiro-ikusu.win` zone; from M5.23 also Workers Scripts Edit on the account and Workers Routes Edit on the zone), `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions repository secrets | `pages.yml` | A1 | M2.2 |
+  | `FEEDBACK_TO`, the feedback inbox | A secret of the `jiro-ikusu-feedback` Worker, set in the Cloudflare dashboard; never in GitHub | `web/feedback/` | M5.23 | M5.23 |
   | `DEPLOYER_KEY` | Cloud-environment variable; on the operator's proving machine for M5.6 | `scripts/contracts/deploy.mjs` in the container; `season.mjs open`; `web/scripts/settle.mjs` | F2 | M4.14 |
   | `TESTER_KEY` | Cloud-environment variable; also an Actions secret for `season-ops.yml` | e2e on Sepolia; `season.mjs` close, withdraw and claim; bot runs | F2 | M4.14, M5.8 |
   | Prover-network credential (name set by the framework) | Cloud-environment variable; also an Actions secret if a workflow proves | `prove`, `settle.mjs` | B3 or F0; G2 for the Actions secret | M4.8, M4.10 |
@@ -2146,6 +2147,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.19 | Twin-boss levels 10, 13, 15 and 16 | M5.18, M5.20 | M | Play the four levels on the preview and approve them (round F7) |
 | M5.20 | Rules version 5: separation clears only at half the target | M5.18 | M | none |
 | M5.21 | About page | M5.15, M5.20 | M | none |
+| M5.23 | Feedback form | M5.21 | M | Enable Email Routing, verify the inbox, widen the deploy token and set the Worker's secret |
 | M5.24 | Rules version 6: no commit (X) | M5.20, M5.21 | L | Approve deploying generation 4 (round F8) |
 | M5.25 | Generation 4 on Arbitrum Sepolia | M5.24 | M | Approve deploying generation 4 (round F8) |
 | M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
@@ -2558,6 +2560,19 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass; the page's unit tests check every number of its prose against its owner; a Playwright test follows the About link from Training and sees the page read its season and its referee; the page renders without horizontal scroll at desktop and phone widths.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`.
 - **Skills:** `frontend-ux`. **README:** none; the page restates §1, §2 and §4 to §8. **Needs user:** none.
+
+#### M5.23 Feedback form
+
+- **Goal:** testers send feedback from the site, mailed to the owner's inbox, beside GitHub issues.
+- **Why:** filed on 2026-11-29. The owner asked for a simple feedback form on the website whose submissions are emailed to a spare inbox of theirs, during the testnet seasons.
+- **Deliverables:**
+  - `web/feedback.html` and `web/src/pages/feedback.ts`, in `vite.config.ts`'s pages and in the header bar's nav of every page: a message, an optional contact, and the page, season and run, filled in from the Challenge and Season pages' Feedback link (`linkFeedback`) or the referring page; it checks the fields with the server's rules before it posts, and shows the server's error;
+  - `web/feedback/`: the checks (`form.ts`: length caps, plain text, no control characters, no HTML, no unknown field, a honeypot) and the Worker (`handler.ts`, `worker.ts`, `wrangler.toml`) on the route `jiro-ikusu.win/api/feedback`: POST from the site's origin only, a per-address rate limit, a plain-text email with fixed headers from `feedback@jiro-ikusu.win` through Email Routing's `send_email` binding to the inbox of the `FEEDBACK_TO` secret, which no file, log of CI or answer names; Pages Functions cannot bind `send_email`, so it is a Worker;
+  - `scripts/deploy/deploy.sh` deploys the Worker on pushes to `main`, and `pages.yml`'s deploy job checks out `web/feedback/`;
+  - links from the About page and `docs/TESTNET.md` §5; the nav in `docs/STYLE_GUIDE.md` §8 and `web/README.md`; the token's scopes in §1.3.
+- **Done when:** the web typecheck, lint, tests and build pass, `preview-files.mjs` and the brand check too; unit tests cover the checks and the handler with the binding stubbed, and that no answer or header carries the inbox; a Playwright test sends the form with `/api/feedback` stubbed and sees its success and its error, on chromium and chromium-phone; `wrangler deploy --dry-run` bundles the Worker with its bindings; the page renders without horizontal scroll at 1280 and 390 px; **(user)** a message sent from `jiro-ikusu.win/feedback.html` after the merge reaches the inbox.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `scripts/deploy/node_modules/.bin/wrangler deploy --config web/feedback/wrangler.toml --dry-run`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** in the Cloudflare dashboard, before the merge: enable Email Routing on `jiro-ikusu.win`, add and verify the inbox as a destination address, and add Workers Scripts Edit and Workers Routes Edit (on the zone) to the deploy token; after the first deploy on `main`, set the `FEEDBACK_TO` secret on the `jiro-ikusu-feedback` Worker. The steps are in the PR body.
 
 #### M5.24 Rules version 6: no commit (X)
 

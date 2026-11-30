@@ -38,7 +38,7 @@ The canvas exposes `data-state-hash`, `data-ticks-used` and, once the level has 
 The pages wear the visual identity of [`docs/STYLE_GUIDE.md`](../docs/STYLE_GUIDE.md), written
 by hand into each page and `src/style.css`, which holds the guide's tokens and components (§8);
 `brand/src/palette.txt` owns their colors. Each page opens with the header bar: the wordmark,
-linked to Training, and the nav of the six pages, the page's own link marked current. The page's
+linked to Training, and the nav of the seven pages, the page's own link marked current. The page's
 intro follows, a region labeled by its `h1`; on Training that `h1` is the banner, its text the
 name in three scripts. The field is sized to the viewport, so the banner never costs it a scale
 step, and Play scrolls the field to the top. Each page's head carries the guide's meta tags, Open
@@ -224,6 +224,26 @@ marked ≈ when rounded (`formatEthApprox` in `src/chain/wallet.ts`). On zk, the
 season's `ZkReferee`: the image id, rules version and verifier it pins, linked to the explorer and
 Sourcify. `e2e/about.spec.ts` follows the nav's About link from Training and checks both reads
 against a stubbed RPC.
+
+## Feedback
+
+`feedback.html` (plan M5.23) is a short form, linked from every page's header bar: a message, an
+optional contact, and the page, season and run it is about. Challenge and Season point the header's
+Feedback link at it with their season and run (`linkFeedback` in `src/page.ts`); otherwise the page
+takes the referring page of the site. It checks the fields as the server does, with
+`feedback/form.ts`, then posts them as JSON to `/api/feedback`.
+
+That path is the route of the feedback Worker in `feedback/`, a Cloudflare Worker in front of the
+Pages site on `jiro-ikusu.win` alone (Pages Functions cannot bind `send_email`). It takes a POST
+from the site's own origin, at most 3 a minute per client address (the `RATE_LIMIT` binding,
+approximate and per location), refuses a filled honeypot, unknown fields, control characters,
+HTML and fields over their limits, and mails the feedback as plain text, with fixed headers, from
+`feedback@jiro-ikusu.win` through Email Routing's `send_email` binding. The inbox is the Worker's
+`FEEDBACK_TO` secret, which the owner sets in the Cloudflare dashboard: it is in no file, and no
+answer names it. On the Workers Free plan the binding sends only to verified destination addresses,
+at no cost. `scripts/deploy/deploy.sh` deploys the Worker on pushes to `main`; previews have no
+Worker, so their form says the service runs on `jiro-ikusu.win` only. `test/feedback.test.ts`
+covers the checks and the handler, and `e2e/feedback.spec.ts` the form, with the route stubbed.
 
 ## Preview pages
 

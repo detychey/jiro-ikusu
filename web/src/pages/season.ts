@@ -12,7 +12,7 @@ import { footerEntries, renderFooter } from "../chain/footer";
 import { type PlayerRow, seasonPlayers } from "../chain/players";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
 import { connect, formatEth, injectedWallet, onNetwork, signerOf, switchNetwork, type Wallet } from "../chain/wallet";
-import { element, loadCore, messageOf, pending, showFacts } from "../page";
+import { element, linkFeedback, loadCore, messageOf, pending, showFacts } from "../page";
 import { projectedPlayersPot, type SeasonFacts, seasonEntries } from "../run/season";
 import { openRunStore } from "../run/store";
 import { paidLevels } from "../shipped";
@@ -146,6 +146,7 @@ export function mount(): void {
   async function load(): Promise<void> {
     number ??= await reader.season.currentSeason();
     if (number === 0n) throw new Error("no season has opened yet");
+    linkFeedback({ season: number });
     const [shown, latest] = await Promise.all([readSeason(reader, provider, number, openBlockOf(deployment, number)), provider.getBlock("latest")]);
     if (latest === null) throw new Error("the node returned no latest block");
     chainOffsetMs = latest.timestamp * 1000 - Date.now();

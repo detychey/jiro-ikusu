@@ -1,4 +1,4 @@
-// The six pages, written by hand (docs/STYLE_GUIDE.md §8, §16): the header bar marks the page's
+// The seven pages, written by hand (docs/STYLE_GUIDE.md §8, §16): the header bar marks the page's
 // own nav link current, each page carries the head tags of the identity and a region labeled by
 // its h1, and Training's h1 is the banner.
 
@@ -13,6 +13,7 @@ const PAGES = [
   ["replay.html", "replay.html", "Replay"],
   ["editor.html", "editor.html", "Editor"],
   ["about.html", "about.html", "About"],
+  ["feedback.html", "feedback.html", "Feedback"],
 ] as const;
 
 /** Each page's head, in order, but for its <title> and og:title (docs/STYLE_GUIDE.md §16). */

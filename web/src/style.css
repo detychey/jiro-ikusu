@@ -246,6 +246,11 @@ section > h2::before {
 .prose .wallet p { margin: 0; }
 #referee-facts dd { overflow-wrap: anywhere; }
 
+/* The Feedback page's form: as wide as the About page's prose; the message in body text. */
+#feedback-form { flex: 1 1 480px; min-width: 0; max-width: 584px; }
+#feedback-message { font: 16px/24px var(--font-ui); resize: vertical; }
+/* The honeypot, out of sight and out of reach for people; only bots fill it. */
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 /* The Challenge page's funding panel (plan M5.26): the faucets, one a line, under its title. */
 .funding > h2 { margin: 0; }
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
