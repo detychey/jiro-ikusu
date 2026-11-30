@@ -230,7 +230,7 @@ describe("the balance", () => {
   });
 
   it("links to a faucet on Arbitrum Sepolia", () => {
-    expect(ARBITRUM_SEPOLIA.faucetUrl).toBe("https://docs.arbitrum.io/chain-info#faucet-list");
+    expect(ARBITRUM_SEPOLIA.faucetUrl).toBe("https://www.alchemy.com/faucets/arbitrum-sepolia");
   });
 });
 

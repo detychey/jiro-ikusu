@@ -44,10 +44,9 @@ export function mountFundingPanel(anchor: HTMLElement, recheck: (button: HTMLBut
       amount.textContent = panel.amount;
       checked.textContent = panel.checked;
       options.replaceChildren(
-        ...panel.options.map(({ name, url, label, text, route }) => {
+        ...panel.options.map(({ name, url, label, text }) => {
           const item = document.createElement("li");
           item.append(newTabLink(name, url), ` (${label}): ${text}`);
-          if (route !== undefined) item.append(" Deposit it on ", newTabLink(route.name, route.url), ".");
           return item;
         }),
       );

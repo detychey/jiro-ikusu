@@ -81,26 +81,13 @@ describe("the funding panel", () => {
   });
 
   it("marks the faucets that need mainnet ETH", () => {
-    expect(panel.options.map(({ label }) => label)).toEqual([
-      "no mainnet ETH needed",
-      "needs mainnet ETH",
-      "needs mainnet ETH",
-      "needs mainnet ETH",
-      "needs a GitHub account",
-    ]);
+    expect(panel.options.map(({ label }) => label)).toEqual(["needs mainnet ETH", "a private form"]);
   });
 
-  it("gives the bridge as the route of the Sepolia faucet", () => {
-    expect(panel.options[0]?.route?.url).toBe("https://bridge.arbitrum.io/?sourceChain=sepolia&destinationChain=arbitrum-sepolia");
-  });
 });
 
 describe("the faucets", () => {
   it.each(ARBITRUM_SEPOLIA_FAUCETS.map(({ name, url }) => [name, url]))("%s links over https", (_, url) => {
     expect(new URL(url).protocol).toBe("https:");
-  });
-
-  it("include one that needs no mainnet ETH", () => {
-    expect(ARBITRUM_SEPOLIA_FAUCETS.some(({ needsMainnetEth }) => !needsMainnetEth)).toBe(true);
   });
 });

@@ -13,8 +13,6 @@ export interface Network {
   blockExplorerUrls: string[];
   /** Where testers get the network's ETH; none on a local chain, whose accounts start funded. */
   faucetUrl?: string;
-  /** One faucet the wallet panel names beside `faucetUrl`. */
-  featuredFaucet?: Faucet;
   /** The faucets the Challenge page lists when the wallet cannot pay a run; none on a mainnet. */
   faucets?: readonly Faucet[];
   /** The season index's API (plan M5.28; docs/INDEXER.md), a cache the chain checks; none on a local chain. */
@@ -27,9 +25,8 @@ export const ARBITRUM_SEPOLIA: Network = {
   chainName: "Arbitrum Sepolia",
   rpcUrls: ["https://sepolia-rollup.arbitrum.io/rpc"],
   blockExplorerUrls: ["https://sepolia.arbiscan.io"],
-  // Arbitrum's own list of faucets, which stays current as single faucets come and go.
-  faucetUrl: "https://docs.arbitrum.io/chain-info#faucet-list",
-  featuredFaucet: ALCHEMY_FAUCET,
+  // The one faucet that was up (owner, 2026-11-30).
+  faucetUrl: ALCHEMY_FAUCET.url,
   faucets: ARBITRUM_SEPOLIA_FAUCETS,
   seasonIndexUrl: "https://jiro-ikusu.win/api/index",
 };

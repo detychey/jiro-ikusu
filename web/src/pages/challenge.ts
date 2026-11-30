@@ -11,7 +11,6 @@ import { bundledDeployment, type Deployment } from "../chain/deployments";
 import { type AcceptingSeason, acceptingSeason, connectContracts, type Contracts } from "../chain/contracts";
 import { footerEntries, renderFooter } from "../chain/footer";
 import { fundingNeed, fundingPanel, type FundingPanel, runCost } from "../chain/funding";
-import type { Faucet } from "../chain/faucets";
 import { networkOfPage } from "../chain/networks";
 import {
   type Connection,
@@ -88,7 +87,10 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
   const signer = await signerOf(wallet, connection, network);
   const balance = await signer.provider.getBalance(connection.account);
   show("balance", `Balance: ${formatEth(balance)}`);
-  if (network.faucetUrl !== undefined) showFaucets(network.faucetUrl, network.featuredFaucet);
+  if (network.faucetUrl !== undefined) {
+    element<HTMLAnchorElement>("faucet-link").href = network.faucetUrl;
+    faucet.hidden = false;
+  }
   try {
     funding.show(await fundingPanelOf(deployment, signer.provider, balance));
   } catch (error) {
@@ -97,18 +99,6 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
     show(WALLET_ERROR, `Could not check whether this wallet can pay a run: ${messageOf(error)}`);
   }
   return true;
-}
-
-/** The wallet panel's line: Arbitrum's list of faucets, and the featured one when there is one. */
-function showFaucets(listUrl: string, featured: Faucet | undefined): void {
-  element<HTMLAnchorElement>("faucet-list").href = listUrl;
-  element("faucet-featured").hidden = featured === undefined;
-  if (featured !== undefined) {
-    const link = element<HTMLAnchorElement>("faucet-featured-link");
-    link.href = featured.url;
-    link.textContent = `${featured.name} faucet`;
-  }
-  element("faucet").hidden = false;
 }
 
 /** Clears the wallet's account, network and balance, and offers Connect again. */
