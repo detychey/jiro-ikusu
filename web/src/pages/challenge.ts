@@ -8,7 +8,7 @@
 
 import type { JsonRpcApiProvider } from "ethers";
 import { bundledDeployment, type Deployment } from "../chain/deployments";
-import { type AcceptingSeason, acceptingSeason, connectContracts, connectPlayerContracts, type Contracts } from "../chain/contracts";
+import { type AcceptingSeason, acceptingSeason, connectContracts, type Contracts, playerRunner } from "../chain/contracts";
 import { footerEntries, renderFooter } from "../chain/footer";
 import { fundingNeed, fundingPanel, type FundingPanel, runCost } from "../chain/funding";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
@@ -84,15 +84,16 @@ async function refresh(wallet: Wallet, deployment: Deployment, connection: Conne
   }
   switchButton.hidden = true;
   show("wallet-status", `Connected as ${connection.account}, on ${network.chainName}.`);
-  const signer = await signerOf(wallet, connection, network);
-  const balance = await signer.provider.getBalance(connection.account);
+  await signerOf(wallet, connection, network);
+  const reader = readOnlyProvider(network);
+  const balance = await reader.getBalance(connection.account);
   show("balance", `Balance: ${formatEth(balance)}`);
   if (network.faucetUrl !== undefined) {
     element<HTMLAnchorElement>("faucet-link").href = network.faucetUrl;
     faucet.hidden = false;
   }
   try {
-    funding.show(await fundingPanelOf(deployment, signer.provider, balance));
+    funding.show(await fundingPanelOf(deployment, reader, balance));
   } catch (error) {
     // The check only guides the player: a run can still be bought without it.
     funding.show(undefined);
@@ -191,12 +192,13 @@ export function mount(): void {
     if (wallet === undefined) throw new Error("connect the wallet first");
     const loaded = await (engine ??= loadEngine());
     const signer = await signerOf(wallet, connection, deployment.network);
-    const contracts = connectPlayerContracts(deployment, signer, readOnlyProvider(deployment.network));
+    const reader = readOnlyProvider(deployment.network);
+    const contracts = connectContracts(deployment, playerRunner(signer, reader));
     const env: RunEnv = {
       ...loaded,
       input: keys,
       contracts,
-      provider: signer.provider,
+      provider: reader,
       chainId: deployment.network.chainId,
       now,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

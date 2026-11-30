@@ -8,6 +8,8 @@ import {
   type ContractTransactionReceipt,
   type ContractTransactionResponse,
   isError,
+  type JsonRpcProvider,
+  type JsonRpcSigner,
   type Provider,
 } from "ethers";
 import { type ArbBlockhashEntropy, connectArbBlockhashEntropy } from "./bindings/ArbBlockhashEntropy";
@@ -46,13 +48,22 @@ export function connectContracts(deployment: Deployment, runner: ContractRunner)
   };
 }
 
-/** The contracts a player's pages use: Season and Challenge through the wallet's `signer`, which
- *  sends the player's transactions, and the entropy contract and ArbSys through `reader`, the
- *  page's read-only RPC. Some wallets' RPCs answer every read of the entropy contract with an
- *  error, and a run whose reveal cannot read it lapses within its short read window. */
-export function connectPlayerContracts(deployment: Deployment, signer: ContractRunner, reader: ContractRunner): Contracts {
-  const read = connectContracts(deployment, reader);
-  return { ...connectContracts(deployment, signer), entropy: read.entropy, arbSys: read.arbSys };
+/** The runner of a player's pages: every read, gas estimate and receipt goes through `reader`, the
+ *  page's read-only RPC, and the wallet's `signer` only signs and sends. A wallet's own RPC can
+ *  fail reads at random (testnet-1's first runs, on a hand-added RPC), and a run whose reveal
+ *  cannot read the chain lapses within its read window of under two minutes. */
+export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider): ContractRunner {
+  const from = signer.address;
+  return {
+    provider: reader,
+    call: (transaction) => reader.call({ ...transaction, from }),
+    estimateGas: (transaction) => reader.estimateGas({ ...transaction, from }),
+    resolveName: (name) => reader.resolveName(name),
+    sendTransaction: async (transaction) => {
+      const gasLimit = transaction.gasLimit ?? (await reader.estimateGas({ ...transaction, from }));
+      return signer.sendTransaction({ ...transaction, gasLimit });
+    },
+  };
 }
 
 /**

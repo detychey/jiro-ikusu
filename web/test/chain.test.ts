@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Interface, JsonRpcProvider, makeError, toBeHex } from "ethers";
+import { Interface, JsonRpcProvider, JsonRpcSigner, makeError, toBeHex, type TransactionResponse } from "ethers";
 import { SEASON_ABI, type SeasonParams } from "../src/chain/bindings/Season";
-import { acceptingSeason, chainErrorMessage, connectContracts, connectPlayerContracts } from "../src/chain/contracts";
+import { acceptingSeason, chainErrorMessage, connectContracts, playerRunner } from "../src/chain/contracts";
 import { bundledDeployment, type Deployment, newestGeneration, openBlockOf } from "../src/chain/deployments";
 import { footerEntries } from "../src/chain/footer";
 import { ARBITRUM_SEPOLIA, LOCAL, networkOfPage } from "../src/chain/networks";
@@ -366,17 +366,36 @@ describe("a returned struct", () => {
   });
 });
 
-describe("a player's contracts", () => {
-  const signer = new JsonRpcProvider("http://127.0.0.1:1", LOCAL.chainId, { staticNetwork: true });
+describe("a player's runner", () => {
+  const PLAYER = "0x0000000000000000000000000000000000000abc";
+  const wallet = new JsonRpcProvider("http://127.0.0.1:1", LOCAL.chainId, { staticNetwork: true });
   const reader = new JsonRpcProvider("http://127.0.0.1:2", LOCAL.chainId, { staticNetwork: true });
-  const contracts = connectPlayerContracts(SEPOLIA_DEPLOYMENT, signer, reader);
+  const signer = new JsonRpcSigner(wallet, PLAYER);
+  const runner = playerRunner(signer, reader);
 
-  it("read the entropy contract and ArbSys through the page's reader", () => {
-    expect([contracts.entropy.runner, contracts.arbSys.runner]).toEqual([reader, reader]);
+  it("reads and waits for receipts through the page's reader", () => {
+    expect(runner.provider).toBe(reader);
   });
 
-  it("send Season and Challenge calls through the wallet's signer", () => {
-    expect([contracts.season.runner, contracts.challenge.runner]).toEqual([signer, signer]);
+  it("sends a read through the reader, from the player", async () => {
+    const calls: unknown[] = [];
+    reader.call = async (transaction) => {
+      calls.push(transaction);
+      return "0x";
+    };
+    await runner.call?.({ to: PLAYER, data: "0x12" });
+    expect(calls).toEqual([{ to: PLAYER, data: "0x12", from: signer.address }]);
+  });
+
+  it("estimates the gas through the reader, then sends through the wallet's signer with that limit", async () => {
+    reader.estimateGas = async () => 21_000n;
+    const sent: unknown[] = [];
+    signer.sendTransaction = async (transaction) => {
+      sent.push(transaction);
+      return {} as TransactionResponse;
+    };
+    await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
+    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 21_000n }]);
   });
 });
 
