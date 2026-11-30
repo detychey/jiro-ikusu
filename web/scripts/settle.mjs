@@ -18,7 +18,8 @@
 // run's onchain commitment before it is replayed or proven, and a run the index does not hold, or
 // whose journals fail the check, is read from the chain. The chain scan stays the default, and the
 // last pass before the settlement ends runs without --from-index (docs/SEASON_RUNBOOK.md §3).
-// Usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export]
+// The index answers the operator's scripts only with its token, JIRO_INDEX_TOKEN (plan M5.30).
+// Usage: [DEPLOYER_KEY=…] [JIRO_INDEX_TOKEN=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export]
 //          [--from-index] [--segment-po2 <n>], for a GPU whose memory needs segments of 2^n cycles (plan M5.9)
 // Anyone may settle a run (README §7.2); the operator does, with DEPLOYER_KEY (docs/DEPLOYMENT.md),
 // so that it never shares a signer with season-ops.yml's TESTER_KEY. On the local chain the
@@ -29,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Contract, JsonRpcProvider, Wallet } from "ethers";
 import { createServer } from "vite";
-import { privateKeyOf, rpcOf } from "../../scripts/contracts/deploy.mjs";
+import { indexTokenOf, privateKeyOf, rpcOf } from "../../scripts/contracts/deploy.mjs";
 import { isEntryPoint } from "../../scripts/contracts/deployments.mjs";
 import { ZK_HOST, proofFileOf, realProof, zkHost } from "../../scripts/contracts/zk-host.mjs";
 
@@ -38,7 +39,7 @@ const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const WASM = join(process.env.CARGO_TARGET_DIR ?? join(REPO_ROOT, "target"), "wasm32-unknown-unknown", "release", "jiro_wasm.wasm");
 const LEVELS_DIR = join(REPO_ROOT, "levels", "paid");
 const USAGE =
-  "usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export] [--from-index] [--segment-po2 <n>]";
+  "usage: [DEPLOYER_KEY=…] [JIRO_INDEX_TOKEN=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export] [--from-index] [--segment-po2 <n>]";
 
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
@@ -70,12 +71,13 @@ function writeRunFile(runsDir, run) {
  * the web modules that `load` loads. `signer` sends the settlements; it is needed unless `dryRun`.
  * zk-host proves in segments of 2^`segmentPo2` cycles when it is given. With `exportOnly`, it writes
  * the run files under seasons/<label>/runs/ and settles nothing. With `fromIndex`, the commit
- * transactions come from the network's season index, `fetchIndex` reading it.
+ * transactions come from the network's season index, which `fetchIndex` reads with the operator's
+ * token.
  * Returns the runs it settled, or would settle, and those it could not.
  */
 export async function settleScoringRuns(
   load,
-  { network: name, season: label, rpc, dryRun, exportOnly, fromIndex, fetchIndex = fetch, signer, segmentPo2, log = console.log },
+  { network: name, season: label, rpc, dryRun, exportOnly, fromIndex, fetchIndex, signer, segmentPo2, log = console.log },
 ) {
   const { networkNamed } = await load("/src/chain/networks.ts");
   const { bundledDeployment, openBlockOf } = await load("/src/chain/deployments.ts");
@@ -193,9 +195,11 @@ async function main() {
   if (values.network === undefined || values.season === undefined || (dryRun && exportOnly) || (segmentPo2 !== undefined && !/^[0-9]+$/.test(segmentPo2))) throw new Error(USAGE);
   const sends = !dryRun && !exportOnly;
   const key = !sends || values.network === "local" ? undefined : privateKeyOf("DEPLOYER_KEY", process.env.DEPLOYER_KEY, values.network);
+  const indexToken = values["from-index"] ? indexTokenOf() : undefined;
   // No child needs them: zk-host runs from here.
   delete process.env.DEPLOYER_KEY;
   delete process.env.TESTER_KEY;
+  delete process.env.JIRO_INDEX_TOKEN;
   const server = await createServer({ root: WEB_ROOT, logLevel: "error", server: { middlewareMode: true, hmr: false }, appType: "custom" });
   let signerProvider;
   try {
@@ -214,6 +218,7 @@ async function main() {
       dryRun,
       exportOnly,
       fromIndex: values["from-index"],
+      fetchIndex: (url) => fetch(url, { headers: { Authorization: `Bearer ${indexToken}` } }),
       signer,
       segmentPo2: segmentPo2 === undefined ? undefined : Number(segmentPo2),
     });

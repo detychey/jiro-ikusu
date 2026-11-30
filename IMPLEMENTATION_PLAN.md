@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 91 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 92 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 26. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 27. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -119,6 +119,7 @@ Each work item block has these fields:
   | Secret | Store | Used by | Set in round (§13) | First item |
   |---|---|---|---|---|
   | `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Edit on the account, DNS Edit on the `jiro-ikusu.win` zone; from M5.23 also Workers Scripts Edit on the account and Workers Routes Edit on the zone), `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions repository secrets | `pages.yml` | A1 | M2.2 |
+  | `INDEX_TOKEN`, the operator's token for the season index | A secret of the `jiro-ikusu-index` Worker, set in the Cloudflare dashboard; the same value as `JIRO_INDEX_TOKEN` on the operator's machine; never in GitHub | `web/indexer/`; `web/scripts/settle.mjs --from-index` | G7 | M5.30 |
   | `FEEDBACK_TO`, the feedback inbox | A secret of the `jiro-ikusu-feedback` Worker, set in the Cloudflare dashboard; never in GitHub | `web/feedback/` | M5.23 | M5.23 |
   | `DEPLOYER_KEY` | Cloud-environment variable; on the operator's proving machine for M5.6 | `scripts/contracts/deploy.mjs` in the container; `season.mjs open`; `web/scripts/settle.mjs` | F2 | M4.14 |
   | `TESTER_KEY` | Cloud-environment variable; also an Actions secret for `season-ops.yml` | e2e on Sepolia; `season.mjs` close, withdraw and claim; bot runs | F2 | M4.14, M5.8 |
@@ -2153,6 +2154,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.26 | Faucet links for an empty wallet | M5.21 | S | none |
 | M5.27 | RPC load: the operator's RPC and the season's open block | M5.25 | S | Create an Alchemy key; set the Actions secret `ARBITRUM_SEPOLIA_RPC_URL` (round G5) |
 | M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
+| M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2639,6 +2641,18 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/indexer/wrangler.toml --outdir <dir>`; locally, `wrangler dev --test-scheduled` on a local D1 against Arbitrum Sepolia, then `curl /__scheduled` and `/api/index/head`.
 - **Skills:** `indexing`, `frontend-ux`. **README:** §13 D24. **Needs user:** give `CLOUDFLARE_API_TOKEN` D1 Edit and Workers Scripts Edit on the account and Workers Routes Edit on the `jiro-ikusu.win` zone before merging (round G6), so that the deploy on `main` creates the database and deploys the Worker; no secret, the public RPC serving the logs.
 
+#### M5.30 Index access
+
+- **Goal:** only the site's pages and the operator's scripts can read the season index, and nobody can exhaust the free plan's 100,000 Worker requests and 5 million D1 rows read a day, while the season page keeps reading it.
+- **Why:** filed on 2026-11-30. M5.28's API answered any origin. The owner: "someone will definitely try to hammer our API, make the indexer access private". M5.29 was skipped: a branch already used the number.
+- **Deliverables:**
+  - `web/indexer/access.ts`: same-origin requests from `https://jiro-ikusu.win` only, by `Origin` and `Sec-Fetch-Site`, others refused with 403 and no CORS header; the operator's `Authorization: Bearer` token, the Worker secret `INDEX_TOKEN`, compared in constant time, operator access off without it; a per-address rate limit with a Workers rate-limiting binding, 429 with `Retry-After`, which the token bypasses; the edge cache (`caches.default`) of every 200, keyed by its path, read after the rate limit and before D1; `wrangler.toml`'s `ALLOWED_ORIGIN` and `[[ratelimits]]`;
+  - `web/scripts/settle.mjs --from-index` sends the token from `JIRO_INDEX_TOKEN` (`indexTokenOf` in `scripts/contracts/deploy.mjs`), stops with a message naming it when it is missing, and prints it only redacted (`redact.mjs`);
+  - `docs/INDEXER.md`, who may read it, the limits and what they bound, and that `Origin` is no security boundary; `docs/DEPLOYMENT.md` §11, the token and the optional WAF rule; `docs/SEASON_RUNBOOK.md` §1 and §3; `web/README.md`.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of each layer (origin, token, rate limit, cache) on the in-memory D1, and of the season page's fallback on 403 and 429; the contract scripts' tests pass, with tests of `indexTokenOf` and its redaction; `pages.yml`'s deploy job bundles the Worker on this PR; `ci.yml` and `pages.yml` are green; **(user)** after the merge and the secret, the season page still says "Players from the season index", `curl` without the token gets 403, and with it the head.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/indexer/wrangler.toml --outdir <dir>`.
+- **Skills:** `indexing`. **README:** none. **Needs user:** set the Worker secret `INDEX_TOKEN` and export the same value as `JIRO_INDEX_TOKEN` on the operator's machine; optionally add the WAF rate-limiting rule on `/api/*` (round G7, `docs/DEPLOYMENT.md` §11).
+
 ## 11. Decision schedule
 
 Each decision, or each part of one, is closed by the owner or by exactly one item, before its first use. Where the owner answered on 2026-10-28, the items named pin the details and propose what the answer left open. A decision item is approved by merging it.
@@ -2852,6 +2866,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **G4** (M5.13 ready, after testnet-1): approve the settlement-cost design, hashes-only settlement, aggregation, the prover fee and the x402 proof endpoint, by merging M5.13.
 - [ ] **G5** (M5.27 ready; does not gate the season): create an Alchemy key on the free plan, with Arbitrum Sepolia enabled (the owner's choice, 2026-11-30; M5.27's PR compares the free tiers), then add `https://arb-sepolia.g.alchemy.com/v2/<key>` as the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL`. On the operator's machine, export the URL as `ARBITRUM_SEPOLIA_RPC_URL` before `settle.mjs`, or, where a network secret injects `Authorization: Bearer <key>` for `arb-sepolia.g.alchemy.com`, `https://arb-sepolia.g.alchemy.com/v2/` with no key in it.
 - [ ] **G6** (M5.28 ready; does not gate the season): give `CLOUDFLARE_API_TOKEN` D1 Edit and Workers Scripts Edit on the account, and Workers Routes Edit on the `jiro-ikusu.win` zone, then merge M5.28: the deploy on `main` creates the D1 database `jiro-ikusu-index`, applies its migration and deploys the Worker `jiro-ikusu-index` on `jiro-ikusu.win/api/index/*`. It needs no secret. About an hour later, once it has caught up, `https://jiro-ikusu.win/api/index/head` trails the chain by about a minute, and the season page says "Players from the season index".
+- [ ] **G7** (M5.30 ready; does not gate the season): generate a token (`openssl rand -hex 32`), set it as the secret `INDEX_TOKEN` of the Worker `jiro-ikusu-index` (Workers & Pages, `jiro-ikusu-index`, Settings, Variables and Secrets), export the same value as `JIRO_INDEX_TOKEN` on the operator's machine, and merge M5.30; optionally add the WAF rate-limiting rule on `/api/*` of [`docs/DEPLOYMENT.md` §11](docs/DEPLOYMENT.md#11-the-season-index). Then `curl -s https://jiro-ikusu.win/api/index/head` answers 403, with the token it gives the head, and the season page still says "Players from the season index".
 
 ### Round H: phone version
 
