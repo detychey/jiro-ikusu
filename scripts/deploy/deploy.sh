@@ -4,10 +4,13 @@
 # adds the custom domain jiro-ikusu.win and its DNS record when they are missing, and prints the
 # deployment URL and the domain's status between `=== BEGIN <name> ===` and `=== END <name> ===`
 # markers (plan §1.3). For production, it then deploys the feedback Worker of web/feedback/
-# (plan M5.23) on its route jiro-ikusu.win/api/feedback. Needs CLOUDFLARE_API_TOKEN (Pages: Edit,
-# and DNS: Edit on the jiro-ikusu.win zone; for production also Workers Scripts: Edit, and Workers
-# Routes: Edit on the zone) and CLOUDFLARE_ACCOUNT_ID, the repository secrets of round A1, and
-# wrangler from this directory's lockfile (npm ci --ignore-scripts --prefix scripts/deploy).
+# (plan M5.23) on its route jiro-ikusu.win/api/feedback, and the season index Worker of web/indexer/
+# (plan M5.28, docs/INDEXER.md) on its route jiro-ikusu.win/api/index/*, after creating its D1
+# database when it is missing and applying its migrations; for a pull request, it only bundles the
+# season index Worker. Needs CLOUDFLARE_API_TOKEN (Pages: Edit, and DNS: Edit on the jiro-ikusu.win
+# zone; for production also D1: Edit and Workers Scripts: Edit on the account, and Workers Routes:
+# Edit on the zone) and CLOUDFLARE_ACCOUNT_ID, the repository secrets of round A1, and wrangler from
+# this directory's lockfile (npm ci --ignore-scripts --prefix scripts/deploy).
 set -euo pipefail
 
 : "${CLOUDFLARE_API_TOKEN:?the CLOUDFLARE_API_TOKEN repository secret is not set (plan M2.2, round A1)}"
@@ -80,4 +83,21 @@ if [[ "$branch" == main ]]; then
   echo "=== BEGIN FEEDBACK WORKER ==="
   echo "jiro-ikusu-feedback: deployed on $domain/api/feedback"
   echo "=== END FEEDBACK WORKER ==="
+fi
+
+# The season index Worker: one per network, which a preview would replace, so a pull request only
+# bundles it. Production creates its D1 database if it is missing and applies the migrations first,
+# so that the Worker never runs on an older schema.
+readonly index_config=web/indexer/wrangler.toml
+readonly index_database=jiro-ikusu-index
+if [[ "$branch" == main ]]; then
+  "$wrangler" d1 info "$index_database" --config "$index_config" >/dev/null 2>&1 \
+    || "$wrangler" d1 create "$index_database" --config "$index_config"
+  "$wrangler" d1 migrations apply "$index_database" --remote --config "$index_config"
+  "$wrangler" deploy --config "$index_config"
+  echo "=== BEGIN SEASON INDEX WORKER ==="
+  echo "jiro-ikusu-index: deployed on $domain/api/index/"
+  echo "=== END SEASON INDEX WORKER ==="
+else
+  "$wrangler" deploy --dry-run --config "$index_config" --outdir "${RUNNER_TEMP:-/tmp}/season-index-worker"
 fi

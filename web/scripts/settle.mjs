@@ -13,8 +13,13 @@
 // It reads the chain through ARBITRUM_SEPOLIA_RPC_URL, the operator's provider, when it is set
 // (rpcOf in scripts/contracts/deploy.mjs, plan M5.27), and its logs through the public RPC when that
 // provider takes fewer blocks per eth_getLogs (logChunkBlocksOf in src/chain/logs.ts).
+// --from-index takes each run's commit transaction from the season index (plan M5.28) instead of
+// searching the chain's logs for it, which is faster; each journal is still checked against the
+// run's onchain commitment before it is replayed or proven, and a run the index does not hold, or
+// whose journals fail the check, is read from the chain. The chain scan stays the default, and the
+// last pass before the settlement ends runs without --from-index (docs/SEASON_RUNBOOK.md §3).
 // Usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export]
-//          [--segment-po2 <n>], for a GPU whose memory needs segments of 2^n cycles (plan M5.9)
+//          [--from-index] [--segment-po2 <n>], for a GPU whose memory needs segments of 2^n cycles (plan M5.9)
 // Anyone may settle a run (README §7.2); the operator does, with DEPLOYER_KEY (docs/DEPLOYMENT.md),
 // so that it never shares a signer with season-ops.yml's TESTER_KEY. On the local chain the
 // settler is anvil's account 0.
@@ -32,7 +37,8 @@ const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const WASM = join(process.env.CARGO_TARGET_DIR ?? join(REPO_ROOT, "target"), "wasm32-unknown-unknown", "release", "jiro_wasm.wasm");
 const LEVELS_DIR = join(REPO_ROOT, "levels", "paid");
-const USAGE = "usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export] [--segment-po2 <n>]";
+const USAGE =
+  "usage: [DEPLOYER_KEY=…] node web/scripts/settle.mjs --network <network> --season <label> [--rpc <url>] [--dry-run | --export] [--from-index] [--segment-po2 <n>]";
 
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
@@ -63,15 +69,20 @@ function writeRunFile(runsDir, run) {
  * Settles season `season`, a label of the newest generation of deployments/<network>.json, with
  * the web modules that `load` loads. `signer` sends the settlements; it is needed unless `dryRun`.
  * zk-host proves in segments of 2^`segmentPo2` cycles when it is given. With `exportOnly`, it writes
- * the run files under seasons/<label>/runs/ and settles nothing.
+ * the run files under seasons/<label>/runs/ and settles nothing. With `fromIndex`, the commit
+ * transactions come from the network's season index, `fetchIndex` reading it.
  * Returns the runs it settled, or would settle, and those it could not.
  */
-export async function settleScoringRuns(load, { network: name, season: label, rpc, dryRun, exportOnly, signer, segmentPo2, log = console.log }) {
+export async function settleScoringRuns(
+  load,
+  { network: name, season: label, rpc, dryRun, exportOnly, fromIndex, fetchIndex = fetch, signer, segmentPo2, log = console.log },
+) {
   const { networkNamed } = await load("/src/chain/networks.ts");
   const { bundledDeployment, openBlockOf } = await load("/src/chain/deployments.ts");
   const { confirmed, connectContracts } = await load("/src/chain/contracts.ts");
   const { committedRun } = await load("/src/chain/calldata.ts");
   const { runsToSettle, stillToSettle } = await load("/src/chain/operator.ts");
+  const { checkIndex, indexedCommit } = await load("/src/chain/seasonIndex.ts");
   const { Core } = await load("/src/core.ts");
   const { settleOnchain } = await load("/src/pages/settle.ts");
   const { LOG_CHUNK_BLOCKS, logChunkBlocksOf } = await load("/src/chain/logs.ts");
@@ -92,9 +103,22 @@ export async function settleScoringRuns(load, { network: name, season: label, rp
     const core = await Core.load(readFileSync(WASM));
     const levels = shippedLevels();
     const reader = connectContracts(deployment, provider);
-    const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), (runId) =>
-      committedRun(reader, provider, core, levels, runId, readOptions),
-    );
+    let index;
+    if (fromIndex) {
+      if (network.seasonIndexUrl === undefined) throw new Error(`${network.chainName} has no season index: settle without --from-index`);
+      index = { url: network.seasonIndexUrl, fetch: fetchIndex };
+      try {
+        const head = await checkIndex(index, provider);
+        log(`commit transactions from the season index at block ${head.blockNumber}, each journal checked against its onchain commitment`);
+      } catch (error) {
+        throw new Error(`the season index ${messageOf(error)}: settle without --from-index`, { cause: error });
+      }
+    }
+    const read = async (runId) => {
+      const indexed = index === undefined ? undefined : await indexedCommit(index, deployment.addresses.Challenge, runId);
+      return committedRun(reader, provider, core, levels, runId, { ...readOptions, indexed });
+    };
+    const { runs, unread, rejected } = await runsToSettle(reader, core, BigInt(number), read);
     log(`${label}, season ${number} on ${network.chainName}: ${runs.length} run(s) to settle`);
     for (const run of runs) {
       log(`  run ${run.runId} of ${run.player}: score ${run.score}, ${run.ticks} ticks, ${run.clears} cleared, tickets ${(run.tickets / 10_000).toFixed(4)}`);
@@ -159,6 +183,7 @@ async function main() {
       rpc: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       export: { type: "boolean", default: false },
+      "from-index": { type: "boolean", default: false },
       "segment-po2": { type: "string" },
     },
   });
@@ -188,6 +213,7 @@ async function main() {
       rpc: values.rpc,
       dryRun,
       exportOnly,
+      fromIndex: values["from-index"],
       signer,
       segmentPo2: segmentPo2 === undefined ? undefined : Number(segmentPo2),
     });

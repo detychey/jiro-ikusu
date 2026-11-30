@@ -174,15 +174,18 @@ games, tickets and prizes. Reads go through the network's public RPC, so the pag
 the season; closing, claiming and settling go through the player's wallet, switched to the
 network if needed.
 
-- **Players,** without an indexer (`src/chain/players.ts`): `Challenge`'s `RunStarted`, for the
-  players and the runs each bought, and `Season`'s `Claimed`, read with `eth_getLogs` in chunks of
-  10,000 blocks from the season's first block: the block of its open where the deployment record
-  holds it (`openBlocks`, plan M5.27), otherwise found by binary search on block timestamps
-  (`src/chain/logs.ts`), then each player's games and tickets from `Season.tallyOf`. Six games per
-  run must add up to `Season`'s games, and the players' tickets to its tickets, or the page says the
-  RPC left out logs. There is no ranking: players are listed by prize. A 14-day season on Arbitrum,
-  at 0.25 s per block, is about 484 calls per event: enough for testnet seasons, read in the
-  browser; a mainnet season needs an indexer.
+- **Players,** from the season index first (`src/chain/seasonIndex.ts`, plan M5.28,
+  [`docs/INDEXER.md`](../docs/INDEXER.md)): the Worker of `indexer/` keeps the season's events in
+  D1, and the page takes each player's runs and claims from `/api/index/seasons/<Season>/<n>` when
+  the index trails the chain by at most 300 s and its six games per run and its tickets equal
+  `Season`'s at the index's head block; each player's games, tickets and prize still come from
+  `Season`. Otherwise, or on a network without an index, it reads the chain as before
+  (`src/chain/players.ts`): `Challenge`'s `RunStarted`, for the players and the runs each bought,
+  and `Season`'s `Claimed`, read with `eth_getLogs` in chunks of 10,000 blocks from the season's
+  first block: the block of its open where the deployment record holds it (`openBlocks`, plan
+  M5.27), otherwise found by binary search on block timestamps (`src/chain/logs.ts`), checked the
+  same way, or the page says the RPC left out logs. The line under the table says which source it
+  used, and why it passed over the index. There is no ranking: players are listed by prize.
 - **Prizes and claims:** each player's prize of the bot-neutral pot, `Season.prizeOf`, which is
   what `claim` pays once the season has closed, and before that what it would pay if the season
   closed now.
@@ -435,5 +438,5 @@ the phone projects only.
 | `scripts/bindings.mjs` | Generates `src/chain/bindings/` from `contracts/abi/` |
 | `scripts/preview-files.mjs` | Checks that `dist/` has the preview pages (`present`), or none of them and no vector file (`absent`) |
 | `scripts/chain-smoke.mjs` | `startRun` through `src/chain/` on a local chain |
-| `scripts/settle.mjs` | The operator's settlement of a season's scoring runs, proven with `zk-host` on zk (`--dry-run` lists them, `--export` writes their run files) |
+| `scripts/settle.mjs` | The operator's settlement of a season's scoring runs, proven with `zk-host` on zk (`--dry-run` lists them, `--export` writes their run files, `--from-index` takes the commit transactions from the season index) |
 | `scripts/challenge-e2e.mjs` | Challenge runs from purchase to commit through `src/run/` on a local chain, with reloads, and with `--settle` their settlement, replay from calldata, players' prizes, close and claims |
