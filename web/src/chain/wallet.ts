@@ -88,15 +88,29 @@ export async function switchNetwork(wallet: Wallet, network: Network): Promise<v
   }
 }
 
+/** The wallet is on another chain than `network`, so the page sends it nothing (plan M5.31). The
+ *  message says what to do; the cause, which chain the wallet is on. */
+export class WrongNetwork extends Error {
+  constructor(network: Network, chainId: number, action: string) {
+    super(`Switch to ${network.chainName} to ${action}.`, {
+      cause: new Error(`the wallet is on chain ${chainId}, and ${network.chainName} is chain ${network.chainId}`),
+    });
+  }
+}
+
+/** Throws WrongNetwork unless the wallet is on `network` now, as eth_chainId answers: before each
+ *  prompt, since the wallet may switch networks at any time (plan M5.31). */
+export async function requireNetwork(wallet: Wallet, network: Network, action: string): Promise<void> {
+  const chainId = await chainIdOf(wallet);
+  if (chainId !== network.chainId) throw new WrongNetwork(network, chainId, action);
+}
+
 /**
  * The signer of `connection.account` on `network`. It refuses a wallet on another chain, and is
  * created after any switch: an ethers provider that saw one network refuses to run on another.
  */
-export async function signerOf(wallet: Wallet, connection: Connection, network: Network): Promise<JsonRpcSigner> {
-  const chainId = await chainIdOf(wallet);
-  if (chainId !== network.chainId) {
-    throw new Error(`wrong network: the wallet is on chain ${chainId}; switch it to ${network.chainName} (${network.chainId})`);
-  }
+export async function signerOf(wallet: Wallet, connection: Connection, network: Network, action = "play"): Promise<JsonRpcSigner> {
+  await requireNetwork(wallet, network, action);
   const provider = new BrowserProvider(wallet, network.chainId, { cacheTimeout: -1, pollingInterval: 1_000 });
   return provider.getSigner(connection.account);
 }

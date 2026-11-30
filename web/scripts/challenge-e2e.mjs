@@ -1,9 +1,14 @@
 // A Challenge run end to end on a local chain (plan M5.2, web/README.md): src/run and src/chain,
 // loaded through Vite as the page loads them, buy, reveal, play and commit a run on a fake clock
-// that the wallet stamps on each transaction. jiro-tools' playtest bots choose each level's
-// inputs, fed as keys through input.ts; a reload rebuilds the page's objects on the same
-// in-memory IndexedDB, and a reload while startRun confirms leaves the page's wallet unanswered. Account 2 plays, account 0 advances MockArbSys (0.25 s per block) and
-// account 3 settles against MockReferee. With --players n, accounts 2 to n + 1 each play a run.
+// that the wallet stamps on each transaction, the wallet only signing and sending while the page
+// reads the chain through its own provider, as the page does (playerRunner). jiro-tools' playtest
+// bots choose each level's inputs, fed as keys through input.ts; a reload rebuilds the page's
+// objects on the same in-memory IndexedDB and looks for lost runs as Connect does, and a reload
+// while startRun confirms leaves the page's wallet unanswered. With --reload-after-season-end,
+// the run is bought a minute before its season's end and reloaded after it, and must still
+// resume and commit (plan M5.31). Account 2 plays, account 0 advances MockArbSys (0.25 s per
+// block) and account 3 settles against MockReferee. With --players n, accounts 2 to n + 1 each
+// play a run.
 // With --settle (plan M5.3, M5.15), the players' scoring runs settle through src/pages/settle.ts instead:
 // each player settles their own on the mock backend; on the zk backend, the operator settles the
 // season from chain data with web/scripts/settle.mjs (plan M5.5). Then the runs replay from their commit
@@ -13,7 +18,8 @@
 // season accepting runs, and the players claim their prizes.
 // Usage: node scripts/contracts/localnet.mjs --up [--backend zk], then
 //        node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545
-//          [--reload-at <level 1-6> | --reload-after-end out-of-lives|cleared | --reload-during-buy | --stale-season]
+//          [--reload-at <level 1-6> | --reload-after-end out-of-lives|cleared | --reload-during-buy | --stale-season |
+//           --reload-after-season-end]
 //          [--players <n>] [--settle] [--backend mock|zk] [--tools <jiro-tools binary>] [--network local] [--account 2]
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -39,6 +45,8 @@ const FRAME_MS = 10;
 const BLOCK_MS = 250;
 /** How long the page is gone in a reload. */
 const RELOAD_GAP_MS = 5_000;
+/** For --reload-after-season-end: how long before its season's end the run is bought, in seconds. */
+const SEASON_END_LEAD_S = 60;
 const OPERATOR = 0;
 const SETTLER = 3;
 const FORWARDER_OWNER = 8;
@@ -101,19 +109,20 @@ function botPlan(tools, checker, journalEvents, levels, runNonce, drawSlots, wan
 async function e2e(load, options) {
   const { networkNamed } = await load("/src/chain/networks.ts");
   const { bundledDeployment } = await load("/src/chain/deployments.ts");
-  const { connect, formatEth, onNetwork, signerOf } = await load("/src/chain/wallet.ts");
-  const { acceptingSeason, claim, closeSeason, connectContracts } = await load("/src/chain/contracts.ts");
+  const { connect, formatEth, onNetwork, requireNetwork, signerOf } = await load("/src/chain/wallet.ts");
+  const { acceptingSeason, claim, closeSeason, connectContracts, newestSeason, playerRunner } = await load("/src/chain/contracts.ts");
   const { connectMockArbSys } = await load("/src/chain/bindings/MockArbSys.ts");
   const { connectMockReferee } = await load("/src/chain/bindings/MockReferee.ts");
   const { connectSeason } = await load("/src/chain/bindings/Season.ts");
   const { Core, endReasonCode, endReasonOf, fromHex, hex } = await load("/src/core.ts");
   const { DEFAULT_BINDINGS, HeldKeys, controlsOf } = await load("/src/input.ts");
   const { journalEvents } = await load("/src/journal.ts");
-  const { buyRun, continueRun, runDeadline, unfinishedRuns } = await load("/src/run/flow.ts");
+  const { buyRun, continueRun, findLostRuns, paymentFound, runDeadline, unfinishedRuns } = await load("/src/run/flow.ts");
+  const { noSeasonText } = await load("/src/run/season.ts");
   const { openRunStore, runKey } = await load("/src/run/store.ts");
   const { parseRunFile, replayRunFile, runFileOf } = await load("/src/run/runfile.ts");
   const { committedRun, tracedCommitRunCalls } = await load("/src/chain/calldata.ts");
-  const { eventLogs } = await load("/src/chain/logs.ts");
+  const { eventLogs, logChunkBlocksOf } = await load("/src/chain/logs.ts");
   const { connectMockForwarder } = await load("/src/chain/bindings/MockForwarder.ts");
   const { operatorHandoff, scoringRuns, settleOnchain, settlementCutoff, settlesInBrowser } = await load("/src/pages/settle.ts");
   const { readSeason } = await load("/src/pages/season.ts");
@@ -150,7 +159,7 @@ async function e2e(load, options) {
     const wallet = goneAfterSend ? { request: gone } : node;
     const connection = await connect(wallet);
     if (!onNetwork(connection, network)) fail(`${options.rpc} serves chain ${connection.chainId}, not ${network.chainName}`);
-    return { connection, signer: await signerOf(wallet, connection, network) };
+    return { connection, signer: await signerOf(wallet, connection, network), wallet };
   };
   const operator = (await signerOfAccount(OPERATOR)).signer;
   const arbSys = connectMockArbSys(deployment.addresses.ArbSys, operator);
@@ -159,14 +168,15 @@ async function e2e(load, options) {
     fail(`deployments/${network.name}.json names the ${deployment.backend} backend, not ${options.backend}: start the chain with localnet.mjs --up --backend ${options.backend}`);
   }
 
-  /** What the page builds on load: a new engine, keys, store connection, signer and contracts. */
+  /** What the page builds on load: a new engine, keys, store connection, signer, reader and contracts. */
   let state;
   async function pageEnv() {
     const core = await Core.load(wasm);
     const keys = new HeldKeys(DEFAULT_BINDINGS);
     const store = await openRunStore(factory);
-    const { connection, signer } = await signerOfAccount(state.account, options.reloadDuringBuy && !state.reloaded);
-    const contracts = connectContracts(deployment, signer);
+    const { connection, signer, wallet } = await signerOfAccount(state.account, options.reloadDuringBuy && !state.reloaded);
+    const reader = new JsonRpcProvider(options.rpc, network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+    const contracts = connectContracts(deployment, playerRunner(signer, reader));
     const planOf = () => {
       const reveal = state.record?.reveal;
       if (reveal === undefined) fail("the page plays before the run is revealed");
@@ -180,8 +190,10 @@ async function e2e(load, options) {
       levels,
       levelIds,
       contracts,
-      provider: signer.provider,
+      provider: reader,
+      logChunkBlocks: logChunkBlocksOf(options.rpc),
       chainId: network.chainId,
+      requireNetwork: (action) => requireNetwork(wallet, network, action),
       now: () => clock.now,
       sleep: async (ms) => {
         const { endLevel } = state.plan ?? {};
@@ -244,6 +256,7 @@ async function e2e(load, options) {
       await staleSeason(accepting, player);
       return undefined;
     }
+    if (options.reloadAfterSeasonEnd) await moveTo(Number(accepting.end) - SEASON_END_LEAD_S, `${SEASON_END_LEAD_S} s before season ${accepting.number} ends`);
 
     if (options.reloadDuringBuy) {
       const hash = await Promise.race([buyRun(env, accepting, player).then(() => fail("the page saw startRun's receipt")), sentUnseen]);
@@ -268,11 +281,36 @@ async function e2e(load, options) {
     return { player, record: state.record, outcomes, env, contracts, plan: state.plan };
   }
 
-  /** Rebuilds the page's objects, which must find run `key` alone unfinished. */
+  /** Moves the fake clock and the chain to block.timestamp `at`, or later if either is past it. */
+  async function moveTo(at, what) {
+    const latest = await send("eth_getBlockByNumber", ["latest", false]);
+    const to = Math.max(at, Math.floor(clock.now / 1000), Number(latest.timestamp) + 1);
+    clock.now = to * 1000;
+    await send("evm_setNextBlockTimestamp", [to]);
+    await send("evm_mine");
+    log(`the chain moves to ${to}, ${what}`);
+  }
+
+  /** Rebuilds the page's objects, which, after looking for lost runs as Connect does, must find run
+   *  `key` alone unfinished. After the season's end, the page shows it ended, and still resumes the
+   *  run (plan M5.31). */
   async function reload(key) {
     state.reloaded = true;
     clock.now += RELOAD_GAP_MS;
+    if (options.reloadAfterSeasonEnd) {
+      const end = await contracts.season.endOf(BigInt(state.record.season));
+      await moveTo(Number(end) + 1, `after season ${state.record.season}'s end, ${end}`);
+    }
     ({ env, connection, contracts } = await pageEnv());
+    if (options.reloadAfterSeasonEnd) {
+      const newest = await newestSeason(contracts.season, env.provider);
+      check("whether the newest season accepts runs after its end", newest.accepting, false);
+      log(`after the reload, the page says: ${noSeasonText(newest)}`);
+    }
+    const notes = await findLostRuns(env, connection.account);
+    const runId = key.split("/").at(-1);
+    check("what the page finds of lost runs after the reload", JSON.stringify(notes), JSON.stringify(options.reloadDuringBuy ? [paymentFound({ runId })] : []));
+    if (notes.length > 0) log(`after the reload, the page finds: ${notes.join(" ")}`);
     const resumed = await unfinishedRuns(env, connection.account);
     check("the runs the page resumes after the reload", resumed.map((record) => record.key), key);
     log(`reloaded after ${RELOAD_GAP_MS / 1000} s: the page resumes run ${resumed[0].runId}`);
@@ -567,6 +605,7 @@ const { values } = parseArgs({
     "reload-after-end": { type: "string" },
     "reload-during-buy": { type: "boolean", default: false },
     "stale-season": { type: "boolean", default: false },
+    "reload-after-season-end": { type: "boolean", default: false },
     players: { type: "string", default: "1" },
     settle: { type: "boolean", default: false },
     backend: { type: "string", default: "mock" },
@@ -574,18 +613,21 @@ const { values } = parseArgs({
   },
 });
 const usage =
-  "usage: node web/scripts/challenge-e2e.mjs --rpc <url> [--reload-at <level 1-6> | --reload-after-end out-of-lives|cleared | --reload-during-buy | --stale-season] [--players <n>] [--settle] [--backend mock|zk] [--tools <jiro-tools>] [--network local] [--account <index>]";
+  "usage: node web/scripts/challenge-e2e.mjs --rpc <url> [--reload-at <level 1-6> | --reload-after-end out-of-lives|cleared | --reload-during-buy | --stale-season | --reload-after-season-end] [--players <n>] [--settle] [--backend mock|zk] [--tools <jiro-tools>] [--network local] [--account <index>]";
 if (values.rpc === undefined) throw new Error(usage);
-const reloadAt = values["reload-at"] === undefined ? undefined : Number(values["reload-at"]);
-if (reloadAt !== undefined && !(Number.isInteger(reloadAt) && reloadAt >= 1 && reloadAt <= 6)) throw new Error(usage);
+const askedReloadAt = values["reload-at"] === undefined ? undefined : Number(values["reload-at"]);
+if (askedReloadAt !== undefined && !(Number.isInteger(askedReloadAt) && askedReloadAt >= 1 && askedReloadAt <= 6)) throw new Error(usage);
 const wantedEnd = values["reload-after-end"] === undefined ? undefined : ENDS[values["reload-after-end"]];
 if (values["reload-after-end"] !== undefined && wantedEnd === undefined) throw new Error(usage);
-if ([reloadAt, wantedEnd, values["reload-during-buy"] || undefined, values["stale-season"] || undefined].filter((option) => option !== undefined).length > 1) throw new Error(usage);
+const cases = [askedReloadAt, wantedEnd, values["reload-during-buy"] || undefined, values["stale-season"] || undefined, values["reload-after-season-end"] || undefined];
+if (cases.filter((option) => option !== undefined).length > 1) throw new Error(usage);
+// After the season's end, the reload comes in the second level.
+const reloadAt = values["reload-after-season-end"] ? 2 : askedReloadAt;
 const players = Number(values.players);
 // One player's run each, before FORWARDER_OWNER's account.
 if (!(Number.isInteger(players) && players >= 1 && Number(values.account) + players <= FORWARDER_OWNER)) throw new Error(usage);
-if (players > 1 && (values["reload-during-buy"] || values["stale-season"])) throw new Error(usage);
-if (values.settle && values["stale-season"]) throw new Error(usage);
+if (players > 1 && (values["reload-during-buy"] || values["stale-season"] || values["reload-after-season-end"])) throw new Error(usage);
+if (values.settle && (values["stale-season"] || values["reload-after-season-end"])) throw new Error(usage);
 if (!["mock", "zk"].includes(values.backend)) throw new Error(usage);
 
 const server = await createServer({ root: WEB_ROOT, logLevel: "error", server: { middlewareMode: true, hmr: false }, appType: "custom" });
@@ -598,6 +640,7 @@ try {
     wantedEnd,
     reloadDuringBuy: values["reload-during-buy"],
     staleSeason: values["stale-season"],
+    reloadAfterSeasonEnd: values["reload-after-season-end"],
     players,
     settle: values.settle,
     backend: values.backend,

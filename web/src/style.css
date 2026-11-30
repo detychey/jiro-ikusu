@@ -112,7 +112,7 @@ button:disabled {
 
 /* Secondary actions, every button but the one primary action of its view: a claim ring with no
    shelf to drop onto, the same on hover and press. */
-button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log):enabled,
+button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected):enabled,
 ::file-selector-button {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--claim);
@@ -190,6 +190,9 @@ a { color: var(--link); text-underline-offset: 4px; }
 a:hover { color: var(--player); }
 
 .error { min-height: 24px; margin: 0; color: var(--danger); }
+/* The raw errors behind a plain error message, closed (plan M5.31). */
+.technical { color: var(--muted); font: 14px/20px var(--font-ui); }
+.technical code { display: block; margin-top: 4px; white-space: pre-wrap; }
 
 .hud { display: grid; grid-template-columns: fit-content(40%) 1fr; align-items: baseline; gap: 4px 16px; margin: 0; }
 .hud dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -251,6 +254,9 @@ section > h2::before {
 #feedback-message { font: 16px/24px var(--font-ui); resize: vertical; }
 /* The honeypot, out of sight and out of reach for people; only bots fill it. */
 .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* The Challenge page's notice in place of Buy on a touch-only device (plan M5.31). */
+#keyboard-notice { display: flex; flex-direction: column; gap: 8px; }
+#keyboard-notice > button { align-self: flex-start; }
 /* The Challenge page's funding panel (plan M5.26): the faucets, one a line, under its title. */
 .funding > h2 { margin: 0; }
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }

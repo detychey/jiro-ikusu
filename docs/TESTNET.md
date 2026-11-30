@@ -34,9 +34,9 @@ There is no other control: no key ends a level early (rules version 6). Every di
 
 ## 4. A Challenge run, step by step
 
-1. **Buy.** On the Challenge page, the [home page](https://jiro-ikusu.win), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee.
+1. **Buy.** On the Challenge page, the [home page](https://jiro-ikusu.win), connect your wallet and buy a run: confirm `startRun` and its 0.000176 ETH fee. If the wallet reports an error once you have confirmed, the page checks the chain for your payment, and says "Payment found" and goes on with the run, or that nothing was paid. On a phone or a tablet with no keyboard, the page offers Training in place of Buy: Challenge needs a keyboard for now.
 2. **Reveal.** The page waits 10 to 20 s for the run's entropy block, then asks you to confirm `revealRun`. Confirm it within about a minute: a reveal that comes too late forfeits the run. Keep the page open from the purchase until level 1 starts.
-3. **Play** the six levels. The clock runs from the reveal: the run must commit within its playing time plus 120 s, which covers the level transitions, a reload and the transactions.
+3. **Play** the six levels. The clock runs from the reveal: the run must commit within its playing time plus 120 s, which covers the level transitions, a reload and the transactions. "End the run early" takes a second click within 4 s: the level in play and the levels left then play on without you, and usually score 0.
 4. **Commit.** After level 6, confirm `commitRun` at once. The page shows how many seconds were left before the deadline.
 5. **Nothing else to do.** The operator settles every run with a ticket above 0 from the chain's data, so you send nothing. If you want to prove and settle a run yourself, download its run file from the [season page](https://jiro-ikusu.win/season.html) and settle it before the season's settlement ends.
 6. **Claim.** Once the season has closed, one day after its end, connect to the season page and claim the prize of your games: every player who bought a run has one.
@@ -55,5 +55,6 @@ Anyone can replay a committed run from the chain, so a run id is enough to start
 - **Test ETH only.** Nothing here has value, and the contracts are not audited.
 - **The levels can be known up to 256 blocks before the reveal.** The run nonce comes from a block hash, readable as soon as that block exists, so a script can see the six levels about a minute before the clock starts. It cannot change them: a run whose reveal lapses is lost.
 - **A lapsed reveal forfeits the run,** and its fee stays in the pot.
-- **A reload closes the current level** with the claim it had, and the run resumes at the next level. The time away counts against the 120 s.
+- **A reload closes the level in play.** It plays on without you, standing still, until it ends: at its time limit with your claim, or with zero if the minions take your last life first, which they usually do. The run resumes at the next level, and the time away uses up the 120 s of commit slack.
+- **After the season's end,** no run can be bought, but a run bought before it can still be revealed and committed: connect, and the page resumes it.
 - **Desktop and keyboard only.** There are no touch controls yet.

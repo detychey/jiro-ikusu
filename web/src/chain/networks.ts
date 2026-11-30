@@ -1,8 +1,8 @@
 // The networks the web app plays on, each with the parameters a wallet needs to add it
 // (EIP-3085), by the name of its record in deployments/ (deployments/README.md), and a provider
-// for the pages that only read the chain, through the network's public RPC.
+// for the pages' reads, through the network's public RPC.
 
-import { JsonRpcProvider } from "ethers";
+import { FetchRequest, JsonRpcProvider } from "ethers";
 import { ALCHEMY_FAUCET, ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
 
 export interface Network {
@@ -55,9 +55,23 @@ export function networkOfPage(search: string): Network {
   return networkNamed(new URLSearchParams(search).get("network") ?? ARBITRUM_SEPOLIA.name);
 }
 
-/** A provider that reads `network` through its public RPC, with no wallet. */
-export function readOnlyProvider(network: Network): JsonRpcProvider {
+/** How long the pages wait for one answer of the RPC: a request that hangs fails then, and the run
+ *  flow retries it (plan M5.31), where ethers would wait 300 s. */
+export const RPC_TIMEOUT_MS = 8_000;
+/** How often a page asks its RPC for a new block while it waits for a receipt, as the wallet's
+ *  provider asked before every read went through the page's (plan M5.31). */
+const RECEIPT_POLL_MS = 1_000;
+
+/** The public RPC that the pages read `network` through. */
+export function publicRpcOf(network: Network): string {
   const [rpc] = network.rpcUrls;
   if (rpc === undefined) throw new Error(`${network.chainName} has no public RPC`);
-  return new JsonRpcProvider(rpc, network.chainId, { staticNetwork: true, cacheTimeout: -1 });
+  return rpc;
+}
+
+/** A provider that reads `network` through its public RPC, with no wallet. */
+export function readOnlyProvider(network: Network): JsonRpcProvider {
+  const request = new FetchRequest(publicRpcOf(network));
+  request.timeout = RPC_TIMEOUT_MS;
+  return new JsonRpcProvider(request, network.chainId, { staticNetwork: true, cacheTimeout: -1, pollingInterval: RECEIPT_POLL_MS });
 }

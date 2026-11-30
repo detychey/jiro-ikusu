@@ -2,26 +2,52 @@
 // wait for the entropy block and the reveal, the six levels, and one commitRun with the six
 // journals. Every step is written to the run store first, so a reload continues the run from the
 // step it reached, reading the chain for a transaction whose receipt the page did not see; a run
-// whose startRun receipt the page did not see is found onchain.
+// whose startRun receipt the page did not see is found onchain. Each step retries its reads and
+// gas estimates through the RPC's failures until its deadline, checks the wallet's network just
+// before its prompt, and fails with a plain message (plan M5.31).
 
 import type { Provider } from "ethers";
-import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
 import type { SeasonParams } from "../chain/bindings/Season";
 import {
   type AcceptingSeason,
-  acceptingSeason,
   commitRun,
   type Contracts,
   entropyState,
+  newestSeason,
+  type Read,
   revealRun,
   startRun,
+  TransactionUnseen,
 } from "../chain/contracts";
-import { deadlineOf, latestCommitOf } from "./deadline";
+import { eventLogs } from "../chain/logs";
+import { readWithRetry, wrapsRpcFailure } from "../chain/retry";
+import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
+import { causesOf } from "../errors";
+import { deadlineOf, latestCommitOf, MAX_PLAY_SECONDS } from "./deadline";
+import { isRejection, RunFailure, stepFailure, unsentPurchaseFailure } from "./failure";
 import { closedTicksOf, type PlayEnv, playLevels, type PlayView, revealOf, runLevels } from "./play";
-import { checkSeason } from "./season";
-import { type RunRecord, runKey } from "./store";
+import { checkSeason, noSeasonText } from "./season";
+import { type PendingPurchase, purchaseKey, type RunRecord, runKey } from "./store";
 
 export const REVEAL_POLL_MS = 1_000;
+/** How long a step retries its reads when nothing onchain bounds it: up to a purchase's prompt,
+ *  while the page looks for a payment, and while it scans the player's runs (plan M5.31). */
+export const READ_RETRY_MS = 60_000;
+/** Arbitrum's time between blocks (README §7.2). */
+const BLOCK_MS = 250;
+/** A run's reveal window from its purchase, in blocks: its entropy block comes 40 blocks after the
+ *  purchase, and its hash stays readable for 256 more (README §7.2). */
+export const REVEAL_WINDOW_BLOCKS = 40 + 256;
+/** The blocks after a failed payment within which its RunStarted would appear (plan M5.31). */
+export const PURCHASE_CONFIRMATIONS = 64;
+/** The runs that the scan for lapsed runs reads at once, in one batch of the RPC. */
+const RUNS_PER_READ = 20;
+/** What a step shows while it retries a read (plan M5.31). */
+export const RETRYING = "The network is not answering, retrying…";
+/** Why a run whose reveal lapsed is forfeited (README §7.2). */
+export const LAPSED = "it was not revealed within about a minute of its purchase, and its fee stays in the pot";
+export const NO_PAYMENT = "No payment found: nothing was paid.";
+const CANNOT_CHECK = "The network is not answering, so the page cannot check your payment yet. Connect again to check it.";
 
 export interface RunView extends PlayView {
   status(text: string): void;
@@ -29,11 +55,17 @@ export interface RunView extends PlayView {
 
 export interface RunEnv extends PlayEnv {
   contracts: Contracts;
+  /** The page's RPC, which every read goes through. */
   provider: Provider;
+  /** The blocks one eth_getLogs call to `provider` may span (logChunkBlocksOf). */
+  logChunkBlocks: number;
   chainId: number;
   /** The ids of the 16 shipped levels, in draw-slot order. */
   levelIds: readonly string[];
   view: RunView;
+  /** Throws WrongNetwork unless the wallet is on the page's network, which `action` needs: just
+   *  before each prompt (plan M5.31). */
+  requireNetwork(action: string): Promise<void>;
 }
 
 /** The season accepting runs is not the one the player was shown. */
@@ -43,6 +75,11 @@ export class SeasonChanged extends Error {
       `season ${accepting.number} accepts runs now, for ${accepting.runFee} wei, and the page showed season ${shown.number} for ${shown.runFee} wei: check the season shown, and buy again`,
     );
   }
+}
+
+/** A read through readWithRetry until `deadline` on the page's clock, showing RETRYING meanwhile. */
+function readingUntil(env: RunEnv, deadline: number): Read {
+  return (read) => readWithRetry(read, deadline, () => env.view.status(RETRYING), env);
 }
 
 function recordOf(env: RunEnv, challenge: string, runId: bigint, season: bigint, params: SeasonParams, player: string): RunRecord {
@@ -59,15 +96,133 @@ function recordOf(env: RunEnv, challenge: string, runId: bigint, season: bigint,
   };
 }
 
-/** Buys a run in `shown`, the season the player was shown, which must pass the season check and
- *  still be the season accepting runs, at the same fee. */
+/**
+ * Buys a run in `shown`, the season the player was shown, which must pass the season check and
+ * still be the season accepting runs, at the same fee. The purchase is stored just before the
+ * wallet's prompt, with its transaction once the page's RPC shows it; if the prompt or what follows
+ * fails, but for the player's rejection, the page looks onchain for the run it may have paid for
+ * (plan M5.31).
+ */
 export async function buyRun(env: RunEnv, shown: AcceptingSeason, player: string): Promise<RunRecord> {
   checkSeason(env.core.rulesVersion, env.levelIds, shown.params);
-  const accepting = await acceptingSeason(env.contracts.season, env.provider);
-  if (accepting.number !== shown.number || accepting.runFee !== shown.runFee) throw new SeasonChanged(shown, accepting);
-  env.view.status(`Buying a run in season ${shown.number}…`);
-  const { runId } = await startRun(env.contracts, shown);
-  const record = recordOf(env, await env.contracts.challenge.getAddress(), runId, shown.number, shown.params, player);
+  const { contracts, provider, store, view } = env;
+  const read = readingUntil(env, env.now() + READ_RETRY_MS);
+  const prompted: { purchase?: PendingPurchase } = {};
+  try {
+    const newest = await read(() => newestSeason(contracts.season, provider));
+    if (newest === undefined || !newest.accepting) throw new RunFailure(noSeasonText(newest));
+    if (newest.number !== shown.number || newest.runFee !== shown.runFee) throw new SeasonChanged(shown, newest);
+    view.status(`Buying a run in season ${shown.number}…`);
+    const challenge = await contracts.challenge.getAddress();
+    const { runId } = await startRun(contracts, shown, {
+      read,
+      beforePrompt: async () => {
+        await env.requireNetwork("buy a run");
+        prompted.purchase = await storedPurchase(env, challenge, player, shown, read);
+        view.status(`Buying a run in season ${shown.number}: confirm the payment in your wallet…`);
+      },
+      onSent: async (hash) => {
+        if (prompted.purchase === undefined) return;
+        prompted.purchase = { ...prompted.purchase, hash };
+        await store.putPurchase(prompted.purchase);
+      },
+    });
+    const record = recordOf(env, challenge, runId, shown.number, shown.params, player);
+    await store.put(record);
+    if (prompted.purchase !== undefined) await store.deletePurchase(prompted.purchase.key);
+    view.status(`Run ${runId} bought.`);
+    return record;
+  } catch (error) {
+    if (prompted.purchase === undefined) throw unsentPurchaseFailure(error);
+    return recoverPurchase(env, prompted.purchase, error);
+  }
+}
+
+/** The purchase about to be prompted, stored with the latest block, which its run's RunStarted
+ *  will follow. */
+async function storedPurchase(env: RunEnv, challenge: string, player: string, shown: AcceptingSeason, read: Read): Promise<PendingPurchase> {
+  const at = env.now();
+  const purchase: PendingPurchase = {
+    key: purchaseKey(env.chainId, challenge, player, at),
+    chainId: env.chainId,
+    challenge,
+    player,
+    season: String(shown.number),
+    fee: String(shown.runFee),
+    fromBlock: await read(() => env.provider.getBlockNumber()),
+    at,
+  };
+  await env.store.putPurchase(purchase);
+  return purchase;
+}
+
+/** The run that `purchase` paid for, after its prompt or what followed failed with `failure`; or
+ *  the reason nothing was paid (plan M5.31). */
+async function recoverPurchase(env: RunEnv, purchase: PendingPurchase, failure: unknown): Promise<RunRecord> {
+  if (isRejection(failure)) {
+    await env.store.deletePurchase(purchase.key);
+    throw new RunFailure("You rejected the payment in your wallet: nothing was paid.", failure);
+  }
+  const unseen = causesOf(failure).find((cause) => cause instanceof TransactionUnseen);
+  const checked = unseen instanceof TransactionUnseen ? { ...purchase, hash: unseen.hash } : purchase;
+  if (checked !== purchase) await env.store.putPurchase(checked);
+  env.view.status("Checking whether your payment went through…");
+  const run = await paidRun(env, checked);
+  if (run === undefined) throw new RunFailure(NO_PAYMENT, failure);
+  env.view.status(paymentFound(run));
+  return run;
+}
+
+export function paymentFound(run: RunRecord): string {
+  return `Payment found: run ${run.runId} is yours.`;
+}
+
+/**
+ * The run that `purchase` paid for: the player's run that RunStarted names in the purchase's
+ * season from the block it was sent after, in the purchase's own transaction once its hash is
+ * known. It is the stored run, or else, when it is not revealed yet, a run stored now for the page
+ * to play. Undefined, when nothing was paid, once PURCHASE_CONFIRMATIONS blocks have passed without
+ * it. Either way the purchase is then forgotten; it is kept when the network does not answer, for
+ * the next Connect to check (plan M5.31).
+ */
+async function paidRun(env: RunEnv, purchase: PendingPurchase): Promise<RunRecord | undefined> {
+  const { contracts, provider, store } = env;
+  const deadline = env.now() + READ_RETRY_MS;
+  const read = readingUntil(env, deadline);
+  const season = BigInt(purchase.season);
+  try {
+    let lastBlock: number | undefined;
+    for (;;) {
+      const latest = await read(() => provider.getBlockNumber());
+      lastBlock ??= latest + PURCHASE_CONFIRMATIONS;
+      const started = await read(() => eventLogs(provider, contracts.challenge, "RunStarted", [null, purchase.player, season], purchase.fromBlock, latest, env.logChunkBlocks));
+      for (const { event, log } of started) {
+        if (purchase.hash !== undefined && log.transactionHash !== purchase.hash) continue;
+        const run = await storedOrAdopted(env, purchase, BigInt(event.args.runId), read);
+        if (run === undefined) continue;
+        await store.deletePurchase(purchase.key);
+        return run;
+      }
+      if (latest >= lastBlock) {
+        await store.deletePurchase(purchase.key);
+        return undefined;
+      }
+      if (env.now() >= deadline) throw new RunFailure(CANNOT_CHECK);
+      await env.sleep(REVEAL_POLL_MS);
+    }
+  } catch (error) {
+    throw wrapsRpcFailure(error) ? new RunFailure(CANNOT_CHECK, error) : error;
+  }
+}
+
+/** Run `runId` of `purchase`'s player as the store holds it, or else stored now, unless it was
+ *  revealed elsewhere, as another browser may have. */
+async function storedOrAdopted(env: RunEnv, purchase: PendingPurchase, runId: bigint, read: Read): Promise<RunRecord | undefined> {
+  const stored = await env.store.get(runKey(env.chainId, purchase.challenge, runId));
+  if (stored !== undefined) return stored;
+  if ((await read(() => env.contracts.challenge.runs(runId))).revealedAt !== 0n) return undefined;
+  const season = BigInt(purchase.season);
+  const record = recordOf(env, purchase.challenge, runId, season, await read(() => env.contracts.season.paramsOf(season)), purchase.player);
   await env.store.put(record);
   return record;
 }
@@ -75,11 +230,24 @@ export async function buyRun(env: RunEnv, shown: AcceptingSeason, player: string
 /** Takes a stored run from the step it reached to its commit, unless it is forfeited. */
 export async function continueRun(env: RunEnv, record: RunRecord): Promise<RunRecord> {
   if (record.commit !== undefined || record.forfeited !== undefined) return record;
-  if (record.reveal === undefined) await reveal(env, record);
-  if (record.forfeited !== undefined || (await forfeitIfCommitClosed(env, record))) return record;
+  if (record.reveal === undefined) {
+    await plainly(reveal(env, record), "reveal", record);
+    if (record.forfeited !== undefined) return record;
+    await plainly(storeReveal(env, record), "commit", record);
+  }
+  if (await plainly(forfeitIfCommitClosed(env, record), "commit", record)) return record;
   if (record.journals.length < RUN_LEVELS) await playLevels(env, record);
-  if (await forfeitIfCommitClosed(env, record)) return record;
-  return commit(env, record);
+  if (await plainly(forfeitIfCommitClosed(env, record), "commit", record)) return record;
+  return plainly(commit(env, record), "commit", record);
+}
+
+/** `work`'s result, or its failure said plainly as one of `step` of `record`'s run. */
+async function plainly<T>(work: Promise<T>, step: "reveal" | "commit", record: RunRecord): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    throw stepFailure(error, step, record.runId);
+  }
 }
 
 /** block.timestamp of the latest block, in seconds. */
@@ -89,36 +257,58 @@ async function chainTime(provider: Provider): Promise<number> {
   return latest.timestamp;
 }
 
+/** The page's clock when commitRun's bound passes, by the chain's clock as the reveal measured it. */
+function commitBoundMs(record: RunRecord): number {
+  const { revealedAt, chainOffsetMs } = revealOf(record);
+  return Number(latestCommitOf(BigInt(revealedAt), BigInt(record.commitSlack))) * 1000 - chainOffsetMs;
+}
+
 /** Marks the run forfeited once commitRun would refuse it (README §7.2), as after a long reload.
  *  The chain's latest block decides: the page's clock may have moved since the reveal. */
 async function forfeitIfCommitClosed(env: RunEnv, record: RunRecord): Promise<boolean> {
   const bound = latestCommitOf(BigInt(revealOf(record).revealedAt), BigInt(record.commitSlack));
-  if (BigInt(await chainTime(env.provider)) <= bound) return false;
+  const read = readingUntil(env, commitBoundMs(record));
+  if (BigInt(await read(() => chainTime(env.provider))) <= bound) return false;
   record.forfeited = `commitRun refuses it after ${bound}, when no run can be on time any more`;
   await env.store.put(record);
   env.view.status(`Run ${record.runId} is forfeited: ${record.forfeited}.`);
   return true;
 }
 
-/** Polls the entropy source until the run's entropy block exists, then reveals the run at once. */
+/** Polls the entropy source until the run's entropy block exists, then reveals the run at once,
+ *  unless it is revealed already or its reveal lapsed. Its reads are retried until its reveal
+ *  window would have closed had it been bought now. */
 async function reveal(env: RunEnv, record: RunRecord): Promise<void> {
   const { contracts, view } = env;
   const runId = BigInt(record.runId);
-  if ((await contracts.challenge.runs(runId)).revealedAt === 0n) {
-    for (let state = await entropyState(contracts, runId); state !== "revealable"; state = await entropyState(contracts, runId)) {
-      if (state === "lapsed") {
-        record.forfeited = "its entropy block is past its read window: the reveal lapsed, and the fee stays in the pot (README §7.2)";
-        await env.store.put(record);
-        view.status(`Run ${runId} is forfeited: ${record.forfeited}.`);
-        return;
-      }
-      view.status(`Run ${runId}: waiting for its entropy block, usually 10 to 20 s…`);
-      await env.sleep(REVEAL_POLL_MS);
+  const read = readingUntil(env, env.now() + REVEAL_WINDOW_BLOCKS * BLOCK_MS);
+  if ((await read(() => contracts.challenge.runs(runId))).revealedAt !== 0n) return;
+  for (let state = await read(() => entropyState(contracts, runId)); state !== "revealable"; state = await read(() => entropyState(contracts, runId))) {
+    if (state === "lapsed") {
+      record.forfeited = LAPSED;
+      await env.store.put(record);
+      view.status(`Run ${runId} is forfeited: ${record.forfeited}.`);
+      return;
     }
-    view.status(`Run ${runId}: revealing…`);
-    await revealRun(contracts, runId);
+    view.status(`Run ${runId}: waiting for its entropy block, usually 10 to 20 s…`);
+    await env.sleep(REVEAL_POLL_MS);
   }
-  const [onchain, latest] = await Promise.all([contracts.challenge.runs(runId), chainTime(env.provider)]);
+  view.status(`Run ${runId}: revealing…`);
+  await revealRun(contracts, runId, {
+    read,
+    beforePrompt: async () => {
+      await env.requireNetwork(`reveal run ${runId}`);
+      view.status(`Run ${runId}: confirm the reveal in your wallet. It draws the run's six levels and starts its clock.`);
+    },
+  });
+}
+
+/** Stores what the reveal gave the run, and the chain's clock against the page's. The run being
+ *  revealed, its reads may take until commitRun's bound. */
+async function storeReveal(env: RunEnv, record: RunRecord): Promise<void> {
+  const runId = BigInt(record.runId);
+  const read = readingUntil(env, env.now() + (Number(MAX_PLAY_SECONDS) + record.commitSlack) * 1000);
+  const [onchain, latest] = await Promise.all([read(() => env.contracts.challenge.runs(runId)), read(() => chainTime(env.provider))]);
   record.reveal = {
     runNonce: onchain.runNonce,
     revealedAt: Number(onchain.revealedAt),
@@ -140,13 +330,21 @@ async function commit(env: RunEnv, record: RunRecord): Promise<RunRecord> {
   const { contracts, core, view } = env;
   const runId = BigInt(record.runId);
   const deadline = runDeadline(core, record, env.levels);
-  const chainNow = BigInt(Math.floor((env.now() + revealOf(record).chainOffsetMs) / 1000));
-  view.status(`Committing run ${runId}, ${deadline - chainNow} s before its deadline…`);
+  const read = readingUntil(env, commitBoundMs(record));
+  const secondsLeft = () => deadline - BigInt(Math.floor((env.now() + revealOf(record).chainOffsetMs) / 1000));
+  view.status(`Committing run ${runId}, ${secondsLeft()} s before its deadline…`);
   let transaction: string | undefined;
-  if ((await contracts.challenge.runs(runId)).committedAt === 0n) {
-    transaction = (await commitRun(contracts, runId, record.journals)).transaction;
+  if ((await read(() => contracts.challenge.runs(runId))).committedAt === 0n) {
+    const committed = await commitRun(contracts, runId, record.journals, {
+      read,
+      beforePrompt: async () => {
+        await env.requireNetwork(`commit run ${runId}`);
+        view.status(`Committing run ${runId}, ${secondsLeft()} s before its deadline: confirm it in your wallet…`);
+      },
+    });
+    transaction = committed.transaction;
   }
-  const onchain = await contracts.challenge.runs(runId);
+  const onchain = await read(() => contracts.challenge.runs(runId));
   const commitment = hex(core.runCommitment(record.journals.map(fromHex)));
   if (onchain.commitment !== commitment) {
     const mismatch = `the commitment onchain is ${onchain.commitment}, and the core's of the stored journals is ${commitment}`;
@@ -170,16 +368,73 @@ async function commit(env: RunEnv, record: RunRecord): Promise<RunRecord> {
  */
 async function recoverRuns(env: RunEnv, challenge: string, player: string): Promise<void> {
   const { contracts } = env;
-  for (let runId = await contracts.challenge.runCount(); runId > 0n; runId -= 1n) {
-    if ((await entropyState(contracts, runId)) === "lapsed") return;
-    const run = await contracts.challenge.runs(runId);
+  const read = readingUntil(env, env.now() + READ_RETRY_MS);
+  for (let runId = await read(() => contracts.challenge.runCount()); runId > 0n; runId -= 1n) {
+    if ((await read(() => entropyState(contracts, runId))) === "lapsed") return;
+    const run = await read(() => contracts.challenge.runs(runId));
     const key = runKey(env.chainId, challenge, runId);
     if (run.player.toLowerCase() !== player.toLowerCase() || run.revealedAt !== 0n || (await env.store.get(key)) !== undefined) continue;
-    const params = await contracts.season.paramsOf(run.season);
+    const params = await read(() => contracts.season.paramsOf(run.season));
     checkSeason(env.core.rulesVersion, env.levelIds, params);
     await env.store.put(recordOf(env, challenge, runId, run.season, params, player));
     env.view.status(`Run ${runId}: found onchain, bought without its receipt reaching the page.`);
   }
+}
+
+/**
+ * Stores, forfeited, the player's runs of the newest run's season that the store lacks and that
+ * were never revealed before their read window lapsed, as runs whose purchase the page lost (plan
+ * M5.31); returns them. It walks down from the newest run, RUNS_PER_READ runs at a time, to the
+ * first run of an earlier season.
+ */
+async function forfeitLapsedRuns(env: RunEnv, challenge: string, player: string): Promise<RunRecord[]> {
+  const { contracts, store } = env;
+  const read = readingUntil(env, env.now() + READ_RETRY_MS);
+  const forfeited: RunRecord[] = [];
+  let season: bigint | undefined;
+  for (let top = await read(() => contracts.challenge.runCount()); top > 0n; top -= BigInt(RUNS_PER_READ)) {
+    const runIds = Array.from({ length: Math.min(RUNS_PER_READ, Number(top)) }, (_, i) => top - BigInt(i));
+    const runs = await Promise.all(runIds.map((runId) => read(() => contracts.challenge.runs(runId))));
+    for (const [i, run] of runs.entries()) {
+      const runId = runIds[i] as bigint;
+      season ??= run.season;
+      if (run.season !== season) return forfeited;
+      if (run.player.toLowerCase() !== player.toLowerCase() || run.revealedAt !== 0n) continue;
+      if ((await store.get(runKey(env.chainId, challenge, runId))) !== undefined) continue;
+      if ((await read(() => entropyState(contracts, runId))) !== "lapsed") continue;
+      const params = await read(() => contracts.season.paramsOf(run.season));
+      const record = { ...recordOf(env, challenge, runId, run.season, params, player), forfeited: LAPSED };
+      await store.put(record);
+      forfeited.push(record);
+    }
+  }
+  return forfeited;
+}
+
+/** The note on runs that `forfeitLapsedRuns` found. */
+export function lapsedNote(runs: readonly RunRecord[]): string {
+  const ids = runs.map(({ runId }) => runId).reverse();
+  if (ids.length === 1) return `Run ${ids[0]} was bought but not revealed within about a minute: it is forfeited, and its fee stays in the pot.`;
+  const listed = `${ids.slice(0, -1).join(", ")} and ${ids.at(-1)}`;
+  return `Runs ${listed} were bought but not revealed within about a minute: they are forfeited, and their fees stay in the pot.`;
+}
+
+/**
+ * What Connect looks for before the player's unfinished runs resume (plan M5.31): what became of
+ * each purchase whose run the page did not see, and the player's runs of the season whose reveal
+ * lapsed without the page knowing. Returns what to tell the player.
+ */
+export async function findLostRuns(env: RunEnv, player: string): Promise<string[]> {
+  const challenge = await env.contracts.challenge.getAddress();
+  const notes: string[] = [];
+  for (const purchase of await env.store.purchasesOf(env.chainId, challenge, player)) {
+    env.view.status("Checking whether your payment went through…");
+    const run = await paidRun(env, purchase);
+    notes.push(run === undefined ? NO_PAYMENT : paymentFound(run));
+  }
+  const lapsed = await forfeitLapsedRuns(env, challenge, player);
+  if (lapsed.length > 0) notes.push(lapsedNote(lapsed));
+  return notes;
 }
 
 /** The player's runs on this Challenge that are neither committed nor forfeited, oldest first,

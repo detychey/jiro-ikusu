@@ -79,7 +79,7 @@ Measurement comes before rule text: M3.12's device data feeds the hidden-page po
 | Page | On a phone |
 |---|---|
 | Training | First class: touch, installing (Phase 1), offline (Phase 3) |
-| Challenge | Phase 2, in wallet browsers (M3.18). Until then the tester guide lists phones as unsupported. |
+| Challenge | Phase 2, in wallet browsers (M3.18). Until then the tester guide lists phones as unsupported, and on a device whose pointers are all coarse the page shows, in place of Buy, that a run needs a keyboard, with Training, until a key bound to a control is pressed (plan M5.31). |
 | Season | Reads work today. Close, claim and settle need a wallet, so on a phone they run in a wallet browser (M3.18). |
 | Replay | Works today. Its file path works offline with the service worker (M3.20); its chain path needs the network. |
 | Editor | Works through Pointer Events and gets the larger field. It stays desktop-first, with no phone-specific feature. |
@@ -111,7 +111,7 @@ Touch produces controls, never keys, and the journal records controls *(D8)*. So
 
 Until rules version 6 (owner, 2026-11-29: "Remove X and keep the zero"; plan M5.24), the touch controls had a COMMIT button, X, which entered the mask only once a pointer had been down on it through `xHold` earlier samples, 4 by default, a guard against stray taps that M3.14's playtest was to choose from 0, 2, 4 and 8 ticks (OD3). With the commit gone, the button, its hold and `xHold` are gone too, and the stick is the only touch control.
 
-- **Challenge's Stop** (end the run and commit it now) is page UI, not a mask bit: it needs a hold of 15 ticks (1 s).
+- **Challenge's Stop** (End the run early, which since plan M5.31 asks for a second click within 4 s) is page UI, not a mask bit: by touch it needs a hold of 15 ticks (1 s).
 
 ### 3.4 Sampling, releases and parameters
 

@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 93 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 94 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 28. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 29. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2156,6 +2156,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.27 | RPC load: the operator's RPC and the season's open block | M5.25 | S | Create an Alchemy key; set the Actions secret `ARBITRUM_SEPOLIA_RPC_URL` (round G5) |
 | M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
 | M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
+| M5.31 | Paid-run safety: retries, purchase recovery, resume after the season's end | M5.22 | L | Merge before testnet-1's end, 2026-12-03 18:01 UTC |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2668,6 +2669,34 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass, with tests of each layer (origin, token, rate limit, cache) on the in-memory D1, and of the season page's fallback on 403 and 429; the contract scripts' tests pass, with tests of `indexTokenOf` and its redaction; `pages.yml`'s deploy job bundles the Worker on this PR; `ci.yml` and `pages.yml` are green; **(user)** after the merge and the secret, the season page still says "Players from the season index", `curl` without the token gets 403, and with it the head.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/indexer/wrangler.toml --outdir <dir>`.
 - **Skills:** `indexing`. **README:** none. **Needs user:** set the Worker secret `INDEX_TOKEN` and export the same value as `JIRO_INDEX_TOKEN` on the operator's machine; optionally add the WAF rate-limiting rule on `/api/*` (round G7, `docs/DEPLOYMENT.md` §11).
+
+#### M5.31 Paid-run safety: retries, purchase recovery, resume after the season's end
+
+- **Goal:** no paid run is lost to an RPC that fails, a wallet that loses track of a payment, a reload after the season's end, a wallet on another network, a phone with no keyboard, or one click on Stop.
+- **Size:** built, about 2,400 changed lines, over L's 2,000: over 1,000 are tests, and about 80 moved from the funding spec into the chain stub that the Challenge spec shares. It stays one item, as filed: its fixes share the run flow's reads, prompts and messages, and R-3 must merge before testnet-1's end.
+- **Why:** filed on 2026-11-30, testnet-1 being open and its testers paying for runs. A UX review of the paid run flow reproduced, on a local chain with a stub wallet that rejects, holds or fails each prompt and a page RPC that times out, answers 503 or hangs, failures that lose runs, on the code of #129 and #130, which moved every read to the page's RPC:
+  - **R-1:** the reveal's polling, and every other read of the run flow, stops at the first RPC failure, which ethers reports as `CALL_EXCEPTION` "missing revert data" on `eth_call` and `eth_estimateGas`; and the page's provider waits 300 s for a request that hangs;
+  - **R-2:** the wallet's `sendTransaction` still reads through the wallet's RPC, so a flaky one reports an error after it broadcast `startRun`, and the page never looks for the run it paid for, which lapses unseen;
+  - **R-3, C-11:** Connect awaits the season check before it resumes runs, and the check throws once the season has ended, so a run bought before the end, which the contract still lets reveal and commit (README §7.2), is never resumed after a reload; **R-16:** after a commit, a failing season refresh marks the run failed and offers a Continue that does nothing;
+  - **R-4, J-1:** phones in wallet browsers can buy runs they cannot play, Challenge having no touch input (M3.18 is set aside);
+  - **R-12:** the wallet's chain is checked once per run, so after a mid-run switch `commitRun` goes to whatever chain the wallet is on;
+  - **R-14:** Buy is enabled during the scan for unfinished runs that follows Connect, and a click then fails;
+  - **C-2, G-3, R-19:** "End the run and commit it now" ends a paid run in one click, closing the level in play and every later one, which since rules version 6 play on standing still: 12 of the 16 paid levels then run out of lives and score 0, and so do the unplayed ones;
+  - **C-1:** the About page and `docs/TESTNET.md` §6 still say that a reload keeps the claim of the level it closes.
+- **Deliverables:**
+  - **Reads (R-1):** `web/src/chain/retry.ts`: `isRpcFailure`, true for `CALL_EXCEPTION` with no data and no receipt, `SERVER_ERROR`, `TIMEOUT`, `UNKNOWN_ERROR`, a `NETWORK_ERROR` other than a network change, and a fetch with no answer; `readWithRetry`, waiting 0.5, 1 and 2 s, then 4 s, until the step's deadline: the reveal window, `commitRun`'s bound, or 60 s where nothing onchain bounds the step. Every read and gas estimate of the run flow goes through it, `chainTime` and the forfeit checks included, showing "The network is not answering, retrying…"; a revert and a rejected prompt are never retried. `readOnlyProvider` gets an 8-s request timeout and polls receipts every second;
+  - **Sends and lost payments (R-2):** `playerRunner` sends with `sendUncheckedTransaction`, its gas estimated on the page's RPC, and follows the hash on that RPC until it shows, so that `wait()` reads it too; a pending purchase in the run store (`{player, season, fee, fromBlock, at}`, the hash once known), in a database of its own; after a failure at Buy other than a rejection or a refusal before the prompt, "Checking whether your payment went through…", the player's `RunStarted` from that block, then "Payment found: run N is yours." and the reveal, or, 64 blocks on, "No payment found: nothing was paid."; on Connect, the purchases a reload left pending, and the player's runs of the season whose reveal lapsed unseen, stored forfeited and named;
+  - **The season's end (R-3, R-16):** `newestSeason`: the page shows "Season N ended on Thu 3 Dec, 18:01 UTC. No season accepts runs now." with Buy disabled, and resumes the runs whatever the season; the season refresh after a run never marks it failed;
+  - **Phones (R-4):** on `(pointer: coarse)` without `(any-pointer: fine)`, a notice in place of Buy, "Challenge runs need a keyboard for now. Play Training on this device, it has touch controls, or buy runs from a computer.", with a link to Training and "I have a keyboard connected", after which a bound key brings Buy back; `web/src/touch.ts` is untouched;
+  - **The network before each prompt (R-12):** `requireNetwork`, the check of `signerOf`, asks the wallet's `eth_chainId` just before the purchase's, the reveal's and the commit's prompts, and on a mismatch sends nothing and says "Switch to Arbitrum Sepolia to commit run N", with the wallet panel's switch;
+  - **The scan (R-14):** Buy disabled, reading "Checking for unfinished runs…", until the scan that follows Connect has ended;
+  - **Stop (C-2, G-3, R-19):** "End the run early", whose first click turns it for 4 s into "Click again to end run N: the level in play and the levels left play on without you and usually score 0", the game running on, and whose second click within that time ends the run;
+  - **Copy (C-1):** the reload's copy in `web/about.html` and `docs/TESTNET.md` §6, and plain messages for every failed step, their raw error under a closed "Technical details";
+  - unit tests; `web/e2e/challenge.spec.ts` on a chain stub shared with the funding spec; `web/scripts/challenge-e2e.mjs --reload-after-season-end`, run last in `ci.yml`'s loop; `web/README.md`, `docs/PHONE.md`.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): client UI and reads only. It changes neither `core/` nor `levels/`, the hidden-page policy, its threshold H, the 1,000-ms frame-gap bound, `TRANSITION_MS` nor the deadline math, so it may merge while testnet-1 is open.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of `isRpcFailure` and `readWithRetry`, the runner, the lost payment found or not, the lapsed runs, the network check before each prompt, a run resumed after its season's end and the page's guards; the Playwright suite passes on chromium and chromium-phone; the contract scripts' tests pass; the local-chain e2e passes, `--reload-after-season-end` included; the reviewers' harness shows R-1, R-2, R-3, R-4, R-12 and R-14 failing on `main` and fixed on the branch; `ci.yml` is green; **(user)** merged before testnet-1's end.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`. **README:** none: README §7.2 already lets a run bought before the season's end reveal and commit after it. **Needs user:** merge before testnet-1's end, 2026-12-03 18:01 UTC, so that a run bought before it resumes after it.
 
 ## 11. Decision schedule
 

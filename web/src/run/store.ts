@@ -1,12 +1,16 @@
 // The Challenge runs this browser holds, in IndexedDB (plan M5.2): one record per run, keyed by
 // chain, Challenge address and run id. While a level is in play, the page writes its live events
 // and tick count every second, so a reload can close the level as README §7.2 specifies; the
-// closed journals stay after the commit, for the run file.
+// closed journals stay after the commit, for the run file. Purchases whose run the page has not
+// seen yet are kept beside them (plan M5.31), in a database of their own, so that the runs'
+// database keeps its version and a tab of an older page keeps reading it.
 
 import type { JournalEvent } from "../journal";
 
 export const DATABASE = "jiro-ikusu";
 const RUNS = "runs";
+const PURCHASES_DATABASE = "jiro-ikusu-purchases";
+const PURCHASES = "purchases";
 
 /** What the reveal gave the run (README §6.4, §8.2), and the chain's clock as the page saw it. */
 export interface Reveal {
@@ -54,15 +58,41 @@ export interface RunRecord {
   forfeited?: string;
 }
 
+/** A payment that may have bought a run the page has not seen yet (plan M5.31): stored before the
+ *  wallet's prompt, with the transaction once the wallet names it, and removed once its run is
+ *  stored or nothing was paid. */
+export interface PendingPurchase {
+  key: string;
+  chainId: number;
+  challenge: string;
+  player: string;
+  season: string;
+  /** The run fee sent, in wei. */
+  fee: string;
+  /** The latest block before the prompt, from which the page looks for the run's RunStarted. */
+  fromBlock: number;
+  /** The page's clock at the prompt, in milliseconds. */
+  at: number;
+  hash?: string;
+}
+
 export interface RunStore {
   get(key: string): Promise<RunRecord | undefined>;
   put(record: RunRecord): Promise<void>;
   /** The player's runs on this Challenge contract, oldest first. */
   runsOf(chainId: number, challenge: string, player: string): Promise<RunRecord[]>;
+  putPurchase(purchase: PendingPurchase): Promise<void>;
+  deletePurchase(key: string): Promise<void>;
+  /** The player's pending purchases on this Challenge contract, oldest first. */
+  purchasesOf(chainId: number, challenge: string, player: string): Promise<PendingPurchase[]>;
 }
 
 export function runKey(chainId: number, challenge: string, runId: bigint | string): string {
   return `${chainId}/${challenge.toLowerCase()}/${runId}`;
+}
+
+export function purchaseKey(chainId: number, challenge: string, player: string, at: number): string {
+  return `${chainId}/${challenge.toLowerCase()}/${player.toLowerCase()}/${at}`;
 }
 
 /** Runs `play` while this tab holds the run's Web Lock, so that two tabs never play one run;
@@ -83,28 +113,47 @@ export function done<T>(request: IDBRequest<T>, what: string): Promise<T> {
   });
 }
 
+/** The database `name`, version 1, with the one object store `store`, keyed by "key". */
+async function openDatabase(factory: IDBFactory, name: string, store: string): Promise<IDBDatabase> {
+  const opening = factory.open(name, 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore(store, { keyPath: "key" });
+  return done(opening, `opening the database ${name}`);
+}
+
+/** Runs `change` on `store` of `database` in one transaction, resolving once it is written. */
+async function write(database: IDBDatabase, store: string, change: (objects: IDBObjectStore) => void, what: string): Promise<void> {
+  const transaction = database.transaction(store, "readwrite");
+  change(transaction.objectStore(store));
+  await new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = transaction.onabort = () => reject(new Error(`IndexedDB: ${what} failed`, { cause: transaction.error }));
+  });
+}
+
+/** The records of `all` on `challenge` of `chainId` that belong to `player`. */
+function ofPlayer<T extends { chainId: number; challenge: string; player: string }>(all: T[], chainId: number, challenge: string, player: string): T[] {
+  return all.filter(
+    (record) =>
+      record.chainId === chainId && record.challenge.toLowerCase() === challenge.toLowerCase() && record.player.toLowerCase() === player.toLowerCase(),
+  );
+}
+
 export async function openRunStore(factory: IDBFactory): Promise<RunStore> {
-  const opening = factory.open(DATABASE, 1);
-  opening.onupgradeneeded = () => opening.result.createObjectStore(RUNS, { keyPath: "key" });
-  const database = await done(opening, "opening the run store");
+  const database = await openDatabase(factory, DATABASE, RUNS);
+  const purchases = await openDatabase(factory, PURCHASES_DATABASE, PURCHASES);
   const runs = (mode: IDBTransactionMode) => database.transaction(RUNS, mode).objectStore(RUNS);
   return {
     get: async (key) => (await done(runs("readonly").get(key), `reading run ${key}`)) as RunRecord | undefined,
-    put: async (record) => {
-      const transaction = database.transaction(RUNS, "readwrite");
-      transaction.objectStore(RUNS).put(record);
-      await new Promise<void>((resolve, reject) => {
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = transaction.onabort = () =>
-          reject(new Error(`IndexedDB: writing run ${record.key} failed`, { cause: transaction.error }));
-      });
-    },
+    put: (record) => write(database, RUNS, (objects) => objects.put(record), `writing run ${record.key}`),
     runsOf: async (chainId, challenge, player) => {
       const all = (await done(runs("readonly").getAll(), "listing the runs")) as RunRecord[];
-      return all
-        .filter((record) => record.chainId === chainId && record.challenge.toLowerCase() === challenge.toLowerCase())
-        .filter((record) => record.player.toLowerCase() === player.toLowerCase())
-        .sort((a, b) => (BigInt(a.runId) < BigInt(b.runId) ? -1 : 1));
+      return ofPlayer(all, chainId, challenge, player).sort((a, b) => (BigInt(a.runId) < BigInt(b.runId) ? -1 : 1));
+    },
+    putPurchase: (purchase) => write(purchases, PURCHASES, (objects) => objects.put(purchase), `writing purchase ${purchase.key}`),
+    deletePurchase: (key) => write(purchases, PURCHASES, (objects) => objects.delete(key), `deleting purchase ${key}`),
+    purchasesOf: async (chainId, challenge, player) => {
+      const all = (await done(purchases.transaction(PURCHASES, "readonly").objectStore(PURCHASES).getAll(), "listing the purchases")) as PendingPurchase[];
+      return ofPlayer(all, chainId, challenge, player).sort((a, b) => a.at - b.at);
     },
   };
 }

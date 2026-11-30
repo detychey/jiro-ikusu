@@ -1,8 +1,9 @@
 // What the pages of the site share: their elements by id, the engine, the field's size, the HUD,
 // lists of facts, a gate for actions that must not overlap, a button's pending action, error
-// messages, claims in percent, and downloads.
+// messages with their technical details, claims in percent, and downloads.
 
 import { Core, type Snapshot } from "./core";
+import { causesOf } from "./errors";
 import type { Renderer } from "./render";
 
 const WASM_URL = new URL("../../target/wasm32-unknown-unknown/release/jiro_wasm.wasm", import.meta.url);
@@ -83,13 +84,11 @@ export function exclusive(): (action: () => Promise<void>) => Promise<boolean> {
 /** Runs `action` with `button` disabled until it settles, showing its error in the element `errorId`. */
 export async function pending(button: HTMLButtonElement, action: () => Promise<void>, errorId: string): Promise<void> {
   button.disabled = true;
-  const shown = element(errorId);
-  shown.textContent = "";
+  clearError(errorId);
   try {
     await action();
   } catch (error) {
-    shown.textContent = messageOf(error);
-    shown.hidden = false;
+    showError(errorId, error);
   } finally {
     button.disabled = false;
   }
@@ -97,6 +96,41 @@ export async function pending(button: HTMLButtonElement, action: () => Promise<v
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The "Technical details" after the error element `shown`, closed, made on first use. */
+function technicalDetails(shown: HTMLElement): HTMLDetailsElement {
+  const id = `${shown.id}-details`;
+  const found = document.getElementById(id);
+  if (found !== null) return found as HTMLDetailsElement;
+  const details = document.createElement("details");
+  details.id = id;
+  details.className = "technical";
+  const summary = document.createElement("summary");
+  summary.textContent = "Technical details";
+  details.append(summary, document.createElement("code"));
+  shown.after(details);
+  return details;
+}
+
+/** Shows `error`'s message in the element `id`, and the raw errors it wraps under a closed
+ *  "Technical details" after it, so that the message stays plain (plan M5.31). */
+export function showError(id: string, error: unknown): void {
+  const shown = element(id);
+  shown.textContent = messageOf(error);
+  shown.hidden = false;
+  const wrapped = causesOf(error).slice(1).map(messageOf);
+  const details = technicalDetails(shown);
+  details.open = false;
+  details.hidden = wrapped.length === 0;
+  (details.lastElementChild as HTMLElement).textContent = wrapped.join("\n");
+}
+
+/** Clears the error element `id` and its technical details. */
+export function clearError(id: string): void {
+  element(id).textContent = "";
+  const details = document.getElementById(`${id}-details`);
+  if (details !== null) details.hidden = true;
 }
 
 export function percent(bp: number): string {

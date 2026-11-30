@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Interface, JsonRpcProvider, JsonRpcSigner, makeError, toBeHex, type TransactionResponse } from "ethers";
 import { SEASON_ABI, type SeasonParams } from "../src/chain/bindings/Season";
-import { acceptingSeason, chainErrorMessage, connectContracts, playerRunner } from "../src/chain/contracts";
+import {
+  acceptingSeason,
+  chainErrorMessage,
+  connectContracts,
+  newestSeason,
+  playerRunner,
+  TRANSACTION_SEEN_MS,
+  TransactionUnseen,
+} from "../src/chain/contracts";
 import { bundledDeployment, type Deployment, newestGeneration, openBlockOf } from "../src/chain/deployments";
 import { footerEntries } from "../src/chain/footer";
 import { ARBITRUM_SEPOLIA, LOCAL, networkOfPage } from "../src/chain/networks";
@@ -11,10 +19,12 @@ import {
   formatEthApprox,
   injectedWallet,
   onNetwork,
+  requireNetwork,
   sharedConnection,
   signerOf,
   switchNetwork,
   type Wallet,
+  WrongNetwork,
 } from "../src/chain/wallet";
 
 const ACCOUNT = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC";
@@ -185,9 +195,25 @@ describe("the wrong network", () => {
 
   it("gives no signer", async () => {
     const { wallet } = mockWallet({ chainId: MAINNET });
-    await expect(signerOf(wallet, await connect(wallet), ARBITRUM_SEPOLIA)).rejects.toThrow(
-      "wrong network: the wallet is on chain 1; switch it to Arbitrum Sepolia (421614)",
-    );
+    await expect(signerOf(wallet, await connect(wallet), ARBITRUM_SEPOLIA)).rejects.toThrow("Switch to Arbitrum Sepolia to play.");
+  });
+
+  it("refuses a prompt, naming what the switch is for (plan M5.31)", async () => {
+    const { wallet } = mockWallet({ chainId: MAINNET });
+    await expect(requireNetwork(wallet, ARBITRUM_SEPOLIA, "commit run 7")).rejects.toThrow(new WrongNetwork(ARBITRUM_SEPOLIA, MAINNET, "commit run 7"));
+  });
+
+  it("says in the refusal's cause which chain the wallet is on", async () => {
+    const { wallet } = mockWallet({ chainId: MAINNET });
+    const refusal = await requireNetwork(wallet, ARBITRUM_SEPOLIA, "commit run 7").catch((error: unknown) => error);
+    expect((refusal as Error).cause).toEqual(new Error("the wallet is on chain 1, and Arbitrum Sepolia is chain 421614"));
+  });
+
+  it("asks the wallet its chain before each prompt, so that a switch since the last one counts", async () => {
+    const { wallet, state } = mockWallet({ chainId: ARBITRUM_SEPOLIA.chainId });
+    await requireNetwork(wallet, ARBITRUM_SEPOLIA, "reveal run 7");
+    state.chainId = MAINNET;
+    await expect(requireNetwork(wallet, ARBITRUM_SEPOLIA, "commit run 7")).rejects.toThrow("Switch to Arbitrum Sepolia to commit run 7.");
   });
 
   it("switches to Arbitrum Sepolia when the wallet knows it", async () => {
@@ -354,6 +380,26 @@ describe("the season accepting runs", () => {
   });
 });
 
+describe("the newest season (plan M5.31)", () => {
+  async function newestAt(current: bigint, timestamp: number) {
+    const { wallet } = mockWallet({ chainId: LOCAL.chainId, call: seasonCalls(current, 50_000_000_000_000n, 2_000n), timestamp });
+    const signer = await localSigner(wallet);
+    return newestSeason(connectContracts(SEPOLIA_DEPLOYMENT, signer).season, signer.provider);
+  }
+
+  it("accepts runs before its end", async () => {
+    expect((await newestAt(2n, 1_999))?.accepting).toBe(true);
+  });
+
+  it("is given, as ended, once its end has passed, so that the page can still resume runs bought before", async () => {
+    expect(await newestAt(2n, 2_000)).toMatchObject({ number: 2n, end: 2_000n, accepting: false });
+  });
+
+  it("is none before the first season opens", async () => {
+    expect(await newestAt(0n, 1_000)).toBeUndefined();
+  });
+});
+
 describe("a returned struct", () => {
   it("reads Season's length field by index, as a Result's length is its field count", () => {
     const params = [OLDER.Referee, 3, Array(16).fill(`0x${"01".repeat(32)}`), Array(16).fill(1), 1, 1000, 604_800, 1, 1];
@@ -368,16 +414,41 @@ describe("a returned struct", () => {
 
 describe("a player's runner", () => {
   const PLAYER = "0x0000000000000000000000000000000000000abc";
-  const wallet = new JsonRpcProvider("http://127.0.0.1:1", LOCAL.chainId, { staticNetwork: true });
-  const reader = new JsonRpcProvider("http://127.0.0.1:2", LOCAL.chainId, { staticNetwork: true });
-  const signer = new JsonRpcSigner(wallet, PLAYER);
-  const runner = playerRunner(signer, reader);
+  const HASH = `0x${"ab".repeat(32)}`;
+  const SEEN = { hash: HASH } as TransactionResponse;
+
+  /** A runner whose wallet answers HASH to a transaction it sends, and whose reader answers
+   *  `shown` to getTransaction, an answer a call, the last one repeated; on a fake clock. */
+  function runnerOf(shown: (TransactionResponse | null | Error)[] = [SEEN]) {
+    const wallet = new JsonRpcProvider("http://127.0.0.1:1", LOCAL.chainId, { staticNetwork: true });
+    const reader = new JsonRpcProvider("http://127.0.0.1:2", LOCAL.chainId, { staticNetwork: true });
+    const signer = new JsonRpcSigner(wallet, PLAYER);
+    const sent: unknown[] = [];
+    signer.sendUncheckedTransaction = async (transaction) => {
+      sent.push(transaction);
+      return HASH;
+    };
+    signer.sendTransaction = async () => Promise.reject(new Error("the wallet's RPC is never asked for the transaction"));
+    reader.estimateGas = async () => 21_000n;
+    let asked = 0;
+    reader.getTransaction = async () => {
+      const answer = shown[Math.min(asked++, shown.length - 1)] ?? null;
+      if (answer instanceof Error) throw answer;
+      return answer;
+    };
+    const clock = { time: 0, now: () => clock.time, sleep: async (ms: number) => void (clock.time += ms) };
+    const retried: unknown[] = [];
+    const runner = playerRunner(signer, reader, (error) => retried.push(error), clock);
+    return { runner, reader, signer, sent, retried, clock, asked: () => asked };
+  }
 
   it("reads and waits for receipts through the page's reader", () => {
+    const { runner, reader } = runnerOf();
     expect(runner.provider).toBe(reader);
   });
 
   it("sends a read through the reader, from the player", async () => {
+    const { runner, reader, signer } = runnerOf();
     const calls: unknown[] = [];
     reader.call = async (transaction) => {
       calls.push(transaction);
@@ -387,15 +458,34 @@ describe("a player's runner", () => {
     expect(calls).toEqual([{ to: PLAYER, data: "0x12", from: signer.address }]);
   });
 
-  it("estimates the gas through the reader, then sends through the wallet's signer with that limit", async () => {
-    reader.estimateGas = async () => 21_000n;
-    const sent: unknown[] = [];
-    signer.sendTransaction = async (transaction) => {
-      sent.push(transaction);
-      return {} as TransactionResponse;
-    };
+  it("estimates the gas through the reader, then has the wallet send the transaction with that limit", async () => {
+    const { runner, sent } = runnerOf();
     await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
     expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 21_000n }]);
+  });
+
+  it("follows the sent transaction on the reader, whose wait() then reads the receipt (plan M5.31)", async () => {
+    const { runner } = runnerOf();
+    expect(await runner.sendTransaction?.({ to: PLAYER, data: "0x12" })).toBe(SEEN);
+  });
+
+  it("asks the reader again until it shows the sent transaction", async () => {
+    const { runner, asked } = runnerOf([null, null, SEEN]);
+    await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
+    expect(asked()).toBe(3);
+  });
+
+  it("retries the reader's failures while it looks for the sent transaction", async () => {
+    const timeout = makeError("request timeout", "TIMEOUT");
+    const { runner, retried } = runnerOf([timeout, SEEN]);
+    await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
+    expect(retried).toEqual([timeout]);
+  });
+
+  it("gives up with the transaction's hash once the reader has not shown it for TRANSACTION_SEEN_MS", async () => {
+    const { runner, clock } = runnerOf([null]);
+    await expect(runner.sendTransaction?.({ to: PLAYER, data: "0x12" })).rejects.toThrow(new TransactionUnseen(HASH));
+    expect(clock.time).toBe(TRANSACTION_SEEN_MS);
   });
 });
 
