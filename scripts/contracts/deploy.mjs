@@ -23,7 +23,7 @@ import { parseArgs, stripVTControlCharacters } from "node:util";
 import { Contract, ContractFactory, JsonRpcProvider, Wallet, getAddress } from "ethers";
 import { readProgramVersion } from "./activation.mjs";
 import { BACKENDS, isEntryPoint, prependGeneration } from "./deployments.mjs";
-import { redactFromOutput } from "./redact.mjs";
+import { redactFromOutput, redactSecretFromOutput } from "./redact.mjs";
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 // nitro-devnode seals a block per transaction within milliseconds; ethers polls receipts every 4 s
@@ -79,6 +79,20 @@ export function buildContracts() {
       artifactOf(name),
     ]),
   );
+}
+
+/**
+ * The operator's token for the season index, JIRO_INDEX_TOKEN of `env`: the value of the index
+ * Worker's INDEX_TOKEN secret (docs/INDEXER.md, plan M5.30). From then on this process prints it
+ * only redacted.
+ */
+export function indexTokenOf(env = process.env) {
+  const token = (env.JIRO_INDEX_TOKEN ?? "").trim();
+  if (token === "") {
+    throw new Error("the season index takes the operator's token: export JIRO_INDEX_TOKEN, the value of the index Worker's INDEX_TOKEN secret (docs/DEPLOYMENT.md §11)");
+  }
+  redactSecretFromOutput(token, "$JIRO_INDEX_TOKEN");
+  return token;
 }
 
 /**

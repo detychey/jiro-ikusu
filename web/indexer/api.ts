@@ -6,7 +6,7 @@
 //   commits/<Challenge>/<season> a season's committed runs, each with its commit transaction's input
 // Every answer carries the head it was read at. It is a cache of the chain: the season page checks
 // its totals against Season, and every journal is checked against the run's onchain commitment
-// before it is used (docs/INDEXER.md). The data is public, so any origin may read it.
+// before it is used (docs/INDEXER.md). Who may read it is access.ts's concern (plan M5.30).
 
 import type { IndexerConfig } from "./config";
 import { type Database, readCursor, readStep } from "./store";
@@ -58,11 +58,10 @@ export interface IndexedSeason {
   players: IndexedSeasonPlayer[];
 }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS", "Access-Control-Max-Age": "86400" };
-
-function answer(status: number, body: unknown): Response {
+/** A JSON answer, which a browser or proxy may keep MAX_AGE_SECONDS if it is a 200. */
+export function answer(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   const cache = status === 200 ? `public, max-age=${MAX_AGE_SECONDS}` : "no-store";
-  return Response.json(body, { status, headers: { ...CORS, "Cache-Control": cache } });
+  return Response.json(body, { status, headers: { "Cache-Control": cache, ...headers } });
 }
 
 class NotFound extends Error {}
@@ -240,8 +239,7 @@ export const API_PREFIX = "/api/index/";
 
 /** The answer to `request`, a GET under API_PREFIX. */
 export async function handleApi(request: Request, db: Database, config: IndexerConfig): Promise<Response> {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  if (request.method !== "GET" && request.method !== "HEAD") return answer(405, { error: "the index is read-only: use GET" });
+  if (request.method !== "GET" && request.method !== "HEAD") return answer(405, { error: "the index is read-only: use GET" }, { Allow: "GET, HEAD" });
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith(API_PREFIX)) return answer(404, { error: `the index answers under ${API_PREFIX}` });
   try {
