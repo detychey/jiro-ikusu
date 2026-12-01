@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 98 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 99 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 32. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 34. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2158,6 +2158,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
 | M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
 | M5.31 | Paid-run safety: retries, purchase recovery, resume after the season's end | M5.22 | L | Merge before testnet-1's end, 2026-12-03 18:01 UTC |
+| M5.32 | Challenge: a paid run you can follow, and a landing page that explains it | M5.31 | L | Play a run on the preview, then merge |
 | M5.33 | Season's Ranking, the nav and the share text | M5.28, M5.31 | L | none |
 | M5.34 | Training teaches the game and practises Challenge; play cues | M5.31 | L | Play Training on the preview, on a desktop and a phone, and approve the copy |
 | M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
@@ -2703,6 +2704,36 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
 - **Skills:** `frontend-ux`. **README:** none: README §7.2 already lets a run bought before the season's end reveal and commit after it. **Needs user:** merge before testnet-1's end, 2026-12-03 18:01 UTC, so that a run bought before it resumes after it.
 
+#### M5.32 Challenge: a paid run you can follow, and a landing page that explains it
+
+- **Goal:** a player can follow a paid run on one screen, from the purchase to the results, and a visitor understands the Challenge page, with or without a wallet.
+- **Size:** L. It changes the Challenge page's markup, script and CSS, the run flow's view (`web/src/run/flow.ts`, presentation hooks in `play.ts`), the plain messages of `failure.ts`, the revert decoding of `contracts.ts`, and adds `web/src/run/text.ts`, `web/src/pages/runView.ts` and `web/src/pages/landing.ts`; over half of it is tests.
+- **Why:** filed on 2026-12-01 from a five-lens UX review of the live site (2026-11-30) and the owner's decisions of 2026-12-01, testers paying for runs:
+  - **G-1, R-7, V-2:** during a run the HUD, the level line, the deadline and Stop sit about 1,230 px down, under the wallet and season panels, at every laptop size; they never share the screen with the field;
+  - **G-2:** a level's end freezes the field and one sentence goes off-screen; **decision 11:** a "Get ready" before level 1;
+  - **R-5, G-4:** no countdown where time runs out (the entropy wait, the reveal's read window, the commit), and a developer line, "Deadline: N s of slack left … (commitRun refuses it in N s)";
+  - **J-5, C-7, R-8:** nothing explains a run before Buy, and "Buying a run…" is written into the hidden run panel, so the payment prompt shows only a disabled button;
+  - **R-6, R-9, R-17:** errors give wei, Unix seconds and section numbers, and put their action in another panel; **decision 10, R-11:** a run already late is committed without asking, and its result reads "-225 s before its deadline";
+  - **R-10:** a reload mid-run shows "Not connected." while the run's clock runs;
+  - **C-5, G-5, R-15, V-25:** the results give ticks and scores, not tickets;
+  - **decision 1, J-2, J-4, C-6, V-5:** the landing page says nothing without a wallet but a red error, shows no season, no game, and does not say it is a testnet; **J-10:** Buy is enabled for a wallet that cannot pay a run; **C-22:** the in-run copy.
+- **Deliverables:**
+  - **The run view (G-1):** `body.in-run` during a purchase and a run hides the intro, the season card and the wallet, funding and season panels; the run panel comes first in the side column, beside the field on a desktop and above it on a phone, and is scrolled to the top at each level's start;
+  - **The field's overlay (G-2, decision 11):** Training's `.end` overlay shows "Get ready" with a 3-2-1 countdown that names level 1, which uses 3 s of the commit slack; a level's end title, "Claim 40.0 % of 50 % · ticket 0.80" or "Your last life was lost, so this level scores 0.", and a whole-second countdown naming the next level, "Level 3 of 6 · 12 · Ring · 3 · 2 · 1", from a presentation hook of `play.ts`: `TRANSITION_MS` stays;
+  - **The run clock (R-5, G-4):** one line, redrawn every second on the page's clock, which the run flow sets on chain time (`RunClock`): "Drawing your levels: ~12 s", "Confirm the reveal within 0:52" at the measured block time, "Time to spare 1:44" from `marginOf`, "Confirm the commit within 1:52", red under 30 s, "Late: this run earns no tickets" past an on-time deadline;
+  - **Before Buy (J-5, C-7, R-8):** "How a run works" under Buy; "Buy a run · 0.000176 ETH"; the run panel open from the click, with "Step 1 of 3 · Confirm the payment in your wallet…", "Step 2 of 3 · Confirm the reveal (gas only)…" and "Step 3 of 3 · Confirm the commit…";
+  - **Plain errors with one action (R-6, R-9, R-17):** a message for a cancelled reveal or commit, a revert by its name (`ContractFailure`, `revertNameOf`), a reveal or commit mined too late ("Too late: …"), and no wei, Unix seconds or section numbers; one action in the run panel, "Reveal run 2 now" or "Commit run 4 now"; no prompt again by itself after a cancelled one; "Run 12 is unfinished. Buy another anyway?";
+  - **The late commit (decision 10, R-11):** "Run N is late, so its games earn no tickets. Commit anyway to publish them (costs gas), or skip.", with two buttons; "Run 12 committed 3 min 45 s after its deadline: late, its six games earn a ticket of 0.";
+  - **A reload (R-10):** the run store read on load, with no wallet ("Run 12 is in progress (level 2 of 6). Its clock is running."), and a wallet connected before reconnected without a prompt (`sharedConnection`);
+  - **The results (C-5, G-5, R-15, V-25):** a table with `th`, one row a level, "Level 1 · 03 · Heavy", "Cleared · 52.3 % of 50 % · ticket 1.00" and a Watch link to `replay.html?run=N&level=L`; "Tickets 4.62 of 6", or 0 for a run committed late; when the season settles and pays; "Score (record): 27,310", small; the HUD cleared;
+  - **The landing page (decision 1, J-2, J-4, C-6, V-5):** the season card read through the page's RPC with no wallet; a wallet detected from `window.ethereum` or EIP-6963 within 300 ms, which makes Connect the primary action, or else "Play Training free" and "Get a wallet (MetaMask) ↗", with no error; a paid level's starting field before a run, `docs/STYLE_GUIDE.md` §6 amended; the testnet band; the intro's copy, without the Replay and Editor links;
+  - **Funding (J-10):** Buy disabled below what a run costs, "Buy a run (needs ≈ 0.0003301 test ETH)"; "Ask us" unchanged (decision 3 deferred);
+  - **Copy (C-22):** "Waiting for the draw (10–20 s)…", "Level 1 of 6 · 03 · Heavy", "Run 5 is lost: its reveal came too late, after about a minute. Its fee stays in the season's pot.";
+  - unit tests; `web/e2e/landing.spec.ts`, `run-view.spec.ts`, and the Challenge and funding specs, on a chain stub whose wallet shares its account only once connected; `web/scripts/challenge-e2e.mjs`'s view; `web/README.md`, `docs/TESTNET.md` §4, `docs/PHONE.md` §6.6.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): client UI only. It changes neither `core/` nor `levels/`, the hidden-page policy, its threshold H, the 1,000-ms frame-gap bound, `TRANSITION_MS` nor the deadline math, so it may merge while testnet-1 is open. The "Get ready" adds 3 s of play-free time before level 1, which the commit slack covers (decision 11).
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of the run's texts, the run clock in each phase, the countdowns, the results, a stored run on load, the season card, the wallet detected, the messages by revert, the "Get ready" before level 1 only, the question before a late commit, and a reveal mined too late; the Playwright suite passes on chromium and chromium-phone; the contract scripts' tests pass; the local-chain e2e passes, every case of `ci.yml`'s loop; the reviewers' run-flow harness shows the findings on `main` and fixed on the branch; `ci.yml` is green; **(user)** a run played on the preview.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`. **README:** none: the run's rules, deadline and tickets are README §7.2 and §8.4's. **Needs user:** play a run on the preview, then merge.
 #### M5.34 Training teaches the game and practises Challenge; play cues
 
 - **Goal:** a first-time player learns the game on Training without the About page, practises the levels and the ticket that Challenge pays for, reads the danger of a level from the HUD, and plays Training on a phone with Play on the first screen.

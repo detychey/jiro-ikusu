@@ -207,7 +207,7 @@ describe("a run resumed after commitRun's bound", () => {
 
   it("is forfeited, and stored so", async () => {
     const { store, record } = await resumedLate();
-    expect((await store.get(record.key))?.forfeited).toBe("commitRun refuses it after 2200, when no run can be on time any more");
+    expect((await store.get(record.key))?.forfeited).toBe("it was not committed within 20 minutes of its reveal, the last moment any run can commit");
   });
 
   it("is not played on", async () => {

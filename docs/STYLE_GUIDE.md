@@ -162,7 +162,7 @@ The primary lockup on its field plate, which reads on light and dark pages alike
 
 - **Size:** 240 × 60 cells at 4 px per cell, 960 × 240 px: one field tall and four wide at the game's own cell, the 4:1 of a coin-op marquee and of a site hero.
 - **Scene,** back to front: the field with its claim frame and three claimed blocks, the trail, the full-color primary lockup, the boss (B = 6) and its two ghosts, the player. The halo comes last: black cells next to white turn claim-deep, then black cells next to red turn trail-deep.
-- **Placement:** the Training page's `h1`, under the header bar, sized by media query to a whole number of CSS px per cell: 960 × 240 from a 992-px viewport, 720 × 180 from 752 px, 480 × 120 from 512 px, then the stacked lockup at 2 px per cell. It never shrinks the field ([§8](#8-interface)).
+- **Placement:** the Training page's `h1`, under the header bar, sized by media query to a whole number of CSS px per cell: 960 × 240 from a 992-px viewport, 720 × 180 from 752 px, 480 × 120 from 512 px, then the stacked lockup at 2 px per cell. It never shrinks the field ([§8](#8-interface)). The Challenge page, the landing page, shows the game itself instead (owner, 2026-12-01; plan M5.32): before a run, its field draws a paid level as it starts, at the field's own scale, under a plain-text `h1`; during a run, the field and the run panel are all it shows, and the banner never appears there.
 - **Never in it:** minions, sparks, flares, gradients, blur, text other than the name, fees, prizes, URLs or third-party logos.
 
 ### Attract-frame legality

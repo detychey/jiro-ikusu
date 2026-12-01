@@ -222,6 +222,11 @@ async function e2e(load, options) {
         status: (text) => {
           if (text !== state.status) log((state.status = text));
         },
+        clock: () => {},
+        getReady: (secondsLeft) => log(`get ready: level 1 starts in ${secondsLeft} s`),
+        // The bots commit at once: a run of this script is late only if the page's clock is wrong.
+        commitLate: async (runId) => fail(`run ${runId} is late at its commit`),
+        transition: () => {},
         levelStarted: (levelIndex, slot) => log(`level ${levelIndex + 1} of 6: slot ${slot}, played by the ${planOf().bots[levelIndex].policy} bot`),
         ticked: () => {},
         levelEnded: (levelIndex, end) => log(`level ${levelIndex + 1} ended: ${end}; ${state.margin.onTime} s left before the deadline`),
@@ -590,7 +595,7 @@ async function e2e(load, options) {
       () => fail(`the page bought a run in season ${accepting.number} after it ended`),
       (error) => error.message,
     );
-    if (!message.startsWith(`season ${accepting.number + 1n} accepts runs now`)) fail(`buying in the ended season failed otherwise: ${message}`);
+    if (!message.startsWith(`The season changed: season ${accepting.number + 1n} accepts runs now`)) fail(`buying in the ended season failed otherwise: ${message}`);
     log(`the page refuses to buy in season ${accepting.number}, which it showed: ${message}`);
     const sent = await contracts.challenge.startRun(accepting.number, { value: accepting.runFee, gasLimit: 500_000n });
     const failure = await sent.wait().then(

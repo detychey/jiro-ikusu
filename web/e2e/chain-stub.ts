@@ -1,7 +1,8 @@
 // A stubbed Arbitrum Sepolia for the Challenge page's specs (plans M5.26, M5.31): the page reads
 // the chain through the public RPC, which the test answers, and the wallet only names the account
 // and the network. Season 1 is open, with testnet-1's terms, until `chain.seasonEnd`; the latest
-// block is at `chain.timestamp`; every other eth_call gives zero words, so the chain holds no run;
+// block is at `chain.timestamp`; runs(n) names the account's run, neither revealed nor committed;
+// every other eth_call gives zero words, so runCount says the chain holds no run;
 // and the account holds `chain.balance`. `chain.runCount` may hold the answer of runCount, which
 // the page reads first when it looks for the player's runs, until the test answers it.
 
@@ -18,6 +19,7 @@ const CONTRACTS = new Interface([
   "function paramsOf(uint256) view returns (tuple(address referee, uint16 rulesVersion, bytes32[16] levelIds, uint16[16] weightsBp, uint256 runFee, uint16 rakeBp, uint64 length, uint64 grace, uint64 commitSlack))",
   "function seasons(uint256) view returns (uint256 start, bool closed, bytes32 refereeCodehash, uint256 fees, uint256 games, uint256 tickets, uint256 playersPot, uint256 totalClaimed)",
   "function runCount() view returns (uint256)",
+  "function runs(uint256) view returns (address player, uint64 revealedAt, uint64 committedAt, uint256 season, bytes32 runNonce, bytes32 commitment)",
 ]);
 const ZERO_WORD = `0x${"0".repeat(64)}`;
 const selector = (name: string, args: unknown[] = []) => CONTRACTS.encodeFunctionData(name, args).slice(0, 10);
@@ -41,6 +43,8 @@ function seasonAnswers(chain: StubChain): Record<string, string> {
     [selector("endOf", [1n])]: CONTRACTS.encodeFunctionResult("endOf", [chain.seasonEnd ?? 2n ** 40n]),
     [selector("paramsOf", [1n])]: CONTRACTS.encodeFunctionResult("paramsOf", [params]),
     [selector("seasons", [1n])]: CONTRACTS.encodeFunctionResult("seasons", [0n, false, ZERO_WORD, 0n, 0n, 0n, 0n, 0n]),
+    // Every run reads as neither revealed nor committed onchain: the page goes by its run store.
+    [selector("runs", [1n])]: CONTRACTS.encodeFunctionResult("runs", [ACCOUNT, 0n, 0n, 1n, ZERO_WORD, ZERO_WORD]),
   };
 }
 
@@ -88,12 +92,22 @@ export async function stubChain(page: Page, chain: StubChain): Promise<void> {
   });
 }
 
-/** Puts a wallet at window.ethereum that names the account and Arbitrum Sepolia, and reads nothing. */
-export async function stubWallet(page: Page): Promise<void> {
-  await page.addInitScript((account: string) => {
+/** The session storage key that, set to "1", makes the stub wallet start connected on the next load. */
+export const CONNECTED_KEY = "stub-wallet-connected";
+
+/** Puts a wallet at window.ethereum that names the account and Arbitrum Sepolia, and reads nothing.
+ *  Like a real wallet, it shares the account only once connected: by eth_requestAccounts, which
+ *  lasts through reloads, or before the page loaded when `connected` (plan M5.32). */
+export async function stubWallet(page: Page, { connected = false } = {}): Promise<void> {
+  await page.addInitScript(([account, before, key]: [string, boolean, string]) => {
+    let shared = before || sessionStorage.getItem(key) === "1";
     const answers: Record<string, () => unknown> = {
-      eth_requestAccounts: () => [account],
-      eth_accounts: () => [account],
+      eth_requestAccounts: () => {
+        shared = true;
+        sessionStorage.setItem(key, "1");
+        return [account];
+      },
+      eth_accounts: () => (shared ? [account] : []),
       eth_chainId: () => "0x66eee",
     };
     (window as unknown as { ethereum: unknown }).ethereum = {
@@ -103,5 +117,5 @@ export async function stubWallet(page: Page): Promise<void> {
       },
       on: () => undefined,
     };
-  }, ACCOUNT);
+  }, [ACCOUNT, connected, CONNECTED_KEY] as [string, boolean, string]);
 }

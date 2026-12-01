@@ -79,8 +79,9 @@ export interface PendingPurchase {
 export interface RunStore {
   get(key: string): Promise<RunRecord | undefined>;
   put(record: RunRecord): Promise<void>;
-  /** The player's runs on this Challenge contract, oldest first. */
-  runsOf(chainId: number, challenge: string, player: string): Promise<RunRecord[]>;
+  /** The player's runs on this Challenge contract, oldest first; every player's without `player`,
+   *  as the page reads them on load, before any wallet connects (plan M5.32). */
+  runsOf(chainId: number, challenge: string, player?: string): Promise<RunRecord[]>;
   putPurchase(purchase: PendingPurchase): Promise<void>;
   deletePurchase(key: string): Promise<void>;
   /** The player's pending purchases on this Challenge contract, oldest first. */
@@ -130,11 +131,13 @@ async function write(database: IDBDatabase, store: string, change: (objects: IDB
   });
 }
 
-/** The records of `all` on `challenge` of `chainId` that belong to `player`. */
-function ofPlayer<T extends { chainId: number; challenge: string; player: string }>(all: T[], chainId: number, challenge: string, player: string): T[] {
+/** The records of `all` on `challenge` of `chainId` that belong to `player`, or to anyone without it. */
+function ofPlayer<T extends { chainId: number; challenge: string; player: string }>(all: T[], chainId: number, challenge: string, player?: string): T[] {
   return all.filter(
     (record) =>
-      record.chainId === chainId && record.challenge.toLowerCase() === challenge.toLowerCase() && record.player.toLowerCase() === player.toLowerCase(),
+      record.chainId === chainId &&
+      record.challenge.toLowerCase() === challenge.toLowerCase() &&
+      (player === undefined || record.player.toLowerCase() === player.toLowerCase()),
   );
 }
 

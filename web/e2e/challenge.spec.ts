@@ -29,7 +29,7 @@ test("Buy waits, as Checking for unfinished runs, until the page has looked for 
   await expect(buy).toHaveText("Checking for unfinished runs…");
   await expect(buy).toBeDisabled();
   answer();
-  await expect(buy).toHaveText("Buy a run");
+  await expect(buy).toHaveText("Buy a run · 0.000176 ETH");
   await expect(buy).toBeEnabled();
 });
 

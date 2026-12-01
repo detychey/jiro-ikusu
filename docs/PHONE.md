@@ -302,7 +302,7 @@ Training stops its loop when the page is hidden. On return it shows "Paused" and
 - `navigator.storage.persist()` is requested before the first `startRun` and at a standalone launch; the pre-buy panel shows `persisted()`. WebKit grants it by heuristics that favor Home Screen apps [4]; Chromium evicts best-effort storage, least recently used origin first, when it runs out of space [28].
 - Buying is refused, each with its own message, without IndexedDB, without Web Locks (`navigator.locks` is used unchecked today, `web/src/pages/challenge.ts:224`), and while offline.
 - Before buying on a phone, a notice: "Finish this run here: Safari, the installed app and each wallet's browser keep separate data." Only an unrevealed run can be recovered from the chain; a revealed run lives only in this browser until its commit.
-- After a reload, a wallet connected before reconnects without a prompt through `sharedConnection` (`eth_accounts`, `web/src/chain/wallet.ts`), which the Challenge page today calls only on wallet events. That shortens what a resume takes from the slack.
+- After a reload, a wallet connected before reconnects without a prompt through `sharedConnection` (`eth_accounts`, `web/src/chain/wallet.ts`), and the page shows the unfinished runs the run store holds before any wallet answers, as "Run 12 is in progress (level 2 of 6). Its clock is running." (plan M5.32). That shortens what a resume takes from the slack.
 
 ## 7. Wallets on phones
 
