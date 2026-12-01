@@ -1,6 +1,6 @@
 // The Challenge page's funding panel (plan M5.26), on the stubbed Arbitrum Sepolia of
-// chain-stub.ts: at 0 ETH the panel lists the faucets; with enough for a run, it stays hidden;
-// "I've got funds" checks the balance again.
+// chain-stub.ts: at 0 ETH the panel lists the faucets and Buy, disabled, says what a run needs
+// (plan M5.32); with enough for a run, it stays hidden; "I've got funds" checks the balance again.
 
 import { expect, type Page, test } from "@playwright/test";
 import { type StubChain, stubChain, stubWallet } from "./chain-stub";
@@ -22,6 +22,12 @@ test("an empty wallet sees where to get test ETH", async ({ page }) => {
   await expect(panel).toContainText("One run needs ≈ 0.0003301 ETH: the run fee, 0.000176 ETH");
   await expect(panel.locator("li a")).toHaveText(["Alchemy", "Ask us"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("an empty wallet cannot press Buy, which says what one run needs", async ({ page }) => {
+  await connectAt(page, { balance: 0n });
+  await expect(page.locator("#buy")).toHaveText("Buy a run (needs ≈ 0.0003301 test ETH)");
+  await expect(page.locator("#buy")).toBeDisabled();
 });
 
 test("a wallet that can pay a run sees no funding panel", async ({ page }) => {

@@ -112,7 +112,8 @@ button:disabled {
 
 /* Secondary actions, every button but the one primary action of its view: a claim ring with no
    shelf to drop onto, the same on hover and press. */
-button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected):enabled,
+button:is(#download, #bindings button, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected, #run-ask-no):enabled,
+a.button.secondary,
 ::file-selector-button {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--claim);
@@ -139,7 +140,7 @@ main > .wallet:has(> .outcome:empty) { display: none; }
 main > .wallet tbody td { white-space: nowrap; }
 
 /* An outcome table's row names are labels, but for Challenge's last row, the run's score alone. */
-label, .hud dt, footer dt, .outcome thead td, :is(#outcome, #run-outcomes) td:first-child:not(:only-child) {
+label, .hud dt, footer dt, .outcome thead :is(td, th), #outcome td:first-child:not(:only-child) {
   font: 600 12px/16px var(--font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -257,6 +258,31 @@ section > h2::before {
 /* The Challenge page's notice in place of Buy on a touch-only device (plan M5.31). */
 #keyboard-notice { display: flex; flex-direction: column; gap: 8px; }
 #keyboard-notice > button { align-self: flex-start; }
+/* The Challenge page (plan M5.32). The testnet band, under the header bar. */
+.testnet { max-width: 936px; margin: 0 0 16px; padding: 8px 12px; background: var(--panel); box-shadow: inset var(--cell) 0 0 var(--claim); }
+/* The run panel comes first in the side column: beside the field on a desktop, above it on a phone.
+   During a purchase or a run, the page shows only the run and the field. */
+#run { order: -1; scroll-margin-top: 8px; }
+#run > h2 { margin: 0; }
+body.in-run :is(.intro, #season-card, #wallet, #funding, #season) { display: none; }
+/* The run clock, red near zero. */
+.clock { font-variant-numeric: tabular-nums; font-weight: 600; }
+.clock.urgent { color: var(--danger); }
+#run-error:empty { display: none; }
+.ask { display: flex; flex-direction: column; gap: 8px; }
+.ask .actions { justify-content: flex-start; }
+#run-results { display: flex; flex-direction: column; gap: 8px; }
+#run-results > button { align-self: flex-start; }
+#run-outcomes th, #run-outcomes td { padding: 4px 8px 4px 0; text-align: left; vertical-align: baseline; }
+#run-outcomes tbody th { font-weight: 400; }
+#run-score { color: var(--muted); font: 14px/20px var(--font-ui); }
+#end-next { font-variant-numeric: tabular-nums; }
+/* How a run works, and the season's details, under Buy. */
+.how h2 { margin: 8px 0 4px; font: 600 14px/20px var(--font-ui); }
+.how ul { margin: 0; padding-left: 20px; color: var(--muted); font: 14px/20px var(--font-ui); }
+.how li + li { margin-top: 4px; }
+.how strong { color: var(--text); }
+.facts .hud { margin-top: 8px; }
 /* The Challenge page's funding panel (plan M5.26): the faucets, one a line, under its title. */
 .funding > h2 { margin: 0; }
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }

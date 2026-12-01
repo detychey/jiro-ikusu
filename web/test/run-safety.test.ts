@@ -8,7 +8,7 @@ import { CHALLENGE_ABI } from "../src/chain/bindings/Challenge";
 import type { AcceptingSeason } from "../src/chain/contracts";
 import { ARBITRUM_SEPOLIA } from "../src/chain/networks";
 import { WrongNetwork } from "../src/chain/wallet";
-import { buyRun, continueRun, findLostRuns, lapsedNote, NO_PAYMENT, PURCHASE_CONFIRMATIONS, RETRYING, REVEAL_WINDOW_BLOCKS, type RunEnv, unfinishedRuns } from "../src/run/flow";
+import { buyRun, continueRun, findLostRuns, LAPSED, lapsedNote, NO_PAYMENT, PURCHASE_CONFIRMATIONS, RETRYING, REVEAL_WINDOW_BLOCKS, type RunEnv, unfinishedRuns } from "../src/run/flow";
 import { type PendingPurchase, purchaseKey, type RunRecord, runKey } from "../src/run/store";
 import { chainEnv, closedRun, freshStore, type OnchainRun, revealedRun, shippedLevels } from "./challenge";
 import { loadEngine, sourceConstant } from "./drive";
@@ -87,7 +87,7 @@ describe("a read the RPC fails during the entropy wait", () => {
   it("fails plainly once the reveal window would have closed", async () => {
     const { env, record } = await waiting(Number.MAX_SAFE_INTEGER);
     await expect(continueRun(env, record)).rejects.toThrow(
-      "The network did not answer, so run 1 is not revealed yet. Continue to try again within about a minute of its purchase, or it is forfeited.",
+      "The network did not answer, so run 1 is not revealed yet. Try again within the time shown.",
     );
   });
 
@@ -278,12 +278,12 @@ describe("the player's runs whose reveal lapsed unseen, on Connect", () => {
   it("are stored, forfeited", async () => {
     const { env, store } = await lapsedEnv([{ player: PLAYER, target: 10n }]);
     await findLostRuns(env, PLAYER);
-    expect((await store.get(runKey(31337, CHALLENGE, 1n)))?.forfeited).toBe("it was not revealed within about a minute of its purchase, and its fee stays in the pot");
+    expect((await store.get(runKey(31337, CHALLENGE, 1n)))?.forfeited).toBe(LAPSED);
   });
 
   it("are told plainly", async () => {
     const { env } = await lapsedEnv([{ player: PLAYER, target: 10n }, { player: OTHER, target: 20n }, { player: PLAYER, target: 30n }]);
-    expect(await findLostRuns(env, PLAYER)).toEqual(["Runs 1 and 3 were bought but not revealed within about a minute: they are forfeited, and their fees stay in the pot."]);
+    expect(await findLostRuns(env, PLAYER)).toEqual(["Runs 1 and 3 were bought but not revealed within about a minute: they are lost, and their fees stay in the season's pot."]);
   });
 
   it("are the season's only: the scan stops at a run of an earlier season", async () => {
@@ -302,11 +302,11 @@ describe("the note on lapsed runs", () => {
   const runs = (...ids: string[]) => ids.map((runId) => ({ runId }) as RunRecord);
 
   it("names one run", () => {
-    expect(lapsedNote(runs("7"))).toBe("Run 7 was bought but not revealed within about a minute: it is forfeited, and its fee stays in the pot.");
+    expect(lapsedNote(runs("7"))).toBe("Run 7 was bought but not revealed within about a minute: it is lost, and its fee stays in the season's pot.");
   });
 
   it("names several, oldest first", () => {
-    expect(lapsedNote(runs("9", "8", "3"))).toBe("Runs 3, 8 and 9 were bought but not revealed within about a minute: they are forfeited, and their fees stay in the pot.");
+    expect(lapsedNote(runs("9", "8", "3"))).toBe("Runs 3, 8 and 9 were bought but not revealed within about a minute: they are lost, and their fees stay in the season's pot.");
   });
 });
 

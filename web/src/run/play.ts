@@ -31,6 +31,9 @@ export interface PlayView {
   /** The level in play processed ticks since the last call. */
   ticked(core: Core): void;
   levelEnded(levelIndex: number, end: EndReason): void;
+  /** The transition before level `nextLevelIndex` has `secondsLeft` whole seconds to run: the page
+   *  counts down on the field (plan M5.32). Presentation only: it never changes the timing. */
+  transition(nextLevelIndex: number, secondsLeft: number): void;
   margin(margin: Margin): void;
 }
 
@@ -177,6 +180,7 @@ export async function playLevels(env: PlayEnv, record: RunRecord): Promise<RunRe
     view.levelEnded(levelIndex, end);
     const journal = core.journal();
     for (let waited = 0; waited < TRANSITION_MS && levelIndex + 1 < RUN_LEVELS; waited += SAVE_INTERVAL_MS) {
+      view.transition(levelIndex + 1, Math.ceil((TRANSITION_MS - waited) / 1000));
       view.margin(marginOf(record, [...closedTicks, loop.ticksRun], undefined, chainNow()));
       await env.sleep(SAVE_INTERVAL_MS);
     }

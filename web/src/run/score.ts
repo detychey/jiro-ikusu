@@ -20,9 +20,15 @@ export interface RunScore {
  *  down, or 0 when the lives ran out, with the target read from the game's level bytes. */
 export function ticketOf(outcome: Pick<Outcome, "endReason" | "claimBp">, level: Uint8Array): number {
   if (outcome.endReason === "Out of lives") return 0;
+  const target = targetBpOf(level);
+  return Math.floor((Math.min(outcome.claimBp, target) * 10_000) / target);
+}
+
+/** The target claim of `level`, in basis points, read from its level bytes. */
+export function targetBpOf(level: Uint8Array): number {
   const target = ((level[LEVEL_TARGET_OFFSET] ?? 0) << 8) | (level[LEVEL_TARGET_OFFSET + 1] ?? 0);
   if (target === 0) throw new Error("the level has no target at offset 470: it is not level bytes v1");
-  return Math.floor((Math.min(outcome.claimBp, target) * 10_000) / target);
+  return target;
 }
 
 /** The run of `file` replayed with its season's weights (`weightsBp`, in draw-slot order), as

@@ -103,7 +103,7 @@ export function playEnv(core: Core, store: RunStore, levels: Uint8Array[], scrip
       time += FRAME_MS;
     },
     stopRequested: () => script.stop?.(state) ?? false,
-    view: { levelStarted: () => {}, ticked: () => {}, levelEnded: () => {}, margin: () => {} },
+    view: { levelStarted: () => {}, ticked: () => {}, levelEnded: () => {}, transition: () => {}, margin: () => {} },
   };
 }
 
@@ -117,7 +117,17 @@ export function runEnv(core: Core, store: RunStore, levels: Uint8Array[], contra
     logChunkBlocks: LOG_CHUNK_BLOCKS,
     chainId: 31337,
     levelIds: [],
-    view: { status: () => {}, levelStarted: () => {}, ticked: () => {}, levelEnded: () => {}, margin: () => {} },
+    view: {
+      status: () => {},
+      clock: () => {},
+      getReady: () => {},
+      commitLate: async () => true,
+      levelStarted: () => {},
+      ticked: () => {},
+      levelEnded: () => {},
+      transition: () => {},
+      margin: () => {},
+    },
     requireNetwork: async () => {},
   };
 }

@@ -7,6 +7,7 @@ import {
   type ContractRunner,
   type ContractTransactionReceipt,
   type ContractTransactionResponse,
+  type ErrorDescription,
   isError,
   type JsonRpcProvider,
   type JsonRpcSigner,
@@ -141,14 +142,30 @@ export async function acceptingSeason(season: Season, provider: Provider): Promi
   return { number, runFee, end, params };
 }
 
+/** The revert of a failed call, decoded with `contracts`' custom errors, or undefined unless the
+ *  chain reverted with data it decodes. A require's message decodes as the built-in Error(string). */
+function revertOf(error: unknown, contracts: BaseContract[]): ErrorDescription | undefined {
+  if (!isError(error, "CALL_EXCEPTION") || !error.data) return undefined;
+  for (const contract of contracts) {
+    const reason = contract.interface.parseError(error.data);
+    if (reason !== null) return reason;
+  }
+  return undefined;
+}
+
+/** The name of the revert of `error`, or a require's message (plan M5.32). */
+export function revertNameOf(error: unknown, contracts: BaseContract[]): string | undefined {
+  const reason = revertOf(error, contracts);
+  if (reason?.name === "Error" && typeof reason.args[0] === "string") return reason.args[0];
+  return reason?.name;
+}
+
 /** A human-readable reason for a failed call or transaction, decoded with `contracts`' custom errors. */
 export function chainErrorMessage(error: unknown, contracts: BaseContract[]): string {
   if (isError(error, "ACTION_REJECTED")) return "the transaction was rejected in the wallet";
   if (isError(error, "CALL_EXCEPTION") && error.data) {
-    for (const contract of contracts) {
-      const reason = contract.interface.parseError(error.data);
-      if (reason) return `reverts with ${reason.name}(${reason.args.join(", ")})`;
-    }
+    const reason = revertOf(error, contracts);
+    if (reason !== undefined) return `reverts with ${reason.name}(${reason.args.join(", ")})`;
     // A Stylus referee reverts with replay's error code as raw bytes, which ethers gives no reason for.
     if (error.reason === null) return `reverts with the error data ${error.data}`;
   }
@@ -164,9 +181,22 @@ export type Read = <T>(read: () => Promise<T>) => Promise<T>;
 /** A read made once, as the pages that have no deadline make them. */
 export const readOnce: Read = (read) => read();
 
+/** A call or transaction of the run flow that failed: its message names the reason, decoded with
+ *  the contracts' custom errors, and `revert` the error's name, or a require's message, when the
+ *  chain reverted with data (plan M5.32). */
+export class ContractFailure extends Error {
+  constructor(
+    message: string,
+    readonly revert: string | undefined,
+    cause: unknown,
+  ) {
+    super(message, { cause });
+  }
+}
+
 /** `label` failed with `error`, whose reason is decoded with `contracts`' custom errors. */
-function failed(label: string, error: unknown, contracts: BaseContract[]): Error {
-  return new Error(`${label}: ${chainErrorMessage(error, contracts)}`, { cause: error });
+function failed(label: string, error: unknown, contracts: BaseContract[]): ContractFailure {
+  return new ContractFailure(`${label}: ${chainErrorMessage(error, contracts)}`, revertNameOf(error, contracts), error);
 }
 
 /** The receipt of the transaction `sent`, waited for through `read`; throws unless it succeeded. */

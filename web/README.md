@@ -111,8 +111,19 @@ It imports and exports `.bin` files and hex, and Play opens the game on the edit
 
 ## Challenge
 
-`index.html`, the root (plans M5.1, M5.2, M5.7 and M5.22), is where Challenge runs (README §8.2) are played. It
-connects the player's injected wallet (EIP-1193, `window.ethereum`), and when the
+`index.html`, the root (plans M5.1, M5.2, M5.7 and M5.22), is where Challenge runs (README §8.2) are played.
+It is also the site's landing page (plan M5.32): with no wallet, it reads the newest season through
+the page's own RPC and shows it in a card, "Season 1 · open · 2 d 22 h left · a run: 0.000176 test
+ETH plus gas, 6 levels · the pot so far: …", draws a paid level's starting field on the canvas,
+and, on a testnet, a band under the header says that its ETH has no value. It looks for a wallet,
+`window.ethereum` or one that answers EIP-6963's request within 300 ms (`detectWallet`,
+`src/pages/landing.ts`): without one, its actions are "Play Training free" and "Get a wallet
+(MetaMask) ↗", with no error; with one, Connect. A wallet the page was connected to before
+reconnects without a prompt (`sharedConnection`, `eth_accounts`), and, before any wallet answers,
+the page shows the unfinished runs this browser holds, as "Run 12 is in progress (level 2 of 6).
+Its clock is running."
+
+The page connects the player's injected wallet (EIP-1193), and when the
 wallet is on another network it offers a switch, adding the network to the wallet if the wallet
 does not know it. On the right network it shows the account's ETH balance and, on Arbitrum
 Sepolia, a link to Arbitrum's list of faucets. Test ETH has no market price, so no fiat value is
@@ -138,13 +149,36 @@ shown under it, and neither stops the runs from resuming (plan M5.31). It
 refuses to buy a run unless the engine's rules version is the season's `rulesVersion` and the 16
 shipped levels are the season's `levelIds`, slot by slot (`src/run/season.ts`); a run bought
 anyway would never settle. Buy pays into the season shown: if another season, or another fee,
-accepts runs by then, the page shows it and asks to buy again. Then a run goes, without a pause,
-from `startRun` with that season's number and fee, through the wait for its entropy block,
-polling `isRevealable` every second, to `revealRun` at once, the six drawn levels in mode 1 with
-a 3 s transition between them, and one `commitRun` with the six journals as soon as the sixth
-level ends (README §7.2). A countdown shows the slack left before the run's deadline, with the
-contract's formula, as if the run were committed now, and the time left before `commitRun`
-refuses it. "End the run early" closes the level in play and every unplayed level: no input
+accepts runs by then, the page shows it and asks to buy again. Buy reads "Buy a run · 0.000176
+ETH", or, disabled while the wallet cannot pay a run, "Buy a run (needs ≈ 0.0003301 test ETH)",
+and "How a run works" under it names the three confirmations, the six levels and the keys. Then a
+run goes, without a pause, from `startRun` with that season's number and fee, through the wait for
+its entropy block, polling `isRevealable` every second, to `revealRun` at once, a 3-s "Get ready"
+on the field (decision 11: it uses 3 s of the commit slack), the six drawn levels in mode 1 with a
+3 s transition between them, and one `commitRun` with the six journals as soon as the sixth level
+ends (README §7.2).
+
+During a purchase and a run (plan M5.32), the page shows only the run panel and the field, the
+panel beside the field on a desktop and above it on a phone, scrolled to the top at each level's
+start: the step ("Step 2 of 3 · Confirm the reveal (gas only)…", "Level 3 of 6 · Ring (12)"), the
+run clock, the HUD and "End the run early". The run clock (`RunClockLine`, `src/pages/runView.ts`)
+counts down every second on the page's clock, which the run flow sets on chain time
+(`RunClock`, `src/run/flow.ts`): to the entropy block ("Drawing your levels: ~12 s"), to the end of
+its read window, at the block time it measured ("Confirm the reveal within 0:52"), to the run's
+on-time deadline as if committed now ("Time to spare 1:44"), and to its deadline at the commit
+("Confirm the commit within 1:52"); past an on-time deadline it reads "Late: this run earns no
+tickets", and it turns red under 30 s. A level's end shows on the field, Training's end overlay:
+its title, its claim and ticket ("Claim 40.0 % of 50 % · ticket 0.80", or "Your last life was
+lost, so this level scores 0."), and a countdown naming the next level, "Level 3 of 6 · Ring (12) ·
+3 · 2 · 1". Before committing a run already late, the page asks whether to commit it anyway, to
+publish its games, or skip it. The results list each level, "Level 1 · Heavy (03)", with "Cleared ·
+52.3 % of 50 % · ticket 1.00" and a link to its replay, then the run's tickets, "Tickets 4.62 of
+6", or 0 when committed late, when the season settles and pays, and the score, small. A failed step
+says what happened and what to do in the run panel, with one action, "Reveal run 2 now" or "Commit
+run 4 now", and the raw error under "Technical details"; the page never prompts again by itself for
+a step the player cancelled, and asks before buying another run while one can still be saved.
+
+"End the run early" closes the level in play and every unplayed level: no input
 ends a level since rules version 6, so each plays on with no control held until it ends, and
 usually runs out of lives (README §7.2). So its first click only asks for a second, within 4 s,
 its label saying so while the game runs on: "Click again to end run 7: the level in play and the
@@ -456,12 +490,15 @@ the phone projects only.
 | `src/journal.ts` | The level id a journal's header names, and the events of a journal the core has accepted |
 | `src/pages/season.ts` | The season page: parameters, pot, countdown, players with their tickets and prizes, close, claim |
 | `src/pages/settle.ts` | The player's scoring runs, and their settlement: in the browser, or by the operator on zk |
-| `src/pages/challenge.ts` | The Challenge page: wallet, network switch, balance and faucet link, season view, Buy and the scan on Connect, the run with its field, countdown and Outcomes, run file, footer |
+| `src/pages/challenge.ts` | The Challenge page: wallet, network switch, balance and faucet link, season view, Buy and the scan on Connect, the reconnect on load, the run with its field, run clock and results, run file, footer |
+| `src/pages/runView.ts` | The Challenge page's run view: the run clock, the field's overlay and countdowns, the question in the run panel, the results |
+| `src/pages/landing.ts` | The Challenge page as the landing page: the wallet it detects, the season card, the field before a run |
 | `src/pages/guards.ts` | The Challenge page's guards: Buy on a touch-only device, and the second click that ends a run early |
 | `src/pages/funding.ts` | The Challenge page's funding panel, shown when the wallet cannot pay a run |
 | `src/run/season.ts` | The season check before `startRun`, and the season view's entries |
-| `src/run/flow.ts` | A run from `startRun` to `commitRun`, resumable from the run store, its reads retried and the wallet's network checked before each prompt; a lost payment found onchain, and the runs whose reveal lapsed unseen |
-| `src/run/failure.ts` | What a failed step tells the player: a plain message, the raw error as its cause |
+| `src/run/flow.ts` | A run from `startRun` to `commitRun`, resumable from the run store, its reads retried and the wallet's network checked before each prompt; the run clock of each step, the "Get ready" countdown and the question before a late commit; a lost payment found onchain, and the runs whose reveal lapsed unseen |
+| `src/run/failure.ts` | What a failed step tells the player: a plain message, by the contract's revert where it gave one, the raw error as its cause |
+| `src/run/text.ts` | How the Challenge page says a run's clock, durations, levels, claims and tickets |
 | `src/run/play.ts` | The six levels back to back, written to the store every second, closing a level by README §7.2, and the countdown's margin |
 | `src/run/deadline.ts` | The commit deadline, with the contract's formula |
 | `src/run/store.ts` | The runs, and the purchases whose run the page has not seen, in IndexedDB |

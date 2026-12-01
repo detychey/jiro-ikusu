@@ -34,25 +34,31 @@
         <a href="feedback.html">Feedback</a>
       </nav>
     </header>
+    <p id="testnet" class="testnet" hidden>Testnet: runs cost free test ETH on <span id="testnet-chain">Arbitrum Sepolia</span>, which has no value.</p>
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">Jiro-ikusu Challenge</h1>
-      <p>Draw the line. Claim the field. Challenge runs are paid in ETH and verified onchain, on Arbitrum: while a season accepts runs, connect a browser wallet to buy one. <a href="season.html">Season, prizes and settlement</a> · <a href="replay.html">Replay viewer</a> · <a href="editor.html">Level editor</a></p>
+      <p>Draw the line. Claim the field. Challenge runs are paid in test ETH on Arbitrum, and every run that scores is proven onchain. <a href="season.html">Season, prizes and settlement</a></p>
       <p>New here? <a href="training.html">Training</a> is free and needs no wallet: learn the levels there first. <a href="about.html">About</a> explains the game, the payouts and how a run is verified.</p>
     </section>
     <main>
       <aside class="side">
-        <section class="wallet" aria-label="Wallet">
-          <p id="wallet-status">Not connected.</p>
-          <button id="connect" type="button">Connect wallet</button>
+        <section id="season-card" class="wallet" aria-label="This season">
+          <p id="season-card-text" role="status">Reading the season…</p>
+          <p id="season-card-error" class="error" role="alert" hidden></p>
+        </section>
+        <section id="wallet" class="wallet" aria-label="Wallet">
+          <p id="wallet-status">Looking for a browser wallet…</p>
+          <p id="no-wallet" hidden>Challenge runs need a browser wallet, such as MetaMask. Training is free and needs none.</p>
+          <a id="play-training" class="button" href="training.html" hidden>Play Training free</a>
+          <a id="get-wallet" class="button secondary" href="https://metamask.io/download/" target="_blank" rel="noreferrer" hidden>Get a wallet (MetaMask) ↗</a>
+          <button id="connect" type="button" hidden>Connect wallet</button>
           <button id="switch" type="button" hidden></button>
           <p id="balance" hidden></p>
           <p id="faucet" hidden>Get test ETH from the <a id="faucet-link" target="_blank" rel="noreferrer">Alchemy Arbitrum Sepolia faucet</a></p>
           <p id="wallet-error" class="error" role="alert"></p>
         </section>
         <section id="season" class="wallet" aria-label="Season" hidden>
-          <dl id="season-facts" class="hud"></dl>
           <p id="season-status" role="status" hidden></p>
-          <p>A run draws six of the season's 16 levels once its entropy block exists, and plays them back to back. Commit within the deadline: the time the six levels took, plus the commit slack.</p>
           <div id="keyboard-notice" hidden>
             <p>Challenge runs need a keyboard for now. Play <a href="training.html">Training</a> on this device, it has touch controls, or buy runs from a computer.</p>
             <button id="keyboard-connected" type="button">I have a keyboard connected</button>
@@ -60,27 +66,61 @@
           </div>
           <button id="buy" type="button" disabled>Buy a run</button>
           <p id="buy-status" role="status" hidden></p>
-          <button id="resume" type="button" hidden></button>
           <p id="season-error" class="error" role="alert"></p>
+          <div class="how">
+            <h2 id="how-title">How a run works</h2>
+            <ul aria-labelledby="how-title">
+              <li><strong>Three confirmations in your wallet.</strong> Pay the run fee, <span id="how-fee">the season's fee</span>. About 15 s later, confirm the reveal, gas only, within about a minute, or the run and its fee are lost. After level 6, confirm the commit.</li>
+              <li><strong>Six levels, back to back,</strong> up to 3 min each, after a 3-s "Get ready", which uses 3 s of the 120 s of slack the run has to commit.</li>
+              <li><strong>Move with the arrow keys,</strong> and keep this tab in front until the commit.</li>
+            </ul>
+          </div>
+          <details class="facts">
+            <summary>Season details</summary>
+            <dl id="season-facts" class="hud"></dl>
+          </details>
         </section>
-        <section id="run" class="wallet" aria-label="Run" hidden>
+        <section id="run" class="wallet run" aria-labelledby="run-title" hidden>
+          <h2 id="run-title">Run</h2>
           <p id="run-status" role="status"></p>
-          <p id="run-level"></p>
-          <p id="run-margin"></p>
+          <p id="run-clock" class="clock" hidden></p>
           <p id="hidden-warning" class="error" hidden>Keep this tab in front until the run is committed: browsers slow down the timers of hidden tabs, so the game stops while the deadline keeps running.</p>
-          <dl class="hud">
+          <dl id="run-hud" class="hud" hidden>
             <dt>Claim</dt><dd id="hud-claim">–</dd>
             <dt>Lives</dt><dd id="hud-lives">–</dd>
             <dt>Time</dt><dd id="hud-time">–</dd>
           </dl>
           <button id="stop" type="button" hidden>End the run early</button>
-          <table id="run-outcomes" class="outcome" hidden></table>
-          <button id="run-file" type="button" hidden>Download the run file</button>
+          <div id="run-ask" class="ask" hidden>
+            <p id="run-ask-text"></p>
+            <div class="actions">
+              <button id="run-ask-yes" type="button"></button>
+              <button id="run-ask-no" type="button"></button>
+            </div>
+          </div>
           <p id="run-error" class="error" role="alert"></p>
+          <button id="resume" type="button" hidden></button>
+          <div id="run-results" hidden>
+            <table id="run-outcomes" class="outcome">
+              <thead>
+                <tr><th scope="col">Level</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Replay</span></th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p id="run-tickets"></p>
+            <p id="run-next"></p>
+            <p id="run-score" class="muted"></p>
+            <button id="run-file" type="button">Download the run file</button>
+          </div>
         </section>
       </aside>
-      <section class="field" hidden id="field-section">
+      <section class="field" id="field-section" aria-label="Field">
         <canvas id="field" tabindex="0" aria-label="Playing field"></canvas>
+        <div id="end" class="end" role="status" hidden>
+          <h2 id="end-title"></h2>
+          <p id="end-detail"></p>
+          <p id="end-next"></p>
+        </div>
       </section>
     </main>
     <footer id="footer"></footer>
