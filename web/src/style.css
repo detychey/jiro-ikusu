@@ -112,7 +112,7 @@ button:disabled {
 
 /* Secondary actions, every button but the one primary action of its view: a claim ring with no
    shelf to drop onto, the same on hover and press. */
-button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected):enabled,
+button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected, .secondary):enabled,
 ::file-selector-button {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--claim);
@@ -262,6 +262,32 @@ section > h2::before {
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 .funding li + li { margin-top: 8px; }
 .funding .muted { color: var(--muted); font-size: 14px; line-height: 20px; }
+
+/* The replay viewer and the level editor (plan M5.35): under the field, as wide as it, the replay's
+   transport bar and the editor's legend; the replay's sources, collapsed to one line once a
+   recording loads; and what the referee saw. */
+:is(.replay-view, .editor-view) { display: flex; flex-direction: column; gap: 8px; }
+.under-field { display: flex; flex-direction: column; gap: 4px; contain: inline-size; line-height: 24px; }
+.transport .actions { justify-content: flex-start; align-items: center; }
+.transport .speed { flex-direction: row; align-items: center; gap: 8px; margin-bottom: var(--cell); }
+.under-field p, .hint, .status { margin: 0; color: var(--muted); font: 14px/20px var(--font-ui); }
+.position { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 14px/20px var(--font-ui); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { display: block; padding: 2px; background: var(--field); outline: 1px solid var(--line); }
+.swatch > span { display: block; width: 12px; height: 12px; }
+.sources { display: flex; flex-direction: column; gap: 16px; }
+#run-levels { justify-content: flex-start; }
+#run-levels button { min-width: 40px; padding: 12px 0; }
+.loaded p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.loaded button { margin: 0; }
+.advanced { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.advanced > button { align-self: flex-start; }
+.referee p, .referee dd { overflow-wrap: anywhere; }
+/* At scale 1 the field is 240 px wide: what is under it then takes the row's width. */
+@media (width < 512px) {
+  .under-field { contain: none; }
+}
 
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }

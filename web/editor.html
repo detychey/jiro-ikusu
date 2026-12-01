@@ -39,8 +39,20 @@
       <p>Edit a level's bytes; the core checks them after every change. <a href="training.html">Play</a> · <a href="replay.html">Replay viewer</a></p>
     </section>
     <main>
-      <section class="field">
-        <canvas id="field" style="touch-action: none" aria-label="Level field: paint obstacles or place minion spawns"></canvas>
+      <section class="field editor-view">
+        <canvas id="field" style="touch-action: none" aria-label="Level field: paint obstacles, place minion spawns or drag a boss's spawn area"></canvas>
+        <div class="under-field">
+          <ul id="legend" class="legend" aria-label="Legend">
+            <li><span class="swatch"><span data-swatch="boss"></span></span> Boss</li>
+            <li><span class="swatch"><span data-swatch="spawn-area"></span></span> Its spawn area</li>
+            <li><span class="swatch"><span data-swatch="second-boss"></span></span> Second boss</li>
+            <li><span class="swatch"><span data-swatch="second-spawn-area"></span></span> Its spawn area</li>
+            <li><span class="swatch"><span data-swatch="player"></span></span> Player start</li>
+            <li><span class="swatch"><span data-swatch="minion"></span></span> Minion spawn</li>
+            <li><span class="swatch"><span data-swatch="obstacle"></span></span> Obstacle or border</li>
+          </ul>
+          <p class="touch-help hint">The editor is best on a desktop, with a mouse.</p>
+        </div>
       </section>
       <aside class="side">
         <div class="setup">
@@ -52,9 +64,12 @@
           </dl>
           <div class="actions">
             <a id="play" class="button" hidden>Play this level</a>
+            <button id="undo" class="secondary" type="button" aria-keyshortcuts="Control+Z" disabled>Undo</button>
+            <button id="redo" class="secondary" type="button" aria-keyshortcuts="Control+Shift+Z" disabled>Redo</button>
             <button id="download" type="button">Download .bin</button>
             <button id="new" type="button">New</button>
           </div>
+          <label>Start from <select id="start-from"><option value="">A shipped level…</option></select></label>
         </div>
         <form id="tools" class="setup">
           <fieldset>
@@ -62,6 +77,7 @@
             <label><input type="radio" name="tool" value="obstacle" checked /> Obstacle</label>
             <label><input type="radio" name="tool" value="erase" /> Erase</label>
             <label><input type="radio" name="tool" value="minion" /> Minion spawn (add or remove)</label>
+            <label><input type="radio" name="tool" value="spawn" /> Move a boss's spawn area</label>
           </fieldset>
         </form>
         <form class="setup numbers">

@@ -36,49 +36,94 @@
     </header>
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">Jiro-ikusu replay</h1>
-      <p>Watch and audit a journal: the core replays it as the referee does. <a href="training.html">Play</a></p>
+      <p>Watch and audit a run: the core replays its journals as the referee does. <a href="training.html">Play</a></p>
     </section>
     <main>
-      <section id="field-view" class="field" hidden>
-        <canvas id="field" aria-label="Replayed field"></canvas>
+      <section id="field-view" class="field replay-view" hidden>
+        <canvas id="field" tabindex="0" aria-label="Replayed field: Space plays or pauses, the arrow keys step"></canvas>
+        <div id="transport" class="transport under-field">
+          <div class="actions">
+            <button id="step-back" class="secondary" type="button" aria-keyshortcuts="ArrowLeft">Step back</button>
+            <button id="play-pause" type="button" aria-keyshortcuts="Space">Play</button>
+            <button id="step" type="button" aria-keyshortcuts="ArrowRight">Step</button>
+            <label class="speed">Speed
+              <select id="speed">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+                <option value="8">8×</option>
+              </select>
+            </label>
+          </div>
+          <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Ticks played" aria-describedby="position" />
+          <p id="position" class="position">–</p>
+          <p class="keys-help">Space plays or pauses. ← and → step a tick, a second with Shift. Home and End go to the ends.</p>
+        </div>
       </section>
       <aside class="side">
-        <form id="load" class="setup" novalidate>
-          <fieldset>
-            <legend>A journal (.jrn), such as Training's download</legend>
-            <label>Journal file <input id="journal-file" type="file" accept=".jrn,application/octet-stream" /></label>
-            <label>Journal hex <textarea id="journal-hex" rows="2" spellcheck="false"></textarea></label>
-            <label>Level file, only for a level the site doesn't ship <input id="level-file" type="file" accept=".bin,application/octet-stream" /></label>
-            <label>Level hex <textarea id="level-hex" rows="2" spellcheck="false"></textarea></label>
-            <label>Weight (bp), only to replace the level's <input id="weight" type="number" min="0" max="65535" placeholder="the level's" /></label>
-          </fieldset>
-          <fieldset>
-            <legend>Or a committed Challenge run, read from its commit transaction</legend>
-            <label>Run id <input id="run-id" type="text" inputmode="numeric" spellcheck="false" /></label>
-            <label>Level <select id="run-level"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-            <p id="run-source"></p>
-          </fieldset>
-          <fieldset>
-            <legend>Or a game vector, with its .trace file to compare</legend>
-            <input id="vector-files" type="file" accept=".json,.trace" multiple />
-          </fieldset>
-          <button type="submit">Replay</button>
+        <dl id="hud" class="hud" hidden>
+          <dt>Claim</dt><dd id="hud-claim">–</dd>
+          <dt>Lives</dt><dd id="hud-lives">–</dd>
+          <dt>Time</dt><dd id="hud-time">–</dd>
+        </dl>
+        <div id="loaded" class="setup loaded" hidden>
+          <p><span id="loaded-name"></span> · <button id="change" class="secondary" type="button">Change</button></p>
+        </div>
+        <div id="sources" class="sources">
+          <form id="run-form" class="setup" novalidate>
+            <fieldset>
+              <legend>A committed run</legend>
+              <label>Run id <input id="run-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" /></label>
+              <div id="run-levels" class="actions" role="group" aria-label="Replay level">
+                <button type="submit" value="1" aria-label="Replay level 1">1</button>
+                <button type="submit" value="2" aria-label="Replay level 2">2</button>
+                <button type="submit" value="3" aria-label="Replay level 3">3</button>
+                <button type="submit" value="4" aria-label="Replay level 4">4</button>
+                <button type="submit" value="5" aria-label="Replay level 5">5</button>
+                <button type="submit" value="6" aria-label="Replay level 6">6</button>
+              </div>
+              <p class="hint">Its six journals are read from its commit transaction, with no wallet.</p>
+            </fieldset>
+          </form>
+          <details id="advanced" class="setup">
+            <summary>Advanced: a journal, a level or a game vector</summary>
+            <form id="file-form" class="advanced" novalidate>
+              <fieldset>
+                <legend>A journal (.jrn), such as Training's download</legend>
+                <label>Journal file <input id="journal-file" type="file" accept=".jrn,application/octet-stream" /></label>
+                <label>Journal hex <textarea id="journal-hex" rows="2" spellcheck="false"></textarea></label>
+                <label>Level file, only for a level the site doesn't ship <input id="level-file" type="file" accept=".bin,application/octet-stream" /></label>
+                <label>Level hex <textarea id="level-hex" rows="2" spellcheck="false"></textarea></label>
+                <label>Weight (bp), only to replace the level's <input id="weight" type="number" min="0" max="65535" placeholder="the level's" /></label>
+              </fieldset>
+              <fieldset>
+                <legend>Or a game vector, with its .trace file to compare</legend>
+                <label>Vector and trace files <input id="vector-files" type="file" accept=".json,.trace" multiple /></label>
+              </fieldset>
+              <button id="replay-files" type="submit">Replay</button>
+            </form>
+          </details>
+          <p id="load-status" class="status" role="status"></p>
           <p id="load-error" class="error" role="alert"></p>
-        </form>
-        <div id="player" class="setup" hidden>
-          <div class="actions">
-            <button id="play-pause" type="button">Play</button>
-            <button id="step" type="button">Step</button>
-          </div>
-          <label>Ticks played <input id="scrub" type="range" min="0" max="0" value="0" /></label>
+        </div>
+        <section id="referee" class="setup referee" aria-label="What the referee saw" hidden>
+          <p id="referee-check"></p>
+          <dl id="referee-facts" class="hud"></dl>
+        </section>
+        <details id="result" class="setup" hidden>
+          <summary>Result</summary>
+          <table id="outcome" class="outcome"></table>
+        </details>
+        <details id="audit" class="setup" hidden>
+          <summary>State hash and inputs</summary>
           <dl class="hud">
             <dt>Ticks played</dt><dd id="tick">–</dd>
             <dt>Inputs of the last tick</dt><dd id="held">–</dd>
             <dt>State hash</dt><dd><code id="hash">–</code></dd>
-            <dt>Trace</dt><dd><span id="compare">–</span> <button id="go-to-mismatch" type="button" hidden>Show</button></dd>
+            <dt id="trace-term">Trace</dt><dd id="trace-value"><span id="compare">–</span> <button id="go-to-mismatch" type="button" hidden>Show</button></dd>
           </dl>
-          <table id="outcome" class="outcome"></table>
-        </div>
+        </details>
       </aside>
     </main>
     <script type="module">

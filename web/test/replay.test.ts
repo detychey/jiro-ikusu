@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import calibration from "../../seasons/calibration-2.json";
 import { Core, CoreError, endReasonCode, fromHex, HASH_LEN, hex, type Outcome } from "../src/core";
 import { describeError } from "../src/errors";
-import { firstMismatch, heldControls, journalRecording, type Recording, ReplayView } from "../src/pages/replay";
-import { trainingLevels } from "../src/shipped";
+import { firstMismatch, heldControls, journalRecording, keyAction, positionLabel, querySearch, type Recording, ReplayView, runLinkOf, shortHex } from "../src/pages/replay";
+import { levelTitle, trainingLevels } from "../src/shipped";
 import { bundled } from "./drive";
 
 const repo = new URL("../../", import.meta.url);
@@ -200,5 +200,61 @@ describe("a journal alone", () => {
 
   it("refuses bytes that end before the header names the level", () => {
     expect(() => journalRecording(core, openFieldJournal.subarray(0, 40), scored, [])).toThrow("the journal ends before its header names its level");
+  });
+});
+
+describe("replay transport", () => {
+  it("says where the view stands in seconds and ticks", () => {
+    expect(positionLabel(186, 212)).toBe("12.4 s of 14.1 s · tick 186 of 212");
+  });
+
+  it.each([
+    [" ", false, "toggle"],
+    ["ArrowLeft", false, { seek: 99 }],
+    ["ArrowRight", false, { seek: 101 }],
+    ["ArrowLeft", true, { seek: 85 }],
+    ["ArrowRight", true, { seek: 115 }],
+    ["Home", false, { seek: 0 }],
+    ["End", false, { seek: 212 }],
+    ["a", false, undefined],
+  ])("maps %j (Shift %s) at tick 100 of 212 to %j", (key, shiftKey, action) => {
+    expect(keyAction({ key, shiftKey }, 100, 212)).toEqual(action);
+  });
+
+  it.each([
+    ["ArrowLeft", 5, { seek: 0 }],
+    ["ArrowRight", 205, { seek: 212 }],
+  ])("keeps a second's jump by %s from tick %i within the level", (key, tick, action) => {
+    expect(keyAction({ key, shiftKey: true }, tick, 212)).toEqual(action);
+  });
+});
+
+describe("replay links", () => {
+  it.each([
+    ["?run=2&level=3", { runId: "2", level: 3 }],
+    ["?run=9", { runId: "9", level: 1 }],
+    ["?network=local", undefined],
+  ])("reads %s as %j", (search, link) => {
+    expect(runLinkOf(search)).toEqual(link);
+  });
+
+  it("refuses a level outside 1 to 6", () => {
+    expect(() => runLinkOf("?run=2&level=7")).toThrow("a run has levels 1 to 6");
+  });
+
+  it("writes a run's level into the query, keeping the network", () => {
+    expect(querySearch("?network=local&run=3&level=2", { runId: "5", level: 4 })).toBe("?network=local&run=5&level=4");
+  });
+
+  it("drops the run from the query for another source", () => {
+    expect(querySearch("?run=3&level=2", undefined)).toBe("");
+  });
+
+  it("shortens a transaction hash for a phone", () => {
+    expect(shortHex("0x555e14d20aff7f7cb8fdc994e7d2c101d44a66e9bccb49577ac55e3d651db82f")).toBe("0x555e…");
+  });
+
+  it("names a level as people read it", () => {
+    expect(levelTitle("16-doom")).toBe("16 Doom");
   });
 });
