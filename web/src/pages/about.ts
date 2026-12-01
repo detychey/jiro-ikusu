@@ -15,8 +15,8 @@ import { type Network, networkOfPage, readOnlyProvider } from "../chain/networks
 import { formatEth, formatEthApprox } from "../chain/wallet";
 import { RUN_LEVELS } from "../core";
 import { element, type Fact, messageOf, showFacts } from "../page";
-import { settlementEntries } from "../run/season";
-import { formatDuration, seasonPhase } from "./season";
+import { countdown, settlementEntries } from "../run/season";
+import { phaseClock } from "./season";
 
 export const SEASON_FILES: Record<string, unknown> = import.meta.glob("../../../seasons/testnet-*.json", { eager: true, import: "default" });
 
@@ -91,7 +91,7 @@ export function termsFacts(terms: SeasonTerms): Fact[] {
     { label: "Rake", text: `${Number(terms.rakeBp) / 100} %: r, to the treasury` },
     { label: "Average prize", text: `${formatEthApprox(terms.runFee * keptBp, games * 10_000n)} a game: (1 − r) × f` },
     { label: "Plain pot", text: `from an average ticket of ${Number(keptBp) / 10_000}: 1 − r` },
-    { label: "Length", text: formatDuration(terms.length) },
+    { label: "Length", text: countdown(terms.length) },
     ...settlementEntries(terms).map(([label, text]) => ({ label, text })),
   ];
 }
@@ -149,7 +149,7 @@ async function showSeason(deployment: Deployment, provider: Provider): Promise<s
     if (next !== undefined) showFacts(element("season-facts"), termsFacts(next.terms));
     return deployment.addresses.Referee;
   }
-  const [live, latest] = await Promise.all([readLiveSeason(season, number), provider.getBlock("latest")]);
+  const [live, latest, lastClosed] = await Promise.all([readLiveSeason(season, number), provider.getBlock("latest"), season.lastClosedSeason()]);
   if (latest === null) throw new Error("the node returned no latest block");
   const chainOffsetMs = latest.timestamp * 1000 - Date.now();
   showFacts(element("season-facts"), [
@@ -157,8 +157,13 @@ async function showSeason(deployment: Deployment, provider: Provider): Promise<s
     { label: "Ends", text: new Date(Number(live.end) * 1000).toISOString() },
     ...termsFacts(live.terms),
   ]);
-  const view = { facts: { end: live.end }, settlementEnd: live.settlementEnd, closed: live.closed };
-  const tick = () => (element("season-status").textContent = seasonPhase(view, BigInt(Math.floor((Date.now() + chainOffsetMs) / 1000))));
+  const view = { facts: { end: live.end }, settlementEnd: live.settlementEnd, closed: live.closed, closesNext: number === lastClosed + 1n };
+  const tick = phaseClock(() => view, () => BigInt(Math.floor((Date.now() + chainOffsetMs) / 1000)), {
+    status: element("season-status"),
+    left: element("season-left"),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    here: false,
+  });
   tick();
   setInterval(tick, 1_000);
   return live.referee;

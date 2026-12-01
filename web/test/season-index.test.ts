@@ -9,7 +9,7 @@ import type { IndexedSeason, IndexHead } from "../indexer/api";
 import { CHALLENGE_ABI } from "../src/chain/bindings/Challenge";
 import { SEASON_ABI } from "../src/chain/bindings/Season";
 import type { Contracts } from "../src/chain/contracts";
-import { indexedCommit, MAX_INDEX_LAG_SECONDS, type SeasonIndex, seasonPlayersIndexFirst } from "../src/chain/seasonIndex";
+import { indexedCommit, indexedCommits, MAX_INDEX_LAG_SECONDS, type SeasonIndex, seasonPlayersIndexFirst } from "../src/chain/seasonIndex";
 
 const SEASON = new Interface(SEASON_ABI);
 const CHALLENGE = new Interface(CHALLENGE_ABI);
@@ -144,6 +144,16 @@ describe("a season's players", () => {
     expect([rows.length, source]).toEqual([2, `Players read from the chain's logs: the season index answered HTTP ${status}: ${error}.`]);
   });
 
+  it("carry the index's head block, which Season's tallies were read at", async () => {
+    const { blockTag, fromIndex } = await read(fakeChain(), serving(() => Response.json(indexedSeason())));
+    expect([blockTag, fromIndex]).toEqual([1_990, true]);
+  });
+
+  it("carry the chain's latest block when they come from the logs", async () => {
+    const { blockTag, fromIndex } = await read(fakeChain(), undefined);
+    expect([blockTag, fromIndex]).toEqual([LATEST, false]);
+  });
+
   it("come from the chain's logs on a network without an index", async () => {
     expect((await read(fakeChain(), undefined)).source).toBe("Players read from the chain's logs.");
   });
@@ -163,5 +173,24 @@ describe("a commit from the index", () => {
 
   it("is none when the index holds no such run", async () => {
     expect(await indexedCommit(serving(() => Response.json({ error: "no run" }, { status: 404 })), CHALLENGE_ADDRESS, 7n)).toBeUndefined();
+  });
+});
+
+describe("a season's commits from the index", () => {
+  const committed = { commitment: "0x", committedAt: "1", transaction: "0x77", blockNumber: 9, to: CHALLENGE_ADDRESS, input: "0xc0" };
+
+  it("are each committed run with its transaction, recipient and input", async () => {
+    const index = serving(() => Response.json({ runs: [{ runId: 7, committed }] }));
+    expect(await indexedCommits(index, CHALLENGE_ADDRESS, 1n)).toEqual([{ runId: 7n, transaction: "0x77", to: CHALLENGE_ADDRESS, input: "0xc0" }]);
+  });
+
+  it("are read by the Challenge's address and the season number", async () => {
+    const index = serving(() => Response.json({ runs: [] }));
+    await indexedCommits(index, CHALLENGE_ADDRESS, 1n);
+    expect(index.urls).toEqual([`${INDEX_URL}/commits/${CHALLENGE_ADDRESS}/1`]);
+  });
+
+  it("throw on an error answer, for the page to read the chain", async () => {
+    await expect(indexedCommits(serving(() => Response.json({ error: "slow down" }, { status: 429 })), CHALLENGE_ADDRESS, 1n)).rejects.toThrow("answered HTTP 429: slow down");
   });
 });

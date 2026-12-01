@@ -35,6 +35,35 @@ export function utcMinute(timestamp: bigint): string {
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${time} UTC`;
 }
 
+/** A block timestamp, in seconds, to the minute in `timeZone`, as "Thu 3 Dec, 19:01". */
+export function zonedMinute(timestamp: bigint, timeZone: string): string {
+  const format = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const parts = new Map(format.formatToParts(new Date(Number(timestamp) * 1000)).map(({ type, value }) => [type, value]));
+  return `${parts.get("weekday")} ${Number(parts.get("day"))} ${MONTHS[Number(parts.get("month")) - 1]}, ${parts.get("hour")}:${parts.get("minute")}`;
+}
+
+/** A block timestamp in the reader's time zone and in UTC, as "Thu 3 Dec, 19:01 your time (18:01 UTC)";
+ *  the UTC time alone when the reader's zone shows the same time, and with its day when the day differs. */
+export function localAndUtcMinute(timestamp: bigint, timeZone: string): string {
+  const local = zonedMinute(timestamp, timeZone);
+  const utc = utcMinute(timestamp);
+  if (`${local} UTC` === utc) return utc;
+  const [localDay] = local.split(", ");
+  const [utcDay, utcTime] = utc.split(", ");
+  return `${local} your time (${localDay === utcDay ? utcTime : utc})`;
+}
+
+/** Whole seconds in their two largest units, with no seconds above an hour: "2 d 22 h", "5 h 3 min",
+ *  "42 min 10 s", "10 s". */
+export function countdown(seconds: bigint): string {
+  if (seconds < 0n) throw new Error(`${seconds} s is not a time left`);
+  const [days, hours, minutes] = [seconds / 86_400n, (seconds / 3_600n) % 24n, (seconds / 60n) % 60n];
+  if (days > 0n) return `${days} d ${hours} h`;
+  if (hours > 0n) return `${hours} h ${minutes} min`;
+  if (minutes > 0n) return `${minutes} min ${seconds % 60n} s`;
+  return `${seconds} s`;
+}
+
 /** Why no season accepts runs (plan M5.31): none has opened, when `newest` is undefined, or the
  *  newest ended. A run bought before the end can still be revealed and committed (README §7.2). */
 export function noSeasonText(newest: { number: bigint; end: bigint } | undefined): string {
@@ -63,6 +92,23 @@ export interface SeasonFacts {
  *  rake rounded down. Nothing rolls over. */
 export function projectedPlayersPot(facts: Pick<SeasonFacts, "fees" | "rakeBp">): bigint {
   return facts.fees - (facts.fees * facts.rakeBp) / 10_000n;
+}
+
+/** The sums that a player's prize depends on (README §8.4): the season's fees, rake, games and
+ *  tickets, in basis points. */
+export type PrizeSums = Pick<SeasonFacts, "fees" | "rakeBp" | "games" | "tickets">;
+
+/**
+ * The prize of a player of `games` games and `tickets` tickets, in basis points, under the v1 payout
+ * (README §8.4), in integers as Season.prizeOf computes it from the season's `sums`, each case
+ * rounded down once.
+ */
+export function prizeOf(sums: PrizeSums, { games, tickets }: { games: bigint; tickets: bigint }): bigint {
+  if (games === 0n) return 0n;
+  const keptBp = 10_000n - sums.rakeBp;
+  if (sums.tickets >= keptBp * sums.games) return (projectedPlayersPot(sums) * tickets) / sums.tickets;
+  const share = 10_000n * games * (keptBp * sums.games - sums.tickets) + sums.rakeBp * sums.games * tickets;
+  return (sums.fees * share) / (10_000n * sums.games * (10_000n * sums.games - sums.tickets));
 }
 
 /** The season's average ticket so far, w̄ = W / G, to four places, or "none" before its first run. */

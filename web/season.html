@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Jiro-ikusu season</title>
+    <title>Jiro-ikusu Season's Ranking</title>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="preload" href="/fonts/jiro-pixel-12.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every Challenge run that scores is proven onchain." />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Jiro-ikusu season" />
-    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta property="og:title" content="Jiro-ikusu Season's Ranking" />
+    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every Challenge run that scores is proven onchain." />
     <meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -27,29 +27,27 @@
       <nav>
         <a href="/">Challenge</a>
         <a href="training.html">Training</a>
-        <a href="season.html" aria-current="page">Season</a>
-        <a href="replay.html">Replay</a>
-        <a href="editor.html">Editor</a>
-        <a href="about.html">About</a>
+        <a href="season.html" aria-current="page">Season's Ranking</a>
+        <a href="about.html">How it works</a>
         <a href="feedback.html">Feedback</a>
       </nav>
     </header>
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">Jiro-ikusu season</h1>
-      <p>A Challenge season: its parameters and pot, its players' tickets and prizes, read from the chain, its close and its claims, and the settlement of your scoring runs. <a href="/">Challenge</a> · <a href="replay.html">Replay viewer</a> · <a href="training.html">Training</a></p>
+      <h1 id="page-title">Jiro-ikusu Season's Ranking</h1>
+      <p>The season's players, ordered by the prize their games' tickets would earn once every run that scores is settled, with the season's pot and parameters, its close, and your prize to collect. <a href="/">Challenge</a> · <a href="about.html">How it works</a> · <a href="training.html">Training</a></p>
     </section>
     <main>
       <aside class="side">
         <section class="wallet" aria-label="Season">
           <dl id="season-facts" class="hud"></dl>
-          <p id="season-phase" role="status"></p>
-          <button id="close" type="button" hidden>Close the season</button>
+          <p><span id="season-phase" role="status"></span><span id="season-left"></span></p>
+          <button id="close" type="button" hidden>Close the season and open prizes</button>
+          <button id="collect" type="button" hidden></button>
           <p id="season-error" class="error" role="alert"></p>
         </section>
         <section class="wallet" aria-label="Wallet">
-          <p id="wallet-status">Connect a wallet to settle your scoring runs, close the season or claim your prize.</p>
+          <p id="wallet-status">Connect your wallet to see your runs and, once the season closes, collect your prize. You don't need to settle anything: the operator settles every run with a ticket above 0.</p>
           <button id="connect" type="button">Connect wallet</button>
-          <button id="claim" type="button" hidden></button>
           <p id="wallet-error" class="error" role="alert"></p>
         </section>
         <section id="settle-section" class="wallet" aria-label="Settlement" hidden>
@@ -60,12 +58,17 @@
           <p>A question, or a run that did not settle: <a href="https://github.com/detychey/jiro-ikusu/issues">open an issue on GitHub</a>, with its run file attached.</p>
         </section>
       </aside>
-      <section class="wallet" aria-label="Players">
+      <section id="ranking" class="wallet" aria-label="Ranking">
         <table id="players" class="outcome"></table>
-        <p id="players-source" role="status"></p>
+        <p id="players-empty" hidden>No runs yet this season. The first run bought on the <a href="/">Challenge</a> page appears here.</p>
+        <p id="projection-note"></p>
+        <p>Prizes depend on each game's tickets, not on rank: the ranking orders players by projected prize.</p>
+        <p id="players-source"></p>
       </section>
     </main>
-    <footer id="footer"></footer>
+    <footer id="footer">
+      <p class="tools">Tools: <a href="replay.html">Replay</a> · <a href="editor.html">Editor</a></p>
+    </footer>
     <script type="module">
       import { mount } from "/src/pages/season.ts";
       mount();
