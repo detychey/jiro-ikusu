@@ -5,6 +5,7 @@ import {
   acceptingSeason,
   chainErrorMessage,
   connectContracts,
+  gasLimitOf,
   newestSeason,
   playerRunner,
   TRANSACTION_SEEN_MS,
@@ -412,6 +413,12 @@ describe("a returned struct", () => {
   });
 });
 
+describe("a player's gas limit", () => {
+  it("is the estimate plus half, rounded down", () => {
+    expect(gasLimitOf(204_563n)).toBe(306_844n);
+  });
+});
+
 describe("a player's runner", () => {
   const PLAYER = "0x0000000000000000000000000000000000000abc";
   const HASH = `0x${"ab".repeat(32)}`;
@@ -458,10 +465,10 @@ describe("a player's runner", () => {
     expect(calls).toEqual([{ to: PLAYER, data: "0x12", from: signer.address }]);
   });
 
-  it("estimates the gas through the reader, then has the wallet send the transaction with that limit", async () => {
+  it("estimates the gas through the reader, then has the wallet send the transaction with that limit plus half", async () => {
     const { runner, sent } = runnerOf();
     await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
-    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 21_000n }]);
+    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 31_500n }]);
   });
 
   it("follows the sent transaction on the reader, whose wait() then reads the receipt (plan M5.31)", async () => {
