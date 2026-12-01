@@ -747,7 +747,7 @@ Amounts are in native ETH *(D12)*, and the contracts hold them in wei: 0.000176 
 
 ### 8.1 Training: free
 
-All 16 levels, in the browser. Scores stay local, in the browser, and no wallet is needed. Training uses the current season's rules and scoring, so practice carries over.
+All 16 levels, and the current season's 16 paid copies *(D17)*, in the browser. Scores stay local, in the browser, and no wallet is needed. Training uses the current season's rules: the 16 levels score with the calibration's weights, and the paid copies earn the ticket that a paid game earns on them ([§8.4](#84-season-scoring)), so practice for Challenge carries over. The owner approved offering the paid copies in Training on 2026-12-01 (plan M5.34).
 
 ### 8.2 Challenge: paid runs
 

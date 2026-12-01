@@ -25,9 +25,9 @@ npm --prefix web run e2e -- --project=chromium --project=chromium-phone   # on w
 
 Training, `training.html`, takes optional query parameters:
 
-- `level`: a level name from the picker;
+- `level`: a level name from the picker, `paid/` before the name for a Challenge level (`paid/10-maze`);
 - `nonce`: a 32-byte run nonce in hex (by default each Training run draws a random one);
-- `autoplay`: start without pressing Play;
+- `autoplay`: start at once, without pressing Play or waiting for the first direction;
 - `hex`: a level's bytes in hex, played as "Edited level" (the level editor's Play button sets it).
 
 The canvas exposes `data-state-hash`, `data-ticks-used` and, once the level has ended,
@@ -60,9 +60,19 @@ forward from the old URL.
 
 The game page is Training, `training.html` (README §8.1): free, with no wallet, and no network call once the
 engine and the levels have loaded. Each attempt draws a random run nonce, as README §6.3 allows
-in Training. The picker lists the 16 levels, then the other levels: the open field, walls and
-minions, and the editor's level. A level from any source, a file or the editor included, is
-scored when it is one of the 16 levels, and plays unscored otherwise.
+in Training. The picker lists the 16 Training levels, then their paid copies, the "Challenge
+levels (50 % target, +3 lives)" that the season draws (plan M5.34), then the other levels: the
+open field, walls and minions, and the editor's level; a level file goes under "More". A level
+from any source, a file or the editor included, is scored when it is one of the 32, and plays
+unscored otherwise.
+
+The page shows the chosen level's starting field and its card (target, lives, time, bosses,
+minions and best), and marks the cleared levels in the picker. On the first visit a "How to play"
+card covers the field until it is dismissed, remembered in localStorage; the Controls panel opens
+it again. Play loads the level and waits for the first direction, a bound key or the stick,
+before tick 0; during a level it reads Restart. The HUD shows the cues of
+`docs/STYLE_GUIDE.md` §8, and the end screen the title, the claim and the time, the score or the
+ticket, the next level to play or Try again, and under Details the state hash and the journal.
 
 An attempt on one of the 16 levels scores as a season scores it (README §8.4): the core replays
 the attempt's journal with the level's weight from `seasons/calibration-2.json` and gives its
@@ -70,8 +80,11 @@ the attempt's journal with the level's weight from `seasons/calibration-2.json` 
 engine's rules version. Each level's best score stays in localStorage, under the rules version,
 the level id and the weight it was made with, so a best counts only under the scoring it was
 made with. Each new score is compared with the bests stored by every tab, not only this one's.
-Without storage the page still plays, and keeps the bests for the page only. After each attempt
-the end screen offers the journal, which the replay viewer replays.
+Without storage the page still plays, and keeps the bests for the page only. An attempt on a
+Challenge level earns the ticket of README §8.4, which settlement would pay: the core replays it
+with the weight of `seasons/testnet-1.json`, the season's file, and the page keeps the best ticket
+apart from any level score. After each attempt the end screen offers the journal, which the replay
+viewer replays.
 
 ## Replay viewer
 
@@ -423,8 +436,10 @@ once: `session.ts` and `run/play.ts` take one source.
 
 ## Touch controls
 
-On touchscreens, `(pointer: coarse)`, Training shows the touch controls of `docs/PHONE.md` §3 in a
-bar after the field until M3.14's play view; Challenge gets them in M3.18 (OD7). `src/touch.ts`
+On touchscreens, `(pointer: coarse)`, Training shows the touch controls of `docs/PHONE.md` §3 in
+its play view (§4, plan M5.34): before Play the picker and Play come first, with no field, HUD or
+stick; in play the compact HUD, the field in whole cells and the controls bar, whose whole width
+takes the first touch, fill the screen. Challenge gets them in M3.18 (OD7). `src/touch.ts`
 holds `TouchControls`, the touch input source: the floating stick, with the dead zone, the
 conditional diagonal band and the follow radius; and X, which enters the mask once a pointer has
 been down on it through `xHold` earlier samples, all set by `docs/PHONE.md` §3.4. Taps shorter than a tick count once, as keys do,
@@ -446,9 +461,9 @@ the phone projects only.
 | `src/touch.ts` | The touch controls: the stick and X, their releases, the setting, and the page's wiring |
 | `src/storage.ts` | Values kept in localStorage as JSON, with a fallback when storage is missing or refuses |
 | `src/session.ts` | One level in play, in Training or Challenge mode: core, clock and input source on the single input path |
-| `src/shipped.ts` | The levels the site ships: the 16 of `levels/*.bin`, by name in index order, with their calibration weights, and Training's two test levels |
+| `src/shipped.ts` | The levels the site ships: the 16 of `levels/*.bin`, by name in index order, with their calibration weights, their paid copies, Training's two test levels, and a level's title ("10 · Maze") |
 | `src/render.ts` | The 240 × 240 field at an integer scale, redrawing only the changed cells |
-| `src/pages/training.ts` | The game page, Training: level picker, HUD, end screen, score and local bests, journal download, bindings and touch panel |
+| `src/pages/training.ts` | The game page, Training: level picker with the Challenge levels, starting field and level card, "How to play", start prompt, HUD, end screen, score or ticket and local bests, journal download, bindings and touch panel |
 | `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison and the page |
 | `src/pages/editor.ts` | The level editor: painting, fields, live validation, import, export and Play |
 | `src/level.ts` | The editor's model of a level, its cells and fields, which the core encodes and decodes |

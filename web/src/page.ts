@@ -1,6 +1,6 @@
-// What the pages of the site share: their elements by id, the engine, the field's size, the HUD,
-// lists of facts, a gate for actions that must not overlap, a button's pending action, error
-// messages with their technical details, claims in percent, and downloads.
+// What the pages of the site share: their elements by id, the engine, the field's size, the HUD
+// and its cues, lists of facts, a gate for actions that must not overlap, a button's pending
+// action, error messages with their technical details, claims in percent, and downloads.
 
 import { Core, type Snapshot } from "./core";
 import { causesOf } from "./errors";
@@ -31,11 +31,69 @@ export function fitField(renderer: Renderer): void {
   renderer.fit(Math.min(window.innerWidth - 32, 960), window.innerHeight - 160);
 }
 
-/** The HUD of the level in play: the claim against the target, the lives and the time left. */
-export function showHud({ claimBp, targetBp, lives, ticksLeft }: Snapshot): void {
-  element("hud-claim").textContent = `${percent(claimBp)} of ${percent(targetBp)}`;
-  element("hud-lives").textContent = String(lives);
-  element("hud-time").textContent = `${Math.ceil(ticksLeft / 15)} s`;
+/** The ticks of the last 10 s of a level, when the time label warns (docs/STYLE_GUIDE.md §8). */
+export const LAST_SECONDS_TICKS = 150;
+
+/** A HUD cell's text: its label and value as the wide HUD shows them, and the parts that only
+ *  the wide HUD or only the compact one shows (docs/PHONE.md §4.2): the compact HUD puts the
+ *  target and the warnings in the label, to keep its one row short. */
+export interface HudCell {
+  label: string;
+  /** A unit after the label, kept in lower case: the labels are upper case. */
+  labelUnit?: string;
+  compactLabel: string;
+  value: string;
+  wideValue: string;
+}
+
+/** What the HUD shows of `snapshot` (docs/STYLE_GUIDE.md §8): the claim against the target, or
+ *  at stake on the last life; the lives, in danger while the player is invulnerable; the time
+ *  left, with a warning in its last 10 s; and on a level with two bosses, the note on splitting
+ *  them, or once `apart`, on the claim that then clears (README §4.8, R4.8-6). */
+export function hudCells({ claimBp, targetBp, lives, invulnerable, bosses, ticksLeft }: Snapshot, apart = false) {
+  const lastLife = lives === 1;
+  const floor = percent(Math.floor(targetBp / 2));
+  const time: HudCell = { label: "Time", compactLabel: "", value: `${Math.ceil(ticksLeft / 15)} s`, wideValue: "" };
+  const claim: HudCell = lastLife
+    ? { label: "Claim", compactLabel: " at stake", value: percent(claimBp), wideValue: " at stake" }
+    : { label: "Claim", compactLabel: ` · ${percent(targetBp)}`, value: percent(claimBp), wideValue: ` of ${percent(targetBp)}` };
+  return {
+    claim,
+    lives: { label: "Lives", compactLabel: lastLife ? " · last life" : "", value: String(lives), wideValue: lastLife ? " · LAST LIFE" : "" },
+    time: ticksLeft <= LAST_SECONDS_TICKS ? { ...time, label: "Last 10", labelUnit: " s" } : time,
+    livesInDanger: invulnerable > 0,
+    note: bosses.length < 2 ? "" : apart ? `Bosses apart: reach ${floor} to clear` : `or split the bosses at ${floor}+`,
+  };
+}
+
+/** Fills the HUD cell whose value is the element `id`: its label, the `dt` before it, and its value. */
+function showHudCell(id: string, { label, labelUnit = "", compactLabel, value, wideValue }: HudCell): HTMLElement {
+  const valueElement = element(id);
+  const span = (className: string, text: string) => Object.assign(document.createElement("span"), { className, textContent: text });
+  valueElement.previousElementSibling?.replaceChildren(label, span("unit", labelUnit), span("hud-compact", compactLabel));
+  valueElement.replaceChildren(value, span("hud-wide", wideValue));
+  return valueElement;
+}
+
+/** The HUD's note under the claim, a `dd` made on first use: the claim's second value. */
+function hudNote(): HTMLElement {
+  const found = document.getElementById("hud-note");
+  if (found !== null) return found;
+  const note = document.createElement("dd");
+  note.id = "hud-note";
+  element("hud-claim").after(note);
+  return note;
+}
+
+/** The HUD of the level in play, as `hudCells` gives it. */
+export function showHud(snapshot: Snapshot, apart = false): void {
+  const cells = hudCells(snapshot, apart);
+  showHudCell("hud-claim", cells.claim);
+  showHudCell("hud-lives", cells.lives).classList.toggle("danger", cells.livesInDanger);
+  showHudCell("hud-time", cells.time);
+  const note = hudNote();
+  note.textContent = cells.note;
+  note.hidden = cells.note === "";
 }
 
 /** A fact a page lists: its label, its text, and where the text links to, if anywhere. */
