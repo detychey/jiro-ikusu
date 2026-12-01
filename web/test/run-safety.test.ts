@@ -1,14 +1,17 @@
 // Paid-run safety (plan M5.31): the run flow retries the reads an RPC fails, sends no prompt to a
 // wallet on another network, finds a payment the wallet lost track of, forfeits the runs whose
-// reveal lapsed unseen, and resumes a run bought before its season's end.
+// reveal lapsed unseen, and resumes a run bought before its season's end. A reveal or commit that
+// the wallet's own node fails to send is prompted again; a payment is not (plan M5.37).
 
 import { Interface, makeError } from "ethers";
 import { describe, expect, it } from "vitest";
 import { CHALLENGE_ABI } from "../src/chain/bindings/Challenge";
 import type { AcceptingSeason } from "../src/chain/contracts";
 import { ARBITRUM_SEPOLIA } from "../src/chain/networks";
+import { REPROMPT_WAITS_MS, WalletSendFailure } from "../src/chain/retry";
 import { WrongNetwork } from "../src/chain/wallet";
-import { buyRun, continueRun, findLostRuns, LAPSED, lapsedNote, NO_PAYMENT, PURCHASE_CONFIRMATIONS, RETRYING, REVEAL_WINDOW_BLOCKS, type RunEnv, unfinishedRuns } from "../src/run/flow";
+import { buyRun, continueRun, findLostRuns, LAPSED, lapsedNote, NO_PAYMENT, PURCHASE_CONFIRMATIONS, RETRYING, REVEAL_WINDOW_BLOCKS, runDeadline, type RunEnv, unfinishedRuns } from "../src/run/flow";
+import { revealOf } from "../src/run/play";
 import { type PendingPurchase, purchaseKey, type RunRecord, runKey } from "../src/run/store";
 import { chainEnv, closedRun, freshStore, type OnchainRun, revealedRun, shippedLevels } from "./challenge";
 import { loadEngine, sourceConstant } from "./drive";
@@ -334,5 +337,131 @@ describe("a run bought before its season's end, reloaded after it", () => {
     if (record === undefined) throw new Error("no run resumed");
     await expect(continueRun(env, record)).rejects.toBe(PROMPTED);
     expect(prompts).toEqual(["commit run 1"]);
+  });
+});
+
+/** What the wallet throws when its own node fails to send (plan M5.37). */
+const walletNodeFailure = () => new WalletSendFailure(makeError("could not coalesce error", "UNKNOWN_ERROR", { error: { code: -32603, message: "Internal JSON-RPC error." } }));
+/** The first frame of level 1: the run was revealed and plays. */
+const PLAYING = new Error("level 1 plays");
+
+describe("a reveal that the wallet's node fails to send", () => {
+  /** A run waiting for its reveal whose wallet runs `send` at each reveal prompt; `run` is the
+   *  run onchain, which `send` may reveal. */
+  async function revealing(send: (run: OnchainRun) => void) {
+    const { store } = await freshStore();
+    const run: OnchainRun = { player: PLAYER, target: 400n };
+    const base = chainEnv(core, store, LEVELS, [run], { block: 420n, timestamp: 2_000 });
+    let prompts = 0;
+    const revealRun = method(async () => {
+      prompts += 1;
+      send(run);
+    });
+    const challenge = { ...base.contracts.challenge, revealRun };
+    const statuses: string[] = [];
+    const env: RunEnv = {
+      ...base,
+      contracts: { ...base.contracts, challenge } as unknown as RunEnv["contracts"],
+      view: { ...base.view, status: (text) => statuses.push(text) },
+      frame: async () => Promise.reject(PLAYING),
+    };
+    return { env, record: { ...revealedRun(core), reveal: undefined }, statuses, prompts: () => prompts };
+  }
+
+  it("is prompted again by itself, until the re-prompts run out", async () => {
+    const { env, record, prompts } = await revealing(() => {
+      throw walletNodeFailure();
+    });
+    await continueRun(env, record).catch(() => {});
+    expect(prompts()).toBe(1 + REPROMPT_WAITS_MS.length);
+  });
+
+  it("says that it asks the wallet again", async () => {
+    const { env, record, statuses } = await revealing(() => {
+      throw walletNodeFailure();
+    });
+    await continueRun(env, record).catch(() => {});
+    expect(statuses).toContain("Your wallet could not send the reveal (its network did not answer). Asking your wallet again…");
+  });
+
+  it("then fails with the RPC to set in the wallet", async () => {
+    const { env, record } = await revealing(() => {
+      throw walletNodeFailure();
+    });
+    await expect(continueRun(env, record)).rejects.toThrow(
+      "Your wallet's network kept failing to send the reveal. In your wallet, set Jiro-ikusu local chain's RPC to http://127.0.0.1:8545, then try again within the time shown.",
+    );
+  });
+
+  it("that landed after all plays the run without another prompt", async () => {
+    const { env, record, prompts } = await revealing((run) => {
+      run.revealedAt = 1_000n;
+      throw walletNodeFailure();
+    });
+    await expect(continueRun(env, record)).rejects.toBe(PLAYING);
+    expect(prompts()).toBe(1);
+  });
+});
+
+describe("a commit that the wallet's node fails to send", () => {
+  /** A closed run whose on-time deadline is `secondsLeft` s away on the page's clock, and whose
+   *  wallet's node fails every commit. */
+  async function committing(secondsLeft: number) {
+    const { store } = await freshStore();
+    const base = chainEnv(core, store, LEVELS, [{ player: PLAYER, target: 1n, revealedAt: 1_000n }], { block: 420n, timestamp: 1_100 });
+    let prompts = 0;
+    const commitRun = method(async () => {
+      prompts += 1;
+      throw walletNodeFailure();
+    });
+    const env: RunEnv = { ...base, contracts: { ...base.contracts, challenge: { ...base.contracts.challenge, commitRun } } as unknown as RunEnv["contracts"] };
+    // The page's clock is set against the chain's so that the run is on time until `secondsLeft` s from now.
+    const closed = closedRun(core, LEVELS);
+    const onTimeUntil = Number(runDeadline(core, closed, LEVELS) + 1n) * 1_000;
+    const record = { ...closed, reveal: { ...revealOf(closed), chainOffsetMs: onTimeUntil - env.now() - secondsLeft * 1_000 } };
+    return { env, record, prompts: () => prompts };
+  }
+
+  it("is prompted again by itself while the run is on time", async () => {
+    const { env, record, prompts } = await committing(100);
+    await continueRun(env, record).catch(() => {});
+    expect(prompts()).toBe(1 + REPROMPT_WAITS_MS.length);
+  });
+
+  it("is not prompted again past the run's on-time deadline", async () => {
+    const { env, record, prompts } = await committing(3);
+    await continueRun(env, record).catch(() => {});
+    expect(prompts()).toBe(2);
+  });
+
+  it("then fails with the RPC to set in the wallet", async () => {
+    const { env, record } = await committing(100);
+    await expect(continueRun(env, record)).rejects.toThrow(/^Your wallet's network kept failing to send the commit\. In your wallet, set /);
+  });
+});
+
+describe("a payment that the wallet's node failed to send", () => {
+  it("is not prompted again", async () => {
+    let prompts = 0;
+    const { env, season } = await purchaseEnv({
+      send: async () => {
+        prompts += 1;
+        throw walletNodeFailure();
+      },
+    });
+    await buyRun(env, season, PLAYER).catch(() => {});
+    expect(prompts).toBe(1);
+  });
+
+  it("is looked for onchain, then said to have paid nothing, with the RPC to set in the wallet", async () => {
+    const { env, season } = await purchaseEnv({ send: () => Promise.reject(walletNodeFailure()) });
+    await expect(buyRun(env, season, PLAYER)).rejects.toThrow(
+      "Your wallet's network failed to send the payment: nothing was paid. In your wallet, set Jiro-ikusu local chain's RPC to http://127.0.0.1:8545, then buy again.",
+    );
+  });
+
+  it("whose run the chain holds is the player's to play", async () => {
+    const { env, season } = await purchaseEnv({ send: () => Promise.reject(walletNodeFailure()), started: [1n] });
+    expect((await buyRun(env, season, PLAYER)).runId).toBe("1");
   });
 });

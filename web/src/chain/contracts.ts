@@ -19,7 +19,7 @@ import { type Challenge, type ChallengeEvents, connectChallenge } from "./bindin
 import { connectIArbSys, type IArbSys } from "./bindings/IArbSys";
 import { connectSeason, type Season, type SeasonEvents, type SeasonParams } from "./bindings/Season";
 import type { Deployment } from "./deployments";
-import { type Clock, readWithRetry, SYSTEM_CLOCK } from "./retry";
+import { type Clock, readWithRetry, SYSTEM_CLOCK, walletSendFailureOf } from "./retry";
 
 export interface Contracts {
   season: Season;
@@ -105,7 +105,7 @@ async function seenTransaction(reader: Provider, hash: string, deadline: number,
  * chain lapses within its read window of under two minutes. So a transaction goes to the wallet
  * with its gas limit, the wallet answers its hash, and the transaction is then followed on
  * `reader`, which its `wait()` reads too, the RPC's failures retried and told to `onRetry` (plan
- * M5.31).
+ * M5.31). The wallet's node failing to send is a WalletSendFailure (plan M5.37).
  */
 export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider, onRetry: (error: unknown) => void = () => {}, clock: Clock = SYSTEM_CLOCK): ContractRunner {
   const from = signer.address;
@@ -116,7 +116,12 @@ export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider, onR
     resolveName: (name) => reader.resolveName(name),
     sendTransaction: async (transaction) => {
       const gasLimit = transaction.gasLimit ?? gasLimitOf(await reader.estimateGas({ ...transaction, from }));
-      const hash = await signer.sendUncheckedTransaction({ ...transaction, gasLimit });
+      let hash: string;
+      try {
+        hash = await signer.sendUncheckedTransaction({ ...transaction, gasLimit });
+      } catch (error) {
+        throw walletSendFailureOf(error);
+      }
       return seenTransaction(reader, hash, clock.now() + TRANSACTION_SEEN_MS, onRetry, clock);
     },
   };

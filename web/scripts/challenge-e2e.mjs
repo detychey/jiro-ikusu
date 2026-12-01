@@ -118,6 +118,7 @@ async function e2e(load, options) {
   const { DEFAULT_BINDINGS, HeldKeys, controlsOf } = await load("/src/input.ts");
   const { journalEvents } = await load("/src/journal.ts");
   const { buyRun, continueRun, findLostRuns, paymentFound, runDeadline, unfinishedRuns } = await load("/src/run/flow.ts");
+  const { walletRpcOf } = await load("/src/run/failure.ts");
   const { noSeasonText } = await load("/src/run/season.ts");
   const { openRunStore, runKey } = await load("/src/run/store.ts");
   const { parseRunFile, replayRunFile, runFileOf } = await load("/src/run/runfile.ts");
@@ -194,6 +195,7 @@ async function e2e(load, options) {
       logChunkBlocks: logChunkBlocksOf(options.rpc),
       chainId: network.chainId,
       requireNetwork: (action) => requireNetwork(wallet, network, action),
+      walletRpc: walletRpcOf(network),
       now: () => clock.now,
       sleep: async (ms) => {
         const { endLevel } = state.plan ?? {};

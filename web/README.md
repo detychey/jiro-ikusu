@@ -243,7 +243,21 @@ run's status reads "The network is not answering, retrying…". A revert, the ch
 never retried, nor a prompt the player rejected. Before each prompt, the purchase, the reveal and
 the commit, the page asks the wallet its `eth_chainId` and sends nothing to a wallet on another
 chain: it says "Switch to Arbitrum Sepolia to commit run 7" and shows the wallet panel's switch.
-A failed step says plainly what happened and what to do next, with the raw error under a closed
+An error the wallet throws while it sends, when it is its own node failing to answer (MetaMask's
+-32603 "Internal JSON-RPC error", or its node's timeout, which ethers makes an `UNKNOWN_ERROR` as it
+would the page's RPC failing), becomes a `WalletSendFailure` (`walletSendFailureOf` in
+`src/chain/retry.ts`), which the reads never retry and which is never a rejection (4001) nor a
+transaction the page's RPC has not shown (`TransactionUnseen`) (plan M5.37). After one at the
+reveal or the commit, the page says "Your wallet could not send the reveal (its network did not
+answer). Asking your wallet again…" and opens the prompt again after 1, 2, then 3 s
+(`sendWithReprompts`), while the reveal window lasts, or the commit's on-time deadline, or
+`commitRun`'s bound for a run already late; before each, it reads the run onchain, and goes on
+without a prompt if an earlier send landed after all. Once they run out it says "Your wallet's
+network kept failing to send the reveal. In your wallet, set Arbitrum Sepolia's RPC to
+https://arbitrum-sepolia-rpc.publicnode.com, then try again within the time shown." (the
+network's backup RPC, or else its public RPC: `walletRpcOf` in `src/run/failure.ts`), with "Reveal
+run N now" as before. A payment is never prompted again: the page looks for it as below, and says
+that the wallet's network failed to send it when it finds none. A failed step says plainly what happened and what to do next, with the raw error under a closed
 "Technical details" (`src/run/failure.ts`, `showError` in `src/page.ts`).
 
 Every step is written to IndexedDB first (`src/run/store.ts`), and the level in play, its events
@@ -558,7 +572,7 @@ the phone projects only.
 | `src/chain/deployments.ts` | The newest generation of a deployment record, and the records the site was built with |
 | `src/chain/wallet.ts` | The injected wallet: connecting, the network check before each prompt and the switch, the signer, ETH amounts |
 | `src/chain/contracts.ts` | The contracts through the bindings: the newest season and whether it accepts runs, the player's runner, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
-| `src/chain/retry.ts` | Which errors are the RPC failing, and reads retried through them until a deadline |
+| `src/chain/retry.ts` | Which errors are the RPC failing, and reads retried through them until a deadline; a wallet's node failing to send, and its prompt opened again (M5.37) |
 | `src/chain/logs.ts` | `eth_getLogs` in chunks of blocks, and the first block at a timestamp |
 | `src/chain/players.ts` | A season's players from its events, with their games, tickets, prizes and claims |
 | `src/chain/calldata.ts` | A committed run's journals from its commit transaction, and its run file |

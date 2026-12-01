@@ -7,10 +7,13 @@ import { AbiCoder, type ContractRunner, Interface, makeError } from "ethers";
 import { describe, expect, it } from "vitest";
 import { CHALLENGE_ABI, connectChallenge } from "../src/chain/bindings/Challenge";
 import { ContractFailure, revertNameOf } from "../src/chain/contracts";
-import { RunFailure, stepFailure, unsentPurchaseFailure } from "../src/run/failure";
+import { ARBITRUM_SEPOLIA } from "../src/chain/networks";
+import { RunFailure, stepFailure, unsentPurchaseFailure, walletRpcOf } from "../src/run/failure";
 import { claimText, clockText, durationText, ticketText } from "../src/run/text";
 import { detectWallet, seasonCardText } from "../src/pages/landing";
 import { clockLine, countdownLine, levelEndDetail, nextText, resultText, storedRunText, ticketsLine } from "../src/pages/runView";
+
+const WALLET_RPC = walletRpcOf(ARBITRUM_SEPOLIA);
 
 describe("the run's texts", () => {
   it.each([
@@ -165,17 +168,17 @@ describe("a step the chain refuses, by its revert", () => {
   });
 
   it("says a reveal came too late", () => {
-    expect((stepFailure(refused("window lapsed"), "reveal", "5") as RunFailure).message).toBe(
+    expect((stepFailure(refused("window lapsed"), "reveal", "5", WALLET_RPC) as RunFailure).message).toBe(
       "Too late: run 5's reveal came after its window closed, about a minute after its purchase. Run 5 is lost, and its fee stays in the season's pot.",
     );
   });
 
   it("says a commit came too late", () => {
-    expect((stepFailure(refused("CommitTooLate"), "commit", "4") as RunFailure).message).toMatch(/^Too late: run 4's commit came after the last moment any run can commit/);
+    expect((stepFailure(refused("CommitTooLate"), "commit", "4", WALLET_RPC) as RunFailure).message).toMatch(/^Too late: run 4's commit came after the last moment any run can commit/);
   });
 
   it("says a run was revealed elsewhere", () => {
-    expect((stepFailure(refused("AlreadyRevealed"), "reveal", "2") as RunFailure).message).toBe("Run 2 is already revealed, from another tab or browser.");
+    expect((stepFailure(refused("AlreadyRevealed"), "reveal", "2", WALLET_RPC) as RunFailure).message).toBe("Run 2 is already revealed, from another tab or browser.");
   });
 
   it("says a season that accepts no runs took nothing", () => {
@@ -187,10 +190,10 @@ describe("a prompt the player cancels", () => {
   const rejected = makeError("user rejected action", "ACTION_REJECTED", { action: "sendTransaction", reason: "rejected" });
 
   it("at the reveal, says the run is paid and its fee is lost unless revealed in time", () => {
-    expect((stepFailure(rejected, "reveal", "2") as RunFailure).message).toBe("You cancelled the reveal. Run 2 is paid: reveal it within the time shown, or its fee is lost.");
+    expect((stepFailure(rejected, "reveal", "2", WALLET_RPC) as RunFailure).message).toBe("You cancelled the reveal. Run 2 is paid: reveal it within the time shown, or its fee is lost.");
   });
 
   it("at the commit, says to commit in time to stay on time", () => {
-    expect((stepFailure(rejected, "commit", "4") as RunFailure).message).toBe("You cancelled the commit. Commit run 4 within the time shown to keep it on time.");
+    expect((stepFailure(rejected, "commit", "4", WALLET_RPC) as RunFailure).message).toBe("You cancelled the commit. Commit run 4 within the time shown to keep it on time.");
   });
 });

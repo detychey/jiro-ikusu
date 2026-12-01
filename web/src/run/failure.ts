@@ -2,12 +2,14 @@
 // short and in the README's terms, with what to do next, and the raw error as its cause, which the
 // page shows under "Technical details". A rejection in the wallet, a network that does not answer,
 // a transaction the network has not shown, a wallet that cannot pay and the contract's refusal,
-// by the name of its revert, each have their message. No message gives an amount in wei or a time
+// by the name of its revert, each have their message; so does a wallet whose own node fails to
+// send, with the RPC to set in it instead (plan M5.37). No message gives an amount in wei or a time
 // in Unix seconds: the run clock beside it shows the time left.
 
 import { isError } from "ethers";
 import { ContractFailure, TransactionUnseen } from "../chain/contracts";
-import { wrapsRpcFailure } from "../chain/retry";
+import { type Network, publicRpcOf } from "../chain/networks";
+import { wrapsRpcFailure, wrapsWalletSendFailure } from "../chain/retry";
 import { WrongNetwork } from "../chain/wallet";
 import { causesOf } from "../errors";
 
@@ -38,6 +40,29 @@ function revertOf(error: unknown): string | undefined {
 
 const isUnseen = (error: unknown) => causesOf(error).some((cause) => cause instanceof TransactionUnseen);
 const isUnpaid = (error: unknown) => causesOf(error).some((cause) => isError(cause, "INSUFFICIENT_FUNDS"));
+
+/** The RPC that the page asks the player to set in the wallet when the wallet's own node keeps
+ *  failing to send (plan M5.37): the network's backup public RPC, or else its public RPC. */
+export interface WalletRpc {
+  chainName: string;
+  url: string;
+}
+
+export function walletRpcOf(network: Network): WalletRpc {
+  return { chainName: network.chainName, url: network.backupRpcUrl ?? publicRpcOf(network) };
+}
+
+const setWalletRpc = ({ chainName, url }: WalletRpc) => `In your wallet, set ${chainName}'s RPC to ${url}`;
+
+/** What the page shows while it asks the wallet again to send the `step` its node failed to send. */
+export function walletResendText(step: "reveal" | "commit"): string {
+  return `Your wallet could not send the ${step} (its network did not answer). Asking your wallet again…`;
+}
+
+/** A payment that the wallet's node failed to send, and that the page did not find onchain. */
+export function walletUnsentPaymentText(rpc: WalletRpc): string {
+  return `Your wallet's network failed to send the payment: nothing was paid. ${setWalletRpc(rpc)}, then buy again.`;
+}
 
 /** Why the chain refused a purchase, by its revert: nothing was paid. */
 const PURCHASE_REFUSALS: Record<string, string> = {
@@ -79,8 +104,9 @@ function stepRefusal(revert: string | undefined, step: "reveal" | "commit", runI
 }
 
 /** The reveal or the commit of run `runId` that failed with `error`, said plainly, with what to do
- *  next, the run clock showing the time left for it; any other error as it is. */
-export function stepFailure(error: unknown, step: "reveal" | "commit", runId: string): unknown {
+ *  next, the run clock showing the time left for it; any other error as it is. A wallet whose node
+ *  kept failing to send is told to use `walletRpc`. */
+export function stepFailure(error: unknown, step: "reveal" | "commit", runId: string, walletRpc: WalletRpc): unknown {
   if (error instanceof WrongNetwork || error instanceof RunFailure) return error;
   const what = `the ${step} of run ${runId}`;
   if (isRejection(error)) {
@@ -88,6 +114,9 @@ export function stepFailure(error: unknown, step: "reveal" | "commit", runId: st
     return new RunFailure(`You cancelled the commit. Commit run ${runId} within the time shown to keep it on time.`, error);
   }
   if (isUnseen(error)) return new RunFailure(`Your wallet sent ${what}, but the network has not shown it yet. Check again.`, error);
+  if (wrapsWalletSendFailure(error)) {
+    return new RunFailure(`Your wallet's network kept failing to send the ${step}. ${setWalletRpc(walletRpc)}, then try again within the time shown.`, error);
+  }
   if (wrapsRpcFailure(error)) {
     const done = step === "reveal" ? "revealed" : "committed";
     return new RunFailure(`The network did not answer, so run ${runId} is not ${done} yet. Try again within the time shown.`, error);
