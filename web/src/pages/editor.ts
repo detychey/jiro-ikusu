@@ -267,7 +267,7 @@ export function lineCells(from: Cell, to: Cell): Cell[] {
 
 /** For each boss, the cells its body may cover from its spawn rectangle and the body at its first
  *  spawn cell; then the minion spawns and the player start. */
-function overlay(level: Level): Rect[] {
+export function overlay(level: Level): Rect[] {
   const first = { size: level.bossSize, spawn: level.spawn };
   const bosses = hasSecondBoss(level) ? [first, level.secondBoss] : [first];
   return [

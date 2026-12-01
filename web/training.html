@@ -40,24 +40,44 @@
         </picture>
         <span class="visually-hidden">Jiro-ikusu <span lang="ja">ジロイクス</span> <span lang="zh-Hans">极络益克司</span></span>
       </h1>
-      <p>Training: cut the field away from the boss, and claim the level's target to clear it. The 16 levels score as a season scores them, and your bests stay in this browser. <a href="/">Challenge</a> · <a href="replay.html">Replay viewer</a> · <a href="editor.html">Level editor</a></p>
+      <p>Training: cut the field away from the boss, and claim the level's target to clear it. Practise the 16 Training levels, or the season's Challenge levels with the ticket a paid game would earn there. Your bests stay in this browser. <a href="/">Challenge</a> · <a href="replay.html">Replay viewer</a> · <a href="editor.html">Level editor</a></p>
     </section>
-    <main>
-      <section class="field">
-        <canvas id="field" tabindex="0" aria-label="Playing field"></canvas>
-        <div id="end" class="end" hidden>
-          <h2 id="end-title"></h2>
-          <p id="end-detail"></p>
-          <p id="end-score"></p>
-          <p class="hash">State hash <code id="end-hash"></code></p>
-          <div class="actions">
-            <button id="download" type="button">Download journal (.jrn)</button>
-            <button id="again" type="button">Play again</button>
+    <main id="training" class="training">
+      <section class="field" aria-label="Field">
+        <div class="screen">
+          <canvas id="field" tabindex="0" aria-label="Playing field"></canvas>
+          <div id="how-to" class="how-to" role="dialog" aria-labelledby="how-to-title" hidden>
+            <h2 id="how-to-title">How to play</h2>
+            <ol>
+              <li>Leave the border to cut: your trail is red.</li>
+              <li>Return to the border to claim the side without the boss.</li>
+              <li>The boss hits your trail, and minions walk the border.</li>
+              <li>Losing your last life scores 0.</li>
+            </ol>
+            <button id="how-to-close" type="button">Got it</button>
+          </div>
+          <p id="start-prompt" class="start-prompt" role="status" hidden><span class="keys-help">Press an arrow to start</span><span class="touch-help">Drag the stick to start</span></p>
+          <div id="end" class="end" hidden>
+            <h2 id="end-title"></h2>
+            <p id="end-detail"></p>
+            <p id="end-score"></p>
+            <div class="actions">
+              <button id="end-primary" type="button"></button>
+              <button id="end-again" class="secondary" type="button">Try again</button>
+              <button id="end-previous" class="secondary" type="button"></button>
+              <button id="end-next" class="secondary" type="button"></button>
+            </div>
+            <details class="end-details">
+              <summary>Details</summary>
+              <p class="hash">State hash <code id="end-hash"></code></p>
+              <button id="download" type="button">Download journal (.jrn)</button>
+            </details>
           </div>
         </div>
+        <p class="field-hint"><span class="keys-help">Arrows: move · leave the border to cut · return to claim</span><span class="touch-help">Stick: move · leave the border to cut · return to claim</span></p>
       </section>
       <div id="touch" class="touch" aria-hidden="true">
-        <div id="stick" class="stick"><div id="stick-ring"></div><div id="stick-knob"></div></div>
+        <div id="stick" class="stick"><span id="stick-label" class="stick-label">Drag to steer</span><div id="stick-ring"></div><div id="stick-knob"></div></div>
       </div>
       <aside class="side">
         <dl id="hud" class="hud">
@@ -67,16 +87,22 @@
         </dl>
         <form id="setup" class="setup">
           <label>Level <select id="level"></select></label>
-          <label>Level file <input id="level-file" type="file" accept=".bin,application/octet-stream" /></label>
           <button id="play" type="submit">Play</button>
+          <a id="back-to-editor" href="editor.html" hidden>Back to the editor</a>
+          <dl id="level-card" class="hud level-card" aria-label="The level"></dl>
+          <details class="more">
+            <summary>More</summary>
+            <label>Level file <input id="level-file" type="file" accept=".bin,application/octet-stream" /></label>
+          </details>
           <p id="setup-error" class="error" role="alert"></p>
         </form>
         <details class="controls">
           <summary>Controls</summary>
+          <button id="how-to-open" class="secondary" type="button">How to play</button>
           <p class="keys-help">Move with the arrow keys; a cut runs two cells a tick. A level ends when it is cleared, when its time runs out, or when its last life is lost, which scores zero.</p>
           <p id="layout-note" class="keys-help"></p>
           <div class="touch-help">
-            <p>Steer with the stick: put your thumb down anywhere in its square and drag; a cut runs two cells a tick. A keyboard still plays.</p>
+            <p>Steer with the stick: put your thumb down anywhere in the controls bar under the field and drag; a cut runs two cells a tick. A keyboard still plays.</p>
             <fieldset>
               <legend>Touch controls</legend>
               <label><input id="touch-on" type="radio" name="touch" value="on" /> On</label>
@@ -86,6 +112,7 @@
             <p id="touch-message" role="status"></p>
           </div>
           <table id="bindings"></table>
+          <button id="bindings-reset" class="secondary" type="button">Reset to arrows</button>
           <p id="bindings-message" role="status"></p>
         </details>
       </aside>

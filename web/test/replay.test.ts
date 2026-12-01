@@ -255,6 +255,6 @@ describe("replay links", () => {
   });
 
   it("names a level as people read it", () => {
-    expect(levelTitle("16-doom")).toBe("16 Doom");
+    expect(levelTitle("16-doom")).toBe("16 · Doom");
   });
 });

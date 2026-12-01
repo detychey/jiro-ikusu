@@ -17,6 +17,15 @@ export const RUN_LEVELS = 6;
 export const END_REASONS = ["Cleared", "Out of lives", "Time limit", "Work budget"] as const;
 export type EndReason = (typeof END_REASONS)[number];
 
+/** The end screen's title for each end reason (docs/STYLE_GUIDE.md §8). `END_REASONS` stay the
+ *  data values that the page's attributes and the tests read. */
+export const END_TITLES: Record<EndReason, string> = {
+  Cleared: "Cleared",
+  "Out of lives": "Out of lives",
+  "Time limit": "Time's up",
+  "Work budget": "Work budget",
+};
+
 interface Exports {
   memory: WebAssembly.Memory;
   input_ptr(): number;
