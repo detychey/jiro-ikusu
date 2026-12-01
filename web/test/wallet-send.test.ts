@@ -11,7 +11,7 @@ import { REPROMPT_WAITS_MS, sendWithReprompts, WalletSendFailure, wrapsRpcFailur
 import { isRejection, type RunFailure, stepFailure, walletResendText, walletRpcOf, walletUnsentPaymentText } from "../src/run/failure";
 
 const PLAYER = "0x0000000000000000000000000000000000000002";
-const TRANSACTION: TransactionRequest = { to: "0x0000000000000000000000000000000000000001", data: "0x", gasLimit: 100_000n };
+const TRANSACTION: TransactionRequest = { to: "0x0000000000000000000000000000000000000001", data: "0x", gasLimit: 100_000n, maxFeePerGas: 40_000_000n, maxPriorityFeePerGas: 0n };
 const HASH = `0x${"ab".repeat(32)}`;
 const WALLET_RPC = walletRpcOf(ARBITRUM_SEPOLIA);
 

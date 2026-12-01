@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Interface, JsonRpcProvider, JsonRpcSigner, makeError, toBeHex, type TransactionResponse } from "ethers";
+import { type Block, Interface, JsonRpcProvider, JsonRpcSigner, makeError, toBeHex, type TransactionResponse } from "ethers";
 import { SEASON_ABI, type SeasonParams } from "../src/chain/bindings/Season";
 import {
   acceptingSeason,
   chainErrorMessage,
   connectContracts,
+  feesOf,
   gasLimitOf,
   newestSeason,
   playerRunner,
@@ -419,6 +420,12 @@ describe("a player's gas limit", () => {
   });
 });
 
+describe("a player's fees", () => {
+  it("allow twice the base fee, with no tip", () => {
+    expect(feesOf(20_012_000n)).toEqual({ maxFeePerGas: 40_024_000n, maxPriorityFeePerGas: 0n });
+  });
+});
+
 describe("a player's runner", () => {
   const PLAYER = "0x0000000000000000000000000000000000000abc";
   const HASH = `0x${"ab".repeat(32)}`;
@@ -437,6 +444,7 @@ describe("a player's runner", () => {
     };
     signer.sendTransaction = async () => Promise.reject(new Error("the wallet's RPC is never asked for the transaction"));
     reader.estimateGas = async () => 21_000n;
+    reader.getBlock = async () => ({ baseFeePerGas: 20_012_000n }) as Block;
     let asked = 0;
     reader.getTransaction = async () => {
       const answer = shown[Math.min(asked++, shown.length - 1)] ?? null;
@@ -468,7 +476,20 @@ describe("a player's runner", () => {
   it("estimates the gas through the reader, then has the wallet send the transaction with that limit plus half", async () => {
     const { runner, sent } = runnerOf();
     await runner.sendTransaction?.({ to: PLAYER, data: "0x12" });
-    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 31_500n }]);
+    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 31_500n, maxFeePerGas: 40_024_000n, maxPriorityFeePerGas: 0n }]);
+  });
+
+  it("keeps the fee fields a transaction already has", async () => {
+    const { runner, sent } = runnerOf();
+    await runner.sendTransaction?.({ to: PLAYER, data: "0x12", gasLimit: 50_000n, maxFeePerGas: 7n });
+    expect(sent).toEqual([{ to: PLAYER, data: "0x12", gasLimit: 50_000n, maxFeePerGas: 7n }]);
+  });
+
+  it("refuses to send when the reader's latest block has no base fee", async () => {
+    const { runner, reader, sent } = runnerOf();
+    reader.getBlock = async () => null;
+    await expect(runner.sendTransaction?.({ to: PLAYER, data: "0x12" })).rejects.toThrow("the node returned no latest block with a base fee");
+    expect(sent).toEqual([]);
   });
 
   it("follows the sent transaction on the reader, whose wait() then reads the receipt (plan M5.31)", async () => {
