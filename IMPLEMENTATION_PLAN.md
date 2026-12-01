@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 96 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 97 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 31. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 32. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2158,6 +2158,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
 | M5.31 | Paid-run safety: retries, purchase recovery, resume after the season's end | M5.22 | L | Merge before testnet-1's end, 2026-12-03 18:01 UTC |
 | M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
+| M5.33 | Season's Ranking, the nav and the share text | M5.28, M5.31 | L | none |
 | M5.36 | Backup public RPC | M5.31 | M | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
@@ -2717,6 +2718,21 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass, with tests of the transport's keys and position, the run links, the short hash, the plain rules and their culprits, the open regions and the rail, undo and redo, the spawn drag and the URL fragment; `preview-files.mjs absent` and `brand/build.mjs --check` pass; the Playwright suite passes on chromium and chromium-phone, with the deep link, its loading message and its width, the keys, and the editor's URL round-trip through Training; the contract scripts' tests and the local-chain e2e pass; screenshots at 1280 × 800 and 390 × 844 of a real committed run; `ci.yml` and `pages.yml` are green.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
+
+#### M5.33 Season's Ranking, the nav and the share text
+
+- **Goal:** the season page ranks its players by the prize their tickets will earn, says so truthfully mid-season, and the site names it, navigates and shares as the owner decided.
+- **Why:** filed on 2026-12-01, from a UX review of the live site and the owner's decisions of that day. The page listed players by their first run with the tickets Season holds, 0 until runs settle, mostly in the 24 h after the end: mid-season it showed 0.0000 tickets for everyone and a "prize if it closed now" of 80 % of their fees. The owner: "I think it's worth renaming 'Season' by 'Season's Ranking' so it's obvious the player will see its ranking there". The countdown rewrote a `role="status"` region every second.
+- **Deliverables:**
+  - **The ranking** (`web/src/chain/ranking.ts`): each player's settled tickets, from Season, plus the tickets of their unsettled committed runs, replayed by the core from the commit transaction's input, counted only when the journals match the run's onchain commitment and the run committed on time (a late run, such as testnet-1's run 9, counts 0); the season's commits from the index's `commits/<Challenge>/<season>` when the players came from it, from `RunCommitted` logs otherwise; every read at the block Season's tallies were read at; README §8.4's prize (`prizeOf` in `web/src/run/season.ts`, Season.prizeOf's integers) with every scoring run counted as settled; replays cached by run and capped at 500 a reading, logged and said above it; once the season is closed or its settlement over, Season's own prizes;
+  - **The page** (`web/season.html`, `web/src/pages/season.ts`): "Season's Ranking" in the nav, the `<title>` and the `h1`, the URL unchanged; columns #, Player (short, the full address in `title` and on copy, "You" and "House bot" marked), Projected prize with its share of the fees paid, Tickets (projected · settled) and Games, under a caption, with `th scope="col"`, numbers right-aligned, and each row stacked as label and value lines below 512 px, the 560-px cap dropped; "Projected: every run with a ticket above 0 is settled by … Settled so far: N of M." and "Prizes depend on each game's tickets, not on rank: the ranking orders players by projected prize."; empty states; the phases' copy (open, ended, closable, closed) with times in the reader's zone and UTC and two-unit countdowns; the phase announced only when it changes and the time left outside the live region, on the About page too; "Close the season and open prizes" and "Collect your prize (≈ …)", with the wallet prompt of decision 5;
+  - **The nav and the footer** of every `web/*.html`: Challenge · Training · Season's Ranking · How it works · Feedback; Replay and Editor on the footer's Tools line, which `web/src/chain/footer.ts` keeps;
+  - **The share text** of every page but Training: "…where every Challenge run that scores is proven onchain.";
+  - README §8.2 and the About page: "Prizes depend on no ranking: there is no best run and no qualification. The Season's Ranking page orders players by projected prize, for display only."; `docs/STYLE_GUIDE.md` §8 (nav, footer), §11 (the trust line, claim and collect, page names, times) and §16's share line.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): pages and reads only. It changes neither `core/` nor `levels/`, the hidden-page policy, the frame-gap bound nor the run timing.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of the projected ranking (settled and replayed tickets, a late run, journals that do not match, another season's run, the order, the cache, the cap), the chain's and the index's commits, `prizeOf` against README §8.4's examples, the phases' copy, the phase clock's announcements, times and countdowns, the rows and their marks, and the nav, Tools line and share text of every page; `preview-files.mjs absent` and the brand check pass; the Playwright suite passes on chromium and chromium-phone, with a spec of the ranking on a stubbed chain and index; the contract scripts' tests and the local-chain e2e pass; screenshots at 1280 and 390 px with season 1's data from the public RPC; `ci.yml` is green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `node brand/build.mjs --check`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`, `indexing`. **README:** §8.2's wording (the owner's decision of 2026-12-01). **Needs user:** none.
 
 #### M5.36 Backup public RPC
 
