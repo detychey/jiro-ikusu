@@ -6,8 +6,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { IDBFactory } from "fake-indexeddb";
 import type { Contracts } from "../src/chain/contracts";
 import { LOG_CHUNK_BLOCKS } from "../src/chain/logs";
+import { LOCAL } from "../src/chain/networks";
 import { type Core, fromHex, hex } from "../src/core";
 import { type Control, DEFAULT_BINDINGS, HeldKeys } from "../src/input";
+import { walletRpcOf } from "../src/run/failure";
 import type { RunEnv } from "../src/run/flow";
 import { closeLevel, type PlayEnv, type PlayState, playLevels, runLevels } from "../src/run/play";
 import { openRunStore, type RunRecord, type RunStore } from "../src/run/store";
@@ -129,6 +131,7 @@ export function runEnv(core: Core, store: RunStore, levels: Uint8Array[], contra
       margin: () => {},
     },
     requireNetwork: async () => {},
+    walletRpc: walletRpcOf(LOCAL),
   };
 }
 

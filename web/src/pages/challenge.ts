@@ -39,7 +39,7 @@ import { CONTROLS, HeldKeys, loadBindings } from "../input";
 import { clearError, downloadJson, element, exclusive, fitField, linkFeedback, loadCore, pending, showError, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
 import { isOnTime } from "../run/deadline";
-import { isRejection, RunFailure } from "../run/failure";
+import { isRejection, RunFailure, walletRpcOf } from "../run/failure";
 import {
   buyRun,
   continueRun,
@@ -243,6 +243,7 @@ export function mount(): void {
       logChunkBlocks: logChunkBlocksOf(publicRpcOf(network)),
       chainId: network.chainId,
       requireNetwork: (needed) => requireNetwork(injected, network, needed),
+      walletRpc: walletRpcOf(network),
       now,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       frame: () => new Promise((resolve) => requestAnimationFrame(() => resolve())),

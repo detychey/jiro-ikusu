@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 99 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 100 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 34. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 35. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2163,6 +2163,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.34 | Training teaches the game and practises Challenge; play cues | M5.31 | L | Play Training on the preview, on a desktop and a phone, and approve the copy |
 | M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
 | M5.36 | Backup public RPC | M5.31 | M | none |
+| M5.37 | Wallet send failures: name them and re-prompt | M5.32, M5.36 | M | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2800,6 +2801,20 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the failover on a fake transport, single and batched (the primary down sends to the backup, a revert does not fail over, the primary is used again after the cool-down) and of the Worker's (a call, a batch and a whole cron step through the backup); `preview-files.mjs absent` passes; the Playwright suite passes on chromium and chromium-phone; the contract scripts' tests and the local-chain e2e pass; `ci.yml` is green.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
 - **Skills:** `frontend-ux`, `indexing`. **README:** none. **Needs user:** none.
+
+#### M5.37 Wallet send failures: name them and re-prompt
+
+- **Goal:** a reveal or a commit that the wallet's own node fails to send is asked of the wallet again by the page, and a failure that persists names the wallet's network and the RPC to set in it.
+- **Why:** filed on 2026-12-01, testnet-1 being open. The owner, on MetaMask and Arbitrum Sepolia: during run 13's reveal, with 52 s left, the page said "The network did not answer, so run 13 is not revealed yet. Try again within the time shown.", and "Reveal run 13 now" took many clicks to go through; the commit did the same. None of the failed attempts reached the chain: the wallet's nonces show only the transactions that succeeded. `stepFailure` gave that message for any error that `wrapsRpcFailure` counts, and ethers makes a wallet's -32603 "Internal JSON-RPC error", or its node's timeout, at `eth_sendTransaction` an `UNKNOWN_ERROR`, which `isRpcFailure` counts as it does the page's RPC failing. The page's reads already retry until the step's deadline (M5.31); the wallet's node failing to send is out of the page's reach, but the page can ask the wallet again.
+- **Deliverables:**
+  - `web/src/chain/retry.ts`: `WalletSendFailure`, which `playerRunner` makes of what `sendUncheckedTransaction` throws when `isRpcFailure` counts it; a rejection (4001) never is one, and `TransactionUnseen` is unchanged; `wrapsRpcFailure` false for it, so that no read retries it; `sendWithReprompts`, which opens the prompt again after 1, 2, then 3 s while the wait ends before the step's deadline, reading the run onchain before each and going on without a prompt when an earlier send landed, and never after a rejection;
+  - `web/src/run/flow.ts`: the reveal re-prompted until its read window closes, the commit until its on-time deadline, or `commitRun`'s bound for a run already late, with "Your wallet could not send the reveal (its network did not answer). Asking your wallet again…"; `RunEnv.walletRpc`;
+  - `web/src/run/failure.ts`: once the re-prompts run out, "Your wallet's network kept failing to send the reveal. In your wallet, set Arbitrum Sepolia's RPC to https://arbitrum-sepolia-rpc.publicnode.com, then try again within the time shown." (`walletRpcOf`: the network's backup RPC of M5.36, or else its public RPC), the raw error under "Technical details", and "Reveal run N now" or "Commit run N now" as before; at Buy, no new prompt, M5.31's purchase recovery, and, when it finds no payment, "Your wallet's network failed to send the payment: nothing was paid. In your wallet, set … then buy again.";
+  - unit tests; `docs/TESTNET.md` §6, `web/README.md`.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): client error handling only. It changes neither `core/` nor `levels/`, the hidden-page policy, the frame-gap bound, `TRANSITION_MS` nor the deadline math, so it may merge while testnet-1 is open.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of the classification (a wallet's -32603, a wallet's timeout, a rejection, the page's RPC failing, `TransactionUnseen`) and of the re-prompts (they stop at a rejection and at the step's deadline, and skip the prompt when the run is already revealed onchain), and of the reveal, the commit and the purchase through the run flow; `preview-files.mjs absent` passes; the Playwright suite passes on chromium and chromium-phone; the local-chain e2e passes, every case of `ci.yml`'s loop; the reviewers' run-flow harness, with a wallet whose send fails N times then succeeds, shows the clicks needed on `main` and none on the branch; `ci.yml` is green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
 ## 11. Decision schedule
 

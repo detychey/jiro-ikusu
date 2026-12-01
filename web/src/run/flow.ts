@@ -6,7 +6,8 @@
 // gas estimates through the RPC's failures until its deadline, checks the wallet's network just
 // before its prompt, and fails with a plain message (plan M5.31). The page is told the run clock
 // of each step, counts down before level 1, and asks before committing a run already late (plan
-// M5.32).
+// M5.32). A reveal or a commit that the wallet's own node failed to send is prompted again while
+// the step's time remains, unless the chain shows it landed after all (plan M5.37).
 
 import type { Provider } from "ethers";
 import type { SeasonParams } from "../chain/bindings/Season";
@@ -22,12 +23,23 @@ import {
   TransactionUnseen,
 } from "../chain/contracts";
 import { eventLogs } from "../chain/logs";
-import { readWithRetry, wrapsRpcFailure } from "../chain/retry";
+import { readWithRetry, sendWithReprompts, wrapsRpcFailure, wrapsWalletSendFailure } from "../chain/retry";
 import { formatEth } from "../chain/wallet";
 import { type Core, fromHex, hex, RUN_LEVELS } from "../core";
 import { causesOf } from "../errors";
 import { deadlineOf, latestCommitOf, MAX_PLAY_SECONDS } from "./deadline";
-import { commitTooLate, isRefusal, isRejection, revealTooLate, RunFailure, stepFailure, unsentPurchaseFailure } from "./failure";
+import {
+  commitTooLate,
+  isRefusal,
+  isRejection,
+  revealTooLate,
+  RunFailure,
+  stepFailure,
+  unsentPurchaseFailure,
+  walletResendText,
+  type WalletRpc,
+  walletUnsentPaymentText,
+} from "./failure";
 import { closedTicksOf, type PlayEnv, playLevels, type PlayView, revealOf, runLevels } from "./play";
 import { checkSeason, noSeasonText } from "./season";
 import { type PendingPurchase, purchaseKey, type RunRecord, runKey } from "./store";
@@ -91,6 +103,8 @@ export interface RunEnv extends PlayEnv {
   /** Throws WrongNetwork unless the wallet is on the page's network, which `action` needs: just
    *  before each prompt (plan M5.31). */
   requireNetwork(action: string): Promise<void>;
+  /** The RPC to set in the wallet when its own node keeps failing to send (plan M5.37). */
+  walletRpc: WalletRpc;
 }
 
 /** The season accepting runs is not the one the player was shown. */
@@ -198,7 +212,7 @@ async function recoverPurchase(env: RunEnv, purchase: PendingPurchase, failure: 
   if (checked !== purchase) await env.store.putPurchase(checked);
   env.view.status("Checking whether your payment went through…");
   const run = await paidRun(env, checked);
-  if (run === undefined) throw new RunFailure(NO_PAYMENT, failure);
+  if (run === undefined) throw new RunFailure(wrapsWalletSendFailure(failure) ? walletUnsentPaymentText(env.walletRpc) : NO_PAYMENT, failure);
   env.view.status(paymentFound(run));
   return run;
 }
@@ -261,17 +275,17 @@ async function storedOrAdopted(env: RunEnv, purchase: PendingPurchase, runId: bi
 export async function continueRun(env: RunEnv, record: RunRecord): Promise<RunRecord> {
   if (record.commit !== undefined || record.forfeited !== undefined) return record;
   if (record.reveal === undefined) {
-    await plainly(reveal(env, record), "reveal", record);
+    await plainly(env, reveal(env, record), "reveal", record);
     if (record.forfeited !== undefined) return record;
-    await plainly(storeReveal(env, record), "commit", record);
+    await plainly(env, storeReveal(env, record), "commit", record);
   }
-  if (await plainly(forfeitIfCommitClosed(env, record), "commit", record)) return record;
+  if (await plainly(env, forfeitIfCommitClosed(env, record), "commit", record)) return record;
   if (record.journals.length < RUN_LEVELS) {
     if (record.journals.length === 0 && record.live === undefined) await getReady(env);
     await playLevels(env, record);
   }
-  if (await plainly(forfeitIfCommitClosed(env, record), "commit", record)) return record;
-  return plainly(commit(env, record), "commit", record);
+  if (await plainly(env, forfeitIfCommitClosed(env, record), "commit", record)) return record;
+  return plainly(env, commit(env, record), "commit", record);
 }
 
 /** The "Get ready" countdown before level 1, a second at a time (plan M5.32, decision 11). */
@@ -291,11 +305,11 @@ async function forfeit(env: RunEnv, record: RunRecord, reason: string): Promise<
 }
 
 /** `work`'s result, or its failure said plainly as one of `step` of `record`'s run. */
-async function plainly<T>(work: Promise<T>, step: "reveal" | "commit", record: RunRecord): Promise<T> {
+async function plainly<T>(env: RunEnv, work: Promise<T>, step: "reveal" | "commit", record: RunRecord): Promise<T> {
   try {
     return await work;
   } catch (error) {
-    throw stepFailure(error, step, record.runId);
+    throw stepFailure(error, step, record.runId, env.walletRpc);
   }
 }
 
@@ -343,8 +357,9 @@ export function blockTimeOf(block: bigint, now: BlockAt, since: BlockAt): number
 
 /** Polls the entropy source until the run's entropy block exists, then reveals the run at once,
  *  unless it is revealed already or its reveal lapsed. Its reads are retried until its reveal
- *  window would have closed had it been bought now. The run clock counts down to the entropy
- *  block, then to the window's close (plan M5.32). */
+ *  window would have closed had it been bought now, and the wallet is asked again while the window
+ *  is open (plan M5.37). The run clock counts down to the entropy block, then to the window's close
+ *  (plan M5.32). */
 async function reveal(env: RunEnv, record: RunRecord): Promise<void> {
   const { contracts, view } = env;
   const runId = BigInt(record.runId);
@@ -362,16 +377,24 @@ async function reveal(env: RunEnv, record: RunRecord): Promise<void> {
     view.status("Waiting for the draw (10–20 s)…");
     await env.sleep(REVEAL_POLL_MS);
   }
-  view.clock({ phase: "reveal", until: blockTimeOf(target + readWindow, await blockAt(env, read), first) });
+  const windowCloses = blockTimeOf(target + readWindow, await blockAt(env, read), first);
+  view.clock({ phase: "reveal", until: windowCloses });
   view.status("Step 2 of 3 · Preparing the reveal…");
   try {
-    await revealRun(contracts, runId, {
-      read,
-      beforePrompt: async () => {
-        await env.requireNetwork(`reveal run ${runId}`);
-        view.status("Step 2 of 3 · Confirm the reveal (gas only). It draws your six levels and starts the run's clock.");
-      },
-    });
+    await sendWithReprompts(
+      () =>
+        revealRun(contracts, runId, {
+          read,
+          beforePrompt: async () => {
+            await env.requireNetwork(`reveal run ${runId}`);
+            view.status("Step 2 of 3 · Confirm the reveal (gas only). It draws your six levels and starts the run's clock.");
+          },
+        }),
+      async () => (await read(() => contracts.challenge.runs(runId))).revealedAt !== 0n,
+      windowCloses,
+      () => view.status(walletResendText("reveal")),
+      env,
+    );
   } catch (error) {
     // A reveal that reached the chain after the window closed reverts with no reason on its receipt.
     if (isRefusal(error) && (await read(() => entropyState(contracts, runId))) === "lapsed") {
@@ -404,16 +427,20 @@ export function runDeadline(core: Core, record: RunRecord, levels: readonly Uint
 }
 
 /** One commitRun with the six journals; the commitment onchain must be the core's of them. A
- *  commit of other journals, by another tab or browser, leaves the run forfeited here. */
+ *  commit of other journals, by another tab or browser, leaves the run forfeited here. The wallet
+ *  is asked again until the run's on-time deadline, or commitRun's bound for a run already late
+ *  (plan M5.37). */
 async function commit(env: RunEnv, record: RunRecord): Promise<RunRecord> {
   const { contracts, core, view } = env;
   const runId = BigInt(record.runId);
   const deadline = runDeadline(core, record, env.levels);
   const { chainOffsetMs } = revealOf(record);
-  const read = readingUntil(env, commitBoundMs(record));
+  const bound = commitBoundMs(record);
+  const read = readingUntil(env, bound);
   const late = () => BigInt(Math.floor((env.now() + chainOffsetMs) / 1000)) > deadline;
   // On time while block.timestamp ≤ deadline: until the second after it begins.
-  view.clock({ phase: "commit", until: Number(deadline + 1n) * 1000 - chainOffsetMs });
+  const onTimeUntil = Number(deadline + 1n) * 1000 - chainOffsetMs;
+  view.clock({ phase: "commit", until: onTimeUntil });
   view.status("Step 3 of 3 · Preparing the commit…");
   let transaction: string | undefined;
   if ((await read(() => contracts.challenge.runs(runId))).committedAt === 0n) {
@@ -423,14 +450,21 @@ async function commit(env: RunEnv, record: RunRecord): Promise<RunRecord> {
       return record;
     }
     try {
-      const committed = await commitRun(contracts, runId, record.journals, {
-        read,
-        beforePrompt: async () => {
-          await env.requireNetwork(`commit run ${runId}`);
-          view.status("Step 3 of 3 · Confirm the commit. It publishes your six games.");
-        },
-      });
-      transaction = committed.transaction;
+      const committed = await sendWithReprompts(
+        () =>
+          commitRun(contracts, runId, record.journals, {
+            read,
+            beforePrompt: async () => {
+              await env.requireNetwork(`commit run ${runId}`);
+              view.status("Step 3 of 3 · Confirm the commit. It publishes your six games.");
+            },
+          }),
+        async () => (await read(() => contracts.challenge.runs(runId))).committedAt !== 0n,
+        late() ? bound : Math.min(onTimeUntil, bound),
+        () => view.status(walletResendText("commit")),
+        env,
+      );
+      transaction = committed?.transaction;
     } catch (error) {
       // A commit that reached the chain past commitRun's bound reverts with no reason on its receipt.
       if (isRefusal(error) && BigInt(await read(() => chainTime(env.provider))) > latestCommitOf(BigInt(revealOf(record).revealedAt), BigInt(record.commitSlack))) {
