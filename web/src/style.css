@@ -132,11 +132,23 @@ button:is(#download, #bindings button, #resume, #stop, #run-file, #settle-file, 
 .controls table { border-collapse: collapse; }
 .wallet { max-width: 480px; }
 .wallet p { margin: 0; overflow-wrap: anywhere; }
-/* The season's players' table: 560 px and its padding at most, so that beside the 360-px side column the
-   row ends at the 960-px content width; it scrolls sideways in its panel beyond. */
+/* A table's panel beside the side column, such as the probe's log: 560 px and its padding at most, so
+   that the row ends at the 960-px content width; it scrolls sideways in its panel beyond. */
 main > .wallet { flex: 1 1 480px; min-width: 0; max-width: 560px; overflow-x: auto; }
 main > .wallet:has(> .outcome:empty) { display: none; }
 main > .wallet tbody td { white-space: nowrap; }
+/* The Season's Ranking (plan M5.33): as wide as the row leaves it; numbers right-aligned under their
+   headers; below 512 px each player stacks as label and value lines. */
+main:has(> #ranking) { max-width: 960px; }
+#ranking { max-width: none; }
+#ranking tbody td:not(:nth-child(2)) { white-space: normal; }
+#ranking p { margin-top: 8px; }
+#ranking caption { margin-bottom: 8px; text-align: left; font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#ranking th { padding: 4px 8px 4px 0; text-align: left; font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); vertical-align: bottom; }
+#ranking :is(th, td):not(:nth-child(2)) { text-align: right; font-variant-numeric: tabular-nums; }
+#ranking td:first-child { color: var(--text); }
+#ranking .tag { font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--player); }
+#ranking tr.you td { color: var(--player); }
 
 /* An outcome table's row names are labels, but for Challenge's last row, the run's score alone. */
 label, .hud dt, footer dt, .outcome thead td, :is(#outcome, #run-outcomes) td:first-child:not(:only-child) {
@@ -217,6 +229,8 @@ footer {
 }
 footer dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 footer dd { margin: 0; overflow-wrap: anywhere; }
+footer .tools { margin: 0 0 16px; }
+footer .tools a[aria-current="page"] { color: var(--player); }
 
 /* A section's h2 follows the ロ mark: a 12-px square ringed in claim, 8 px before its text. */
 section > h2 {
@@ -262,6 +276,32 @@ section > h2::before {
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 .funding li + li { margin-top: 8px; }
 .funding .muted { color: var(--muted); font-size: 14px; line-height: 20px; }
+
+/* The replay viewer and the level editor (plan M5.35): under the field, as wide as it, the replay's
+   transport bar and the editor's legend; the replay's sources, collapsed to one line once a
+   recording loads; and what the referee saw. */
+:is(.replay-view, .editor-view) { display: flex; flex-direction: column; gap: 8px; }
+.under-field { display: flex; flex-direction: column; gap: 4px; contain: inline-size; line-height: 24px; }
+.transport .actions { justify-content: flex-start; align-items: center; }
+.transport .speed { flex-direction: row; align-items: center; gap: 8px; margin-bottom: var(--cell); }
+.under-field p, .hint, .status { margin: 0; color: var(--muted); font: 14px/20px var(--font-ui); }
+.position { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 14px/20px var(--font-ui); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { display: block; padding: 2px; background: var(--field); outline: 1px solid var(--line); }
+.swatch > span { display: block; width: 12px; height: 12px; }
+.sources { display: flex; flex-direction: column; gap: 16px; }
+#run-levels { justify-content: flex-start; }
+#run-levels button { min-width: 40px; padding: 12px 0; }
+.loaded p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.loaded button { margin: 0; }
+.advanced { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.advanced > button { align-self: flex-start; }
+.referee p, .referee dd { overflow-wrap: anywhere; }
+/* At scale 1 the field is 240 px wide: what is under it then takes the row's width. */
+@media (width < 512px) {
+  .under-field { contain: none; }
+}
 
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }
@@ -438,6 +478,11 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
 @media (width < 512px) {
   footer dl { grid-template-columns: 1fr; }
   footer dd + dt { margin-top: 8px; }
+  #ranking thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #ranking :is(table, caption, tbody, tr, td) { display: block; }
+  #ranking tr + tr { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #ranking tbody td { display: flex; justify-content: space-between; gap: 16px; padding: 0; white-space: normal; text-align: right; }
+  #ranking tbody td::before { content: attr(data-label); flex: 0 1 auto; text-align: left; font: 600 12px/20px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 }
 @media (width >= 512px) {
   .banner img { width: 480px; height: 120px; }

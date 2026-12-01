@@ -28,7 +28,7 @@ Training, `training.html`, takes optional query parameters:
 - `level`: a level name from the picker, `paid/` before the name for a Challenge level (`paid/10-maze`);
 - `nonce`: a 32-byte run nonce in hex (by default each Training run draws a random one);
 - `autoplay`: start at once, without pressing Play or waiting for the first direction;
-- `hex`: a level's bytes in hex, played as "Edited level" (the level editor's Play button sets it).
+- `hex`: a level's bytes in hex, played as "Edited level" (the level editor's Play button sets it), with a "Back to the editor" link to `editor.html#hex=…`, the same level.
 
 The canvas exposes `data-state-hash`, `data-ticks-used` and, once the level has ended,
 `data-end-reason`, for the smoke test.
@@ -89,16 +89,22 @@ viewer replays.
 ## Replay viewer
 
 `replay.html` (plan M2.3) watches and audits a journal: load a journal, from a file such as
-Training's download or from hex, or a game vector with its `.trace` file. A journal alone is
-enough for a level the site ships: its header names the level by id (README §6.3), which the
-viewer finds among Training's levels. One of the 16 replays with the weight Training scores it
-with, a test level at 10,000 bp, its claim as its score. For another level, give it from a file
-or from hex; a weight given replaces the level's. Choosing one source clears the others, so the
-page never replays an input left over from earlier. The core replays them as the
-referee does and gives the Outcome; a journal the core rejects shows its error code. Play,
-pause and step move through the ticks, and the slider seeks, which plays the journal again from
-tick 0. Each tick shows its state hash and the inputs held, and a vector's trace is compared tick
-for tick, with the first tick that differs.
+Training's download or from hex, or a game vector with its `.trace` file, under "Advanced". A
+journal alone is enough for a level the site ships: its header names the level by id (README §6.3),
+which the viewer finds among Training's levels. One of the 16 replays with the weight Training
+scores it with, a test level at 10,000 bp, its claim as its score. For another level, give it from
+a file or from hex; a weight given replaces the level's. Choosing one source clears the others, so
+the page never replays an input left over from earlier. The core replays them as the referee does
+and gives the Outcome; a journal the core rejects shows its error code.
+
+Once a recording loads, the sources collapse to one line ("Run 2 · level 1 of 6 · Change") and
+a transport bar sits under the field (plan M5.35): Play and Pause, Step back and Step, speeds of
+0.5× to 8×, and a slider labelled in seconds and ticks. Keys: Space plays or pauses, ← and → step a
+tick, a second with Shift, and Home and End go to the ends. A step back or a seek plays the journal
+again from tick 0, which takes a few milliseconds. The HUD shows the claim, the lives and the time,
+with Training's capture effects, which start again from the tick a seek lands on; the Outcome
+opens under "Result" at the end, or on demand; and "State hash and inputs" gives each tick's state
+hash and inputs, and a vector's trace compared tick for tick, with the first tick that differs.
 
 A committed Challenge run loads by its run id (plan M5.3): the viewer reads the run's journals
 from its commit transaction (README §7.2, P5) through the public RPC of the network
@@ -108,7 +114,11 @@ The transaction is the one whose `RunCommitted` log names the run, among the blo
 call in its own, where the viewer finds it by its selector and run id; otherwise it looks in the
 transaction's `debug_traceTransaction` trace, or says the run needs an RPC that serves traces.
 The journals are kept only if their run commitment is the one `Challenge` stored. The run's
-levels come from its draw, and its weights from its season; the viewer replays the level chosen.
+levels come from its draw, and its weights from its season; the viewer replays the level chosen,
+from its six level buttons, which load directly, or from a link: `replay.html?run=2&level=1`
+loads at once, and the address follows the level shown. A panel says what the referee saw: the six
+journals hash to the run's commitment on `Challenge`, the commit transaction on the explorer, and
+the level's name and draw slot, the rules version and the game's ticket (README §8.4).
 
 ## Level editor
 
@@ -121,6 +131,18 @@ cell, which no source writes, is not imported. The editor has no format of its o
 drawn here has the same bytes and `level_id` as its source compiled by the level tool. After
 every change the core validates the bytes and shows the first rule they break, with its code.
 It imports and exports `.bin` files and hex, and Play opens the game on the edited level.
+
+Plan M5.35: a broken rule is said plainly, with what fixes it ("The field is cut in two: open a gap
+in the wall."), the core's code in its title, and its culprit marked on the field: the regions a
+wall cuts off shaded in white, or a boss's spawn area, a minion spawn or the player's start
+ringed in it. A first minion gets a move period of 2 and a respawn delay of 60, those of 05
+Comb, and the last one removed sets both back to 0, as rules 30 and 31 ask. The level lives in the
+page's address, `editor.html#hex=…`, after every change, so that a reload, or Back from Training
+after Play, finds it again. Edits undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y), a stroke or a
+drag at a time; "Start from" loads one of the 16 levels; "Move a boss's spawn area" drags it on the
+field, its body kept off the border; New, Start from and an import ask first once the level is
+edited. A legend names the field's colors, and on a touch screen the page says it is best on a
+desktop.
 
 ## Challenge
 
@@ -363,6 +385,19 @@ are generated from the ABIs of `contracts/abi/` (plan M4.3), and CI checks them 
 node web/scripts/bindings.mjs        # after scripts/contracts/abi.sh changed contracts/abi/
 ```
 
+The pages read a network through its public RPC, and Arbitrum Sepolia also through a backup,
+PublicNode's `https://arbitrum-sepolia-rpc.publicnode.com` (plan M5.36; chain id, CORS for any
+origin, batches and `eth_getLogs` over 10,000 blocks checked on 2026-12-01). `readOnlyProvider`
+in `src/chain/networks.ts` returns a `FailoverProvider`, a `JsonRpcProvider` whose `_send` fails
+over request by request, so every caller, `send` included, is unchanged. A request that fails on
+the public RPC as the retries count it (`isRpcFailure`: no answer, a timeout or an HTTP error,
+429 at once rather than after ethers' throttle), and the calls of an ethers batch that it answers
+with a node's failure (`isNodeFailureAnswer` in `indexer/rpc.ts`, which the season index's Worker
+shares: -32005, or -32603 naming a timeout or a rate) or not at all, go to the backup with the same payload; the other calls of the
+batch keep the public RPC's answers. A revert, an error with revert data, is the chain's answer and
+never fails over. After a failure the backup goes first for 60 s (`BACKUP_PREFERRED_MS`), then the
+public RPC again. The backup is never in `rpcUrls`, which `wallet_addEthereumChain` sends a wallet.
+
 `web/scripts/chain-smoke.mjs` runs the module on a local chain: it loads `src/chain/` through
 Vite, connects a wallet backed by one of the node's unlocked accounts, finds the season accepting
 runs, and calls `startRun` for it with its number and fee:
@@ -464,8 +499,8 @@ the phone projects only.
 | `src/shipped.ts` | The levels the site ships: the 16 of `levels/*.bin`, by name in index order, with their calibration weights, their paid copies, Training's two test levels, and a level's title ("10 · Maze") |
 | `src/render.ts` | The 240 × 240 field at an integer scale, redrawing only the changed cells |
 | `src/pages/training.ts` | The game page, Training: level picker with the Challenge levels, starting field and level card, "How to play", start prompt, HUD, end screen, score or ticket and local bests, journal download, bindings and touch panel |
-| `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison and the page |
-| `src/pages/editor.ts` | The level editor: painting, fields, live validation, import, export and Play |
+| `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison, the transport bar and its keys, run links and the page |
+| `src/pages/editor.ts` | The level editor: painting, fields, live validation said plainly with its culprit, undo and redo, the level in the URL, import, export and Play |
 | `src/level.ts` | The editor's model of a level, its cells and fields, which the core encodes and decodes |
 | `src/page.ts` | What the pages share: elements by id, loading the engine, the field's size, the HUD, error messages with their technical details, claims in percent |
 | `src/journal.ts` | The level id a journal's header names, and the events of a journal the core has accepted |
@@ -482,7 +517,7 @@ the phone projects only.
 | `src/run/store.ts` | The runs, and the purchases whose run the page has not seen, in IndexedDB |
 | `src/run/runfile.ts` | The run file v1 of `docs/VERIFICATION.md`: writing, reading and replaying it |
 | `src/run/score.ts` | A run's score, ticks, clears and tickets, whether it scores, and the cheapest-first order of settlement |
-| `src/chain/networks.ts` | The networks the app plays on, with what a wallet needs to add them, the page's network, and a read-only provider |
+| `src/chain/networks.ts` | The networks the app plays on, with what a wallet needs to add them, the page's network, and a read-only provider that fails over to the backup RPC |
 | `src/chain/deployments.ts` | The newest generation of a deployment record, and the records the site was built with |
 | `src/chain/wallet.ts` | The injected wallet: connecting, the network check before each prompt and the switch, the signer, ETH amounts |
 | `src/chain/contracts.ts` | The contracts through the bindings: the newest season and whether it accepts runs, the player's runner, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
@@ -505,13 +540,14 @@ the phone projects only.
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
 | `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
 | `public/challenge.html` | The Challenge page's old URL, forwarded to the root with its query |
-| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
+| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, the backup RPC's failover, single and batched, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |
 | `test/drive.ts` | Plays a level through the page's session on a fake clock, with the controls of a journal or a script, or any input source |
 | `test/fingers.ts` | Synthetic pointer events on the touch controls |
 | `test/vectors.mjs` | The wasm parity runner of M1.11 (plain Node), with the checks of `src/vectors.mjs` |
 | `test/difffuzz.mjs` | The wasm side of M1.13's differential fuzzing: M1.10's random cases against native's Outcomes and trace digests (Node, with `ethers` for keccak256) |
 | `test/wasm.mjs` | The jiro-wasm loader of the two Node runners |
+| `e2e/replay.spec.ts`, `e2e/editor.spec.ts` | Playwright: a link to a committed run's level, on a public RPC stubbed from `e2e/fixtures/run-2-arbitrum-sepolia.json` (run 2's reads, recorded read-only on 2026-12-01), the loading message, the referee's panel at the page's width, the transport's keys; the editor's level through a reload and Back from Training, its plain message, undo and redo, and a first minion |
 | `scripts/bindings.mjs` | Generates `src/chain/bindings/` from `contracts/abi/` |
 | `scripts/preview-files.mjs` | Checks that `dist/` has the preview pages (`present`), or none of them and no vector file (`absent`) |
 | `scripts/chain-smoke.mjs` | `startRun` through `src/chain/` on a local chain |

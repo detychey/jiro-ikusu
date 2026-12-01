@@ -27,10 +27,8 @@
       <nav>
         <a href="/">Challenge</a>
         <a href="training.html" aria-current="page">Training</a>
-        <a href="season.html">Season</a>
-        <a href="replay.html">Replay</a>
-        <a href="editor.html">Editor</a>
-        <a href="about.html">About</a>
+        <a href="season.html">Season's Ranking</a>
+        <a href="about.html">How it works</a>
         <a href="feedback.html">Feedback</a>
       </nav>
     </header>
@@ -90,6 +88,7 @@
         <form id="setup" class="setup">
           <label>Level <select id="level"></select></label>
           <button id="play" type="submit">Play</button>
+          <a id="back-to-editor" href="editor.html" hidden>Back to the editor</a>
           <dl id="level-card" class="hud level-card" aria-label="The level"></dl>
           <details class="more">
             <summary>More</summary>
@@ -118,6 +117,9 @@
         </details>
       </aside>
     </main>
+    <footer id="footer">
+      <p class="tools">Tools: <a href="replay.html">Replay</a> · <a href="editor.html">Editor</a></p>
+    </footer>
     <script type="module">
       import { mount } from "/src/pages/training.ts";
       mount();

@@ -9,12 +9,12 @@
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="preload" href="/fonts/jiro-pixel-12.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta name="description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every Challenge run that scores is proven onchain." />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="About Jiro-ikusu" />
-    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every ranked Challenge run is verified onchain." />
+    <meta property="og:description" content="Draw the line. Claim the field. A territory-capture arcade game in the browser, where every Challenge run that scores is proven onchain." />
     <meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -27,10 +27,8 @@
       <nav>
         <a href="/">Challenge</a>
         <a href="training.html">Training</a>
-        <a href="season.html">Season</a>
-        <a href="replay.html">Replay</a>
-        <a href="editor.html">Editor</a>
-        <a href="about.html" aria-current="page">About</a>
+        <a href="season.html">Season's Ranking</a>
+        <a href="about.html" aria-current="page">How it works</a>
         <a href="feedback.html">Feedback</a>
       </nav>
     </header>
@@ -43,7 +41,7 @@
       <aside class="side">
         <section class="wallet" aria-labelledby="season-title">
           <h2 id="season-title">This season</h2>
-          <p id="season-status" role="status"></p>
+          <p><span id="season-status" role="status"></span><span id="season-left"></span></p>
           <dl id="season-facts" class="hud"></dl>
           <p id="season-error" class="error" role="alert"></p>
         </section>
@@ -84,7 +82,7 @@
 
         <section aria-labelledby="payouts">
           <h2 id="payouts">Payouts</h2>
-          <p>Every paid game of the season shares the season's pot. There is no ranking, no best run and no qualification.</p>
+          <p>Every paid game of the season shares the season's pot. Prizes depend on no ranking: there is no best run and no qualification. The <a href="season.html">Season's Ranking</a> page orders players by projected prize, for display only.</p>
           <ul>
             <li><strong>The pot</strong> is the season's run fees less the rake, fees × r rounded down, which goes to the treasury. The rake r is a season parameter, at most 20 % in the contract. Nothing rolls over, and no other money joins the pot.</li>
             <li><strong>The games</strong>, G, are 6 per run bought, whatever happens to the run. <strong>The tickets</strong>, W, are the sum of the tickets of the runs settled on time. The season's average ticket is w̄ = W / G.</li>
@@ -93,9 +91,9 @@
             </li>
             <li>While w̄ is at least 1 − r, that is the plain pot, shared by tickets: (1 − r) × f × w / w̄. Below it, the prize runs in a straight line from f × (1 − r − w̄) / (1 − w̄) for a game of ticket 0 up to f for a perfect game.</li>
             <li><strong>Always:</strong> the prizes add up to the pot, so the average game gets back (1 − r) × f. No game earns more than its fee, none earns less than 0, and with a rake above 0 a higher ticket earns more. So a bot that plays perfectly gets back at most its fee, and earns nothing by playing from many wallets.</li>
-            <li><strong>Your prize</strong> is the sum of your games' prizes, computed in whole wei and rounded down once; the rounding dust, at most a wei per player, stays in the contract. <code>Season.prizeOf</code> reads it from the sums as they stand, and the <a href="season.html">Season page</a> shows it.</li>
+            <li><strong>Your prize</strong> is the sum of your games' prizes, computed in whole wei and rounded down once; the rounding dust, at most a wei per player, stays in the contract. <code>Season.prizeOf</code> reads it from the sums as they stand. The <a href="season.html">Season's Ranking</a> page shows it, and, while runs still settle, projects it as if every run with a ticket above 0 were settled.</li>
             <li><strong>A run that is unsettled, lapsed or late</strong> counts in G with tickets of 0. A run whose six tickets are all 0 is never settled: its games earn the same either way.</li>
-            <li><strong>Claiming.</strong> Once the season has closed, <code>claim</code> pays you your prize, once, on the Season page. Prizes do not expire.</li>
+            <li><strong>Collecting.</strong> Once the season has closed, collect your prize on the Season's Ranking page: the contract's <code>claim</code> pays it to you, once. Prizes never expire.</li>
           </ul>
         </section>
 
@@ -106,7 +104,7 @@
             <li><strong>The chain picks the seed,</strong> after you pay, and the seed keeps steering the bosses through each level, so no two runs share a game: inputs can be neither copied from another run nor prepared in advance.</li>
             <li><strong>Every journal is public.</strong> The commit publishes them, so anyone can replay any committed run for free, on the <a href="replay.html">Replay page</a>.</li>
             <li><strong>Settlement</strong> submits the run's six levels, its six journals and a proof. <code>Challenge</code> checks that the journals are the ones committed, that the levels are the season's, and that the referee's outcomes are this run's, then records the run: its tickets if it committed on time, none if it was late. Anyone may settle a run, and its prize always goes to the run's player. Settlement stays open until the season's end plus its grace.</li>
-            <li><strong>Who settles.</strong> On testnet, the operator settles every run with a ticket above 0, from the chain's data: you send nothing after the commit. You may also prove and settle your own run with its run file, from the Season page.</li>
+            <li><strong>Who settles.</strong> On testnet, the operator settles every run with a ticket above 0, from the chain's data: you send nothing after the commit. You may also prove and settle your own run with its run file, from the Season's Ranking page.</li>
             <li><strong>The house bot.</strong> On testnet, the operator's bot plays one run a day from a published address, which the <a href="https://github.com/detychey/jiro-ikusu/blob/main/docs/TESTNET.md">tester guide</a> lists. Its games share the pot like any other, and, as no game earns more than its fee, it cannot get back more than it paid. Testnet seasons count as unpaid: in a season paid in real ETH, the operator promises that its bot does not play.</li>
           </ul>
         </section>
@@ -135,13 +133,15 @@
             <li><strong>Runs.</strong> The season sells runs from its open until its end, its length later. A run bought before the end can still be revealed and committed.</li>
             <li><strong>Settlement</strong> continues until the end plus the grace.</li>
             <li><strong>Close.</strong> After that, anyone may close the season, which fixes the rake and the pot. The rake then goes to the treasury.</li>
-            <li><strong>Claim</strong> your prize on the <a href="season.html">Season page</a>.</li>
+            <li><strong>Collect</strong> your prize on the <a href="season.html">Season's Ranking</a> page.</li>
           </ol>
           <p>Between two seasons, a person reviews the paid levels from the replays of every committed journal, and may replace at most one of them. A question or a problem: <a href="feedback.html">send feedback</a> from this site, or <a href="https://github.com/detychey/jiro-ikusu/issues">open an issue on GitHub</a>.</p>
         </section>
       </article>
     </main>
-    <footer id="footer"></footer>
+    <footer id="footer">
+      <p class="tools">Tools: <a href="replay.html">Replay</a> · <a href="editor.html">Editor</a></p>
+    </footer>
     <script type="module">
       import { mount } from "/src/pages/about.ts";
       mount();

@@ -72,6 +72,22 @@ export function tracedCommitRunCalls(contracts: ChallengeOf, challenge: string, 
   return calls;
 }
 
+/** Whether `journals` are six journals whose run commitment is `commitment`, the one Challenge stored. */
+export function matchesCommitment(core: Core, journals: readonly string[], commitment: string): boolean {
+  return journals.length === RUN_LEVELS && hex(core.runCommitment(journals.map(fromHex))) === commitment.toLowerCase();
+}
+
+/** The run file of run `runId`, revealed with `runNonce`, whose `journals` were committed: its levels
+ *  are those its draw picks among `levels`, the season's 16 in slot order. */
+export function committedRunFile(
+  core: Core,
+  levels: readonly Uint8Array[],
+  { chainId, challenge, runId, runNonce, journals }: { chainId: number; challenge: string; runId: bigint; runNonce: string; journals: string[] },
+): RunFile {
+  const drawSlots = core.draw(fromHex(runNonce));
+  return { version: RUN_FILE_VERSION, chainId, challenge, runId: String(runId), runNonce, levels: drawSlots.map((slot) => hex(levels[slot] as Uint8Array)), drawSlots, journals };
+}
+
 export interface ReadOptions {
   /** The block of a season's open, where the deployment records it: no run of the season is older. */
   openBlockOf?: (season: bigint) => number | undefined;
@@ -95,8 +111,7 @@ export async function committedJournals(
   const run = await challenge.runs(runId);
   if (run.committedAt === 0n) throw new Error(`run ${runId} is not committed`);
   const address = await challenge.getAddress();
-  const matches = (journals: string[]): boolean =>
-    journals.length === RUN_LEVELS && hex(core.runCommitment(journals.map(fromHex))) === run.commitment.toLowerCase();
+  const matches = (journals: string[]): boolean => matchesCommitment(core, journals, run.commitment);
   const sourceOf = (to: string | null): JournalSource =>
     to !== null && getAddress(to) === getAddress(address) ? "its commitRun call" : "a commitRun call embedded in it";
 
@@ -149,16 +164,12 @@ export async function committedRun(
   const run = await contracts.challenge.runs(runId);
   const params = await contracts.season.paramsOf(run.season);
   checkSeason(core.rulesVersion, levels.map((level) => hex(core.levelId(level))), params);
-  const drawSlots = core.draw(fromHex(run.runNonce));
-  const file: RunFile = {
-    version: RUN_FILE_VERSION,
+  const file = committedRunFile(core, levels, {
     chainId: Number((await provider.getNetwork()).chainId),
     challenge: await contracts.challenge.getAddress(),
-    runId: String(runId),
+    runId,
     runNonce: run.runNonce,
-    levels: drawSlots.map((slot) => hex(levels[slot] as Uint8Array)),
-    drawSlots,
     journals: committed.journals,
-  };
+  });
   return { ...committed, file, weightsBp: params.weightsBp.map(Number) };
 }

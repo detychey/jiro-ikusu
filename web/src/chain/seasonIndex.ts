@@ -9,6 +9,7 @@
 import { getAddress, type Provider } from "ethers";
 import type { IndexedRun, IndexedSeason, IndexHead } from "../../indexer/api";
 import type { IndexedCommit } from "./calldata";
+import type { CommitOf } from "./ranking";
 import type { Contracts } from "./contracts";
 import { checkedPlayerRows, GAMES_PER_RUN, type PlayerRow, seasonPlayers } from "./players";
 
@@ -87,6 +88,10 @@ export interface PlayersRead {
   rows: PlayerRow[];
   /** Where the rows came from, for the page to say. */
   source: string;
+  /** The block at which Season's tallies and prizes were read: the index's head, or the chain's latest. */
+  blockTag: number;
+  /** Whether the rows came from the index, so that the season's commits may come from it too. */
+  fromIndex: boolean;
 }
 
 /**
@@ -101,14 +106,38 @@ export async function seasonPlayersIndexFirst(
   chain: { latest: number; openBlock?: number },
   index: SeasonIndex | undefined,
 ): Promise<PlayersRead> {
-  if (index === undefined) return { rows: await seasonPlayers(contracts, provider, number, chain), source: "Players read from the chain's logs." };
+  const fromChain = async (source: string): Promise<PlayersRead> => ({
+    rows: await seasonPlayers(contracts, provider, number, chain),
+    source,
+    blockTag: chain.latest,
+    fromIndex: false,
+  });
+  if (index === undefined) return fromChain("Players read from the chain's logs.");
   try {
     const { rows, head } = await indexedSeasonPlayers(contracts, provider, index, number);
-    return { rows, source: `Players from the season index at block ${head.blockNumber}, checked against Season's games and tickets there.` };
+    return {
+      rows,
+      source: `Players from the season index at block ${head.blockNumber}, checked against Season's games and tickets there.`,
+      blockTag: head.blockNumber,
+      fromIndex: true,
+    };
   } catch (error) {
-    const reason = error instanceof IndexError ? `the season index ${error.message}` : `the season index could not be checked (${error instanceof Error ? error.message : String(error)})`;
-    return { rows: await seasonPlayers(contracts, provider, number, chain), source: `Players read from the chain's logs: ${reason}.` };
+    return fromChain(`Players read from the chain's logs: ${indexFailure(error)}.`);
   }
+}
+
+/** Why the index was passed over, for the page to say. */
+export function indexFailure(error: unknown): string {
+  return error instanceof IndexError ? `the season index ${error.message}` : `the season index could not be checked (${error instanceof Error ? error.message : String(error)})`;
+}
+
+/** Season `number`'s committed runs of the Challenge at `challenge`, each with its commit
+ *  transaction, as the index holds them: unchecked until their journals match the commitment. */
+export async function indexedCommits(index: SeasonIndex, challenge: string, number: bigint): Promise<CommitOf[]> {
+  const { runs } = await readIndex<{ runs: IndexedRun[] }>(index, `commits/${challenge}/${number}`);
+  return runs.flatMap(({ runId, committed }) =>
+    committed === undefined ? [] : [{ runId: BigInt(runId), transaction: committed.transaction, to: committed.to, input: committed.input }],
+  );
 }
 
 /** Run `runId`'s commit transaction as the index holds it; undefined if the index holds no commit of it yet. */

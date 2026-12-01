@@ -77,6 +77,12 @@ test.describe("on a desktop", () => {
     await expect(page.locator("#end-primary")).toHaveText("Next level: Open field");
   });
 
+  test("a level from the editor links back to the editor with the same level", async ({ page }) => {
+    const level = JSON.parse(readFileSync(new URL("vectors/format/level-open-field.json", repo), "utf8")).input as string;
+    await open(page, `?hex=${level}`);
+    await expect(page.getByRole("link", { name: "Back to the editor" })).toHaveAttribute("href", `editor.html#hex=${level.replace(/^0x/, "")}`);
+  });
+
   test("rebinding refuses Tab, cancels on Escape, and says the new key", async ({ page }) => {
     await open(page);
     await page.locator(".controls summary").click();

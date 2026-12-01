@@ -331,7 +331,10 @@ export function mount(): void {
       others.push({ key: name, name, group: "other", level, levelId: hex(core.levelId(level)), weightBp: undefined });
     };
     const edited = params.get("hex");
-    if (edited !== null) other(EDITED_LEVEL, edited);
+    if (edited !== null) {
+      other(EDITED_LEVEL, edited);
+      showBackToEditor(edited);
+    }
     for (const [name, input] of TEST_LEVELS) other(name, input);
     const listed: [Group, Choice[]][] = [
       ["training", scored("training", trainingLevels(core, calibration, await shippedLevels()))],
@@ -351,6 +354,14 @@ export function mount(): void {
     showBests();
     const asked = edited !== null ? EDITED_LEVEL : params.get("level");
     if (asked !== null && choices.has(asked)) levelSelect.value = asked;
+  }
+
+  /** Links back to the level editor with the edited level, which it reads from its URL's
+   *  fragment, `editor.html#hex=…`. */
+  function showBackToEditor(edited: string): void {
+    const link = element<HTMLAnchorElement>("back-to-editor");
+    link.href = `editor.html#hex=${edited.replace(/^0x/, "")}`;
+    link.hidden = false;
   }
 
   /** The key of a scored choice's best under the current scoring: its score's, or for a

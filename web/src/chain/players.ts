@@ -1,12 +1,21 @@
 // A season's players from the chain (plan M5.3, M5.15): Challenge's RunStarted events for the
 // players and the runs each bought, Season's tally of each player's games and tickets and the
 // prize of their games under the v1 payout (README §8.4), and Season's Claimed events for what
-// each claimed. There is no ranking: players are listed by prize, the highest first. The season
-// index (seasonIndex.ts, plan M5.28) gives the same runs and claims, checked the same way.
+// each claimed. The Season's Ranking orders them by projected prize (ranking.ts), for display
+// only: prizes depend on no ranking. The season index (seasonIndex.ts, plan M5.28) gives the same
+// runs and claims, checked the same way.
 
 import { getAddress, type Provider } from "ethers";
 import type { Contracts } from "./contracts";
 import { eventLogs, firstBlockAt, LOG_CHUNK_BLOCKS } from "./logs";
+
+/** The house bots' addresses by chain id, published in docs/TESTNET.md (README §7.4, D22). */
+export const HOUSE_BOTS: Readonly<Record<number, string>> = { 421614: "0x534379c3CB4119601811eCFE89DDd50bb4dF11B6" };
+
+/** An address as the ranking shows it: "0xAC9b…875e". */
+export function shortAddress(address: string): string {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
 
 /** The games of a run (README §8.2). */
 export const GAMES_PER_RUN = 6n;
