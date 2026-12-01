@@ -71,7 +71,7 @@ describe("a log", () => {
 });
 
 describe("the configuration", () => {
-  const vars = { NETWORK: "arbitrum-sepolia", RPC_URL: "https://sepolia-rollup.arbitrum.io/rpc", START_BLOCK: "1", CONFIRMATIONS: "64", CHUNK_BLOCKS: "10000", MAX_CHUNKS_PER_STEP: "10" };
+  const vars = { NETWORK: "arbitrum-sepolia", RPC_URL: "https://sepolia-rollup.arbitrum.io/rpc", BACKUP_RPC_URL: "https://arbitrum-sepolia-rpc.publicnode.com", START_BLOCK: "1", CONFIRMATIONS: "64", CHUNK_BLOCKS: "10000", MAX_CHUNKS_PER_STEP: "10" };
 
   it("indexes every generation of the network's deployment record", () => {
     expect(indexerConfig(vars).generations).toEqual(arbitrumSepolia.generations.map(({ Season, Challenge }) => ({ season: Season.toLowerCase(), challenge: Challenge.toLowerCase() })));
@@ -79,6 +79,14 @@ describe("the configuration", () => {
 
   it("refuses a var that is not a positive integer", () => {
     expect(() => indexerConfig({ ...vars, CONFIRMATIONS: "0" })).toThrow('the Worker\'s var CONFIRMATIONS is "0", not a positive integer');
+  });
+
+  it("reads the backup RPC from its var", () => {
+    expect(indexerConfig(vars).backupRpcUrl).toBe("https://arbitrum-sepolia-rpc.publicnode.com");
+  });
+
+  it("refuses a backup RPC that is not an http(s) URL", () => {
+    expect(() => indexerConfig({ ...vars, BACKUP_RPC_URL: "" })).toThrow("the Worker's var BACKUP_RPC_URL is not an http(s) URL");
   });
 
   it("refuses a record of another network", () => {
