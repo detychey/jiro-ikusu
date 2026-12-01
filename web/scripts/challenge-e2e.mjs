@@ -595,7 +595,7 @@ async function e2e(load, options) {
       () => fail(`the page bought a run in season ${accepting.number} after it ended`),
       (error) => error.message,
     );
-    if (!message.startsWith(`season ${accepting.number + 1n} accepts runs now`)) fail(`buying in the ended season failed otherwise: ${message}`);
+    if (!message.startsWith(`The season changed: season ${accepting.number + 1n} accepts runs now`)) fail(`buying in the ended season failed otherwise: ${message}`);
     log(`the page refuses to buy in season ${accepting.number}, which it showed: ${message}`);
     const sent = await contracts.challenge.startRun(accepting.number, { value: accepting.runFee, gasLimit: 500_000n });
     const failure = await sent.wait().then(
