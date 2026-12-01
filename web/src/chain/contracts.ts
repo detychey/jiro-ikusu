@@ -55,6 +55,17 @@ export function connectContracts(deployment: Deployment, runner: ContractRunner)
   };
 }
 
+/**
+ * The gas limit a player's transaction is sent with: its estimate plus half. On Arbitrum part of
+ * the gas pays for posting the calldata to Ethereum, and that part follows Ethereum's gas price, so
+ * an exact estimate can be too low by the time the player confirms, and the wallet's node then
+ * refuses the transaction (testnet-1, run 9's commit came 345 s late after such refusals).
+ * Arbitrum charges the gas used, not the limit, so the margin costs nothing.
+ */
+export function gasLimitOf(estimate: bigint): bigint {
+  return (estimate * 3n) / 2n;
+}
+
 /** How long a transaction the wallet sent may take to show on the page's RPC (plan M5.31). */
 export const TRANSACTION_SEEN_MS = 60_000;
 /** How often the page asks its RPC for a transaction the wallet sent. */
@@ -103,7 +114,7 @@ export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider, onR
     estimateGas: (transaction) => reader.estimateGas({ ...transaction, from }),
     resolveName: (name) => reader.resolveName(name),
     sendTransaction: async (transaction) => {
-      const gasLimit = transaction.gasLimit ?? (await reader.estimateGas({ ...transaction, from }));
+      const gasLimit = transaction.gasLimit ?? gasLimitOf(await reader.estimateGas({ ...transaction, from }));
       const hash = await signer.sendUncheckedTransaction({ ...transaction, gasLimit });
       return seenTransaction(reader, hash, clock.now() + TRANSACTION_SEEN_MS, onRetry, clock);
     },
@@ -196,7 +207,7 @@ async function prompted(
 ): Promise<ContractTransactionReceipt> {
   let gasLimit: bigint;
   try {
-    gasLimit = await read(estimate);
+    gasLimit = gasLimitOf(await read(estimate));
   } catch (error) {
     throw failed(label, error, contracts);
   }

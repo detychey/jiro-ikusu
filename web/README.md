@@ -162,7 +162,8 @@ Buy back (`KeyboardGate` in `src/pages/guards.ts`). `e2e/challenge.spec.ts` chec
 The page reads the chain through the network's public RPC, each request given 8 s and a receipt
 polled every second (`readOnlyProvider`, `src/chain/networks.ts`), and the wallet only signs and
 sends (`playerRunner`, `src/chain/contracts.ts`): it is sent each transaction with its gas limit,
-estimated on the page's RPC, answers its hash, and the page follows the transaction on its own
+estimated on the page's RPC plus half (`gasLimitOf`: on Arbitrum the calldata's Ethereum cost follows
+Ethereum's gas price, and Arbitrum charges only the gas used), answers its hash, and the page follows the transaction on its own
 RPC, which `wait()` reads too. Every read and gas estimate of the run flow is retried through the
 RPC's failures (`isRpcFailure` in `src/chain/retry.ts`: a call or estimate with no revert data,
 which is what ethers makes of any JSON-RPC error there, a server error, a timeout, an error ethers
