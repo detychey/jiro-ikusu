@@ -76,16 +76,22 @@ the end screen offers the journal, which the replay viewer replays.
 ## Replay viewer
 
 `replay.html` (plan M2.3) watches and audits a journal: load a journal, from a file such as
-Training's download or from hex, or a game vector with its `.trace` file. A journal alone is
-enough for a level the site ships: its header names the level by id (README §6.3), which the
-viewer finds among Training's levels. One of the 16 replays with the weight Training scores it
-with, a test level at 10,000 bp, its claim as its score. For another level, give it from a file
-or from hex; a weight given replaces the level's. Choosing one source clears the others, so the
-page never replays an input left over from earlier. The core replays them as the
-referee does and gives the Outcome; a journal the core rejects shows its error code. Play,
-pause and step move through the ticks, and the slider seeks, which plays the journal again from
-tick 0. Each tick shows its state hash and the inputs held, and a vector's trace is compared tick
-for tick, with the first tick that differs.
+Training's download or from hex, or a game vector with its `.trace` file, under "Advanced". A
+journal alone is enough for a level the site ships: its header names the level by id (README §6.3),
+which the viewer finds among Training's levels. One of the 16 replays with the weight Training
+scores it with, a test level at 10,000 bp, its claim as its score. For another level, give it from
+a file or from hex; a weight given replaces the level's. Choosing one source clears the others, so
+the page never replays an input left over from earlier. The core replays them as the referee does
+and gives the Outcome; a journal the core rejects shows its error code.
+
+Once a recording loads, the sources collapse to one line ("Run 2 · level 1 of 6 · Change") and
+a transport bar sits under the field (plan M5.35): Play and Pause, Step back and Step, speeds of
+0.5× to 8×, and a slider labelled in seconds and ticks. Keys: Space plays or pauses, ← and → step a
+tick, a second with Shift, and Home and End go to the ends. A step back or a seek plays the journal
+again from tick 0, which takes a few milliseconds. The HUD shows the claim, the lives and the time,
+with Training's capture effects, which start again from the tick a seek lands on; the Outcome
+opens under "Result" at the end, or on demand; and "State hash and inputs" gives each tick's state
+hash and inputs, and a vector's trace compared tick for tick, with the first tick that differs.
 
 A committed Challenge run loads by its run id (plan M5.3): the viewer reads the run's journals
 from its commit transaction (README §7.2, P5) through the public RPC of the network
@@ -95,7 +101,11 @@ The transaction is the one whose `RunCommitted` log names the run, among the blo
 call in its own, where the viewer finds it by its selector and run id; otherwise it looks in the
 transaction's `debug_traceTransaction` trace, or says the run needs an RPC that serves traces.
 The journals are kept only if their run commitment is the one `Challenge` stored. The run's
-levels come from its draw, and its weights from its season; the viewer replays the level chosen.
+levels come from its draw, and its weights from its season; the viewer replays the level chosen,
+from its six level buttons, which load directly, or from a link: `replay.html?run=2&level=1`
+loads at once, and the address follows the level shown. A panel says what the referee saw: the six
+journals hash to the run's commitment on `Challenge`, the commit transaction on the explorer, and
+the level's name and draw slot, the rules version and the game's ticket (README §8.4).
 
 ## Level editor
 
@@ -108,6 +118,18 @@ cell, which no source writes, is not imported. The editor has no format of its o
 drawn here has the same bytes and `level_id` as its source compiled by the level tool. After
 every change the core validates the bytes and shows the first rule they break, with its code.
 It imports and exports `.bin` files and hex, and Play opens the game on the edited level.
+
+Plan M5.35: a broken rule is said plainly, with what fixes it ("The field is cut in two: open a gap
+in the wall."), the core's code in its title, and its culprit marked on the field: the regions a
+wall cuts off shaded in white, or a boss's spawn area, a minion spawn or the player's start
+ringed in it. A first minion gets a move period of 2 and a respawn delay of 60, those of 05
+Comb, and the last one removed sets both back to 0, as rules 30 and 31 ask. The level lives in the
+page's address, `editor.html#hex=…`, after every change, so that a reload, or Back from Training
+after Play, finds it again. Edits undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y), a stroke or a
+drag at a time; "Start from" loads one of the 16 levels; "Move a boss's spawn area" drags it on the
+field, its body kept off the border; New, Start from and an import ask first once the level is
+edited. A legend names the field's colors, and on a touch screen the page says it is best on a
+desktop.
 
 ## Challenge
 
@@ -462,8 +484,8 @@ the phone projects only.
 | `src/shipped.ts` | The levels the site ships: the 16 of `levels/*.bin`, by name in index order, with their calibration weights, and Training's two test levels |
 | `src/render.ts` | The 240 × 240 field at an integer scale, redrawing only the changed cells |
 | `src/pages/training.ts` | The game page, Training: level picker, HUD, end screen, score and local bests, journal download, bindings and touch panel |
-| `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison and the page |
-| `src/pages/editor.ts` | The level editor: painting, fields, live validation, import, export and Play |
+| `src/pages/replay.ts` | The replay viewer: the view of a replayed journal, the trace comparison, the transport bar and its keys, run links and the page |
+| `src/pages/editor.ts` | The level editor: painting, fields, live validation said plainly with its culprit, undo and redo, the level in the URL, import, export and Play |
 | `src/level.ts` | The editor's model of a level, its cells and fields, which the core encodes and decodes |
 | `src/page.ts` | What the pages share: elements by id, loading the engine, the field's size, the HUD, error messages with their technical details, claims in percent |
 | `src/journal.ts` | The level id a journal's header names, and the events of a journal the core has accepted |
@@ -510,6 +532,7 @@ the phone projects only.
 | `test/vectors.mjs` | The wasm parity runner of M1.11 (plain Node), with the checks of `src/vectors.mjs` |
 | `test/difffuzz.mjs` | The wasm side of M1.13's differential fuzzing: M1.10's random cases against native's Outcomes and trace digests (Node, with `ethers` for keccak256) |
 | `test/wasm.mjs` | The jiro-wasm loader of the two Node runners |
+| `e2e/replay.spec.ts`, `e2e/editor.spec.ts` | Playwright: a link to a committed run's level, on a public RPC stubbed from `e2e/fixtures/run-2-arbitrum-sepolia.json` (run 2's reads, recorded read-only on 2026-12-01), the loading message, the referee's panel at the page's width, the transport's keys; the editor's level through a reload and Back from Training, its plain message, undo and redo, and a first minion |
 | `scripts/bindings.mjs` | Generates `src/chain/bindings/` from `contracts/abi/` |
 | `scripts/preview-files.mjs` | Checks that `dist/` has the preview pages (`present`), or none of them and no vector file (`absent`) |
 | `scripts/chain-smoke.mjs` | `startRun` through `src/chain/` on a local chain |

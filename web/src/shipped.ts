@@ -48,6 +48,14 @@ export function paidLevels(): Promise<[string, Uint8Array][]> {
   return fetchLevels(PAID_LEVELS);
 }
 
+/** A level's name as people read it: "01-open" is "01 Open". */
+export function levelTitle(name: string): string {
+  return name
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 /** The scoring of a calibration file (README §8.4): its rules version, and the level ids and
  *  weights of the 16 levels in index order. */
 export interface Calibration {

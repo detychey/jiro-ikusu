@@ -59,7 +59,7 @@ Five directions were drawn up: Claimed Chrome (chrome cell letters over an attra
 | field | `#000000` | `EMPTY`, open field: the ground of hero art, the canvas, the field plate | White on it 21:1 |
 | claim | `#2850FF` | `CLAIMED` land, border and rail. Art: frame, land, a band of the capitals, counters, tiles. UI: the primary action, `--accent` | White on it 5.70:1; 3.41:1 on `--bg`, so never text |
 | trail | `#FF2A2A` | `TRAIL`, the live cut: the cut and the hyphen, nothing else. Never in the UI | 5.62:1 on field, 1.53:1 on claim |
-| player | `#FFFFFF` | The player: every glyph's line, tile rims, text in art; focus and the current page in the UI | 5.70:1 on claim |
+| player | `#FFFFFF` | The player: every glyph's line, tile rims, text in art; focus and the current page in the UI; in the level editor's field, the ring around a broken rule's culprit, and at 33 % the regions a wall cuts off | 5.70:1 on claim |
 | boss | `#FF3CF0` | The boss, and its spawn area at 33 % in the level editor's field (the game's field view, not the UI). Never in the UI | 7.16:1 on field |
 | second-boss | `#FFE03C` | The second boss of a level with two (README §4.6), and its spawn area at 33 % in the level editor's field, in the game only: yellow, so that the two bosses read apart | 15.98:1 on field |
 | minion | `#3CFF78` | The minions, in the game only | 4.28:1 on claim |
@@ -374,7 +374,7 @@ The assets, in `web/public/`; px per cell is an SVG's base scale:
 - Write a never-write form ([§1](#1-name)), put Volfied, Qix or Taito in an asset or its metadata, or call the minions Sparx.
 - Recreate Volfied: chrome beyond the flat bands, bevels, dark outlines, italics, teal or steel, flares or streaks through letters, red katakana, painted backdrops, TM marks.
 - Draw the cut as a symmetric Π, through a letter, or twice.
-- Use gradients, blur, rounded corners, rotation, skew or stretching, glow beyond the hero halo, or shadows beyond the wordmark's shelf, the button shelf and the pixel-voice drop. Use translucent color anywhere but the end overlay, its fade, the capture highlight and the capture sparks ([§10](#10-motion-and-sound)) and the level editor's spawn areas (each boss at 33 %, `SPAWN_AREA_COLOR` and `SECOND_SPAWN_AREA_COLOR` in `web/src/pages/editor.ts`).
+- Use gradients, blur, rounded corners, rotation, skew or stretching, glow beyond the hero halo, or shadows beyond the wordmark's shelf, the button shelf and the pixel-voice drop. Use translucent color anywhere but the end overlay, its fade, the capture highlight and the capture sparks ([§10](#10-motion-and-sound)) the level editor's spawn areas (each boss at 33 %, `SPAWN_AREA_COLOR` and `SECOND_SPAWN_AREA_COLOR` in `web/src/pages/editor.ts`) and the regions a wall cuts off when the editor's level breaks rule 35 (player white at 33 %, `CULPRIT_AREA_COLOR`).
 - Put the full-color logo on claim blue or a photo.
 - Draw ghosts, halos, sparks or textures in the canvas, or minions in brand art.
 - Use magenta, green, the trail's red or an art tone other than claim-deep in the UI, or red for navigation or selection.

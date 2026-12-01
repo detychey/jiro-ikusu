@@ -17,7 +17,7 @@ import {
   setObstacle,
   toggleMinion,
 } from "../src/level";
-import { levelStatus, lineCells } from "../src/pages/editor";
+import { hexOfFragment, isRailCell, lineCells, MINION_DEFAULTS, movedSpawn, openRegions, Snapshots, startCells, verdictOf } from "../src/pages/editor";
 
 const repo = new URL("../../", import.meta.url);
 const core = await Core.load(readFileSync(new URL("target/wasm32-unknown-unknown/release/jiro_wasm.wasm", repo)));
@@ -65,6 +65,7 @@ const formatLevels = readdirSync(new URL("vectors/format/", repo))
   .filter((name) => name.startsWith("level-"))
   .sort()
   .map((name) => ({ name, vector: JSON.parse(readFileSync(new URL(`vectors/format/${name}`, repo), "utf8")) }));
+const openField = fromHex(formatLevels.find(({ name }) => name === "level-open-field.json")?.vector.input ?? "");
 
 /** The field rows of a level source, as `jiro-tools level render` writes them (levels/README.md):
  *  `m` a minion spawn, `#` the border or an obstacle, `.` an open cell. */
@@ -194,11 +195,11 @@ describe("level editor", () => {
   });
 
   it.each(formatLevels.filter(({ vector }) => vector.error !== undefined))("shows the message of the rule $name breaks", ({ vector }) => {
-    expect(levelStatus(core, fromHex(vector.input))).toBe(describeError(vector.error));
+    expect(verdictOf(core.validateLevel(fromHex(vector.input)), blankLevel()).title).toBe(describeError(vector.error));
   });
 
   it.each(formatLevels.filter(({ vector }) => vector.error === undefined))("accepts the valid level $name", ({ vector }) => {
-    expect(levelStatus(core, fromHex(vector.input))).toBe("valid");
+    expect(verdictOf(core.validateLevel(fromHex(vector.input)), blankLevel()).valid).toBe(true);
   });
 
   it("gives each level rule a message of its own", () => {
@@ -297,5 +298,85 @@ describe("level editor", () => {
     const level = blankLevel();
     for (const x of [5, 6, 7]) toggleMinion(level, { x, y: 0 });
     expect(toggleMinion(level, { x: 8, y: 0 })).toBe(false);
+  });
+
+  it.each(Array.from({ length: 24 }, (_, i) => 22 + i))("says what breaks rule %i in plain words, with the core's in its title", (code) => {
+    const verdict = verdictOf(code, blankLevel());
+    expect([verdict.valid, verdict.text.startsWith("Invalid"), verdict.text.includes("error"), verdict.title]).toEqual([false, false, false, describeError(code)]);
+  });
+
+  it("says a wall across the field cuts it in two, and shades the part cut off", () => {
+    const level = decoded(openField);
+    for (let x = 1; x < FIELD_CELLS - 1; x += 1) setObstacle(level, { x, y: 10 }, true);
+    const verdict = verdictOf(core.validateLevel(core.encodeLevel(level)), level);
+    expect([verdict.text, verdict.marks.length]).toEqual(["The field is cut in two: open a gap in the wall.", 58 * 9]);
+  });
+
+  it("rings the minion spawn that is off the rail", () => {
+    const level = decoded(openField);
+    toggleMinion(level, { x: 30, y: 30 });
+    Object.assign(level, { minionPeriod: MINION_DEFAULTS.period, respawnDelay: MINION_DEFAULTS.respawnDelay });
+    const verdict = verdictOf(core.validateLevel(core.encodeLevel(level)), level);
+    expect([verdict.title, verdict.marks.map(({ x, y }) => [x, y])]).toEqual([
+      describeError(38),
+      [
+        [116, 116],
+        [116, 127],
+        [116, 116],
+        [127, 116],
+      ],
+    ]);
+  });
+
+  it("gives a first minion the move period and respawn delay of 05 Comb", () => {
+    const header = sourceHeader(levelSource("05-comb.bin"));
+    expect([header.minion_period, header.respawn_delay]).toEqual([[MINION_DEFAULTS.period], [MINION_DEFAULTS.respawnDelay]]);
+  });
+
+  it("finds the open regions of a field, largest first", () => {
+    const level = decoded(openField);
+    for (let x = 1; x < FIELD_CELLS - 1; x += 1) setObstacle(level, { x, y: 10 }, true);
+    expect(openRegions(startCells(level)).map((region) => region.length)).toEqual([58 * 48, 58 * 9]);
+  });
+
+  it.each([
+    [{ x: 0, y: 0 }, true],
+    [{ x: 0, y: 30 }, true],
+    [{ x: 30, y: 30 }, false],
+  ])("tells whether %o is a rail cell of the open field: %s", (cell, rail) => {
+    expect(isRailCell(startCells(decoded(openField)), cell)).toBe(rail);
+  });
+
+  it.each([
+    [3, 0, { x0: 23, y0: 20, x1: 37, y1: 34 }],
+    [-40, 0, { x0: 1, y0: 20, x1: 15, y1: 34 }],
+    [0, 40, { x0: 20, y0: 35, x1: 34, y1: 49 }],
+  ])("drags the spawn area by (%i, %i), keeping the body off the border", (dx, dy, moved) => {
+    expect(movedSpawn({ x0: 20, y0: 20, x1: 34, y1: 34 }, 10, dx, dy)).toEqual(moved);
+  });
+
+  it("undoes and redoes in order", () => {
+    const snapshots = new Snapshots<number>();
+    snapshots.record(1);
+    snapshots.record(2);
+    expect([snapshots.undo(3), snapshots.undo(2), snapshots.undo(1), snapshots.redo(1), snapshots.redo(2), snapshots.redo(3)]).toEqual([2, 1, undefined, 2, 3, undefined]);
+  });
+
+  it("forgets what was undone once a new change is recorded", () => {
+    const snapshots = new Snapshots<number>();
+    snapshots.record(1);
+    snapshots.undo(2);
+    snapshots.record(1);
+    expect(snapshots.canRedo).toBe(false);
+  });
+
+  it("keeps at most its limit of changes to undo", () => {
+    const snapshots = new Snapshots<number>(2);
+    for (const state of [1, 2, 3]) snapshots.record(state);
+    expect([snapshots.undo(4), snapshots.undo(3), snapshots.undo(2)]).toEqual([3, 2, undefined]);
+  });
+
+  it("reads the level's hex from the URL fragment", () => {
+    expect([hexOfFragment("#hex=01ab"), hexOfFragment(""), hexOfFragment("#other=1")]).toEqual(["01ab", undefined, undefined]);
   });
 });
