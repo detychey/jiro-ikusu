@@ -1,5 +1,6 @@
-// The footer of the pages that use the chain: the newest generation's contract addresses, linked
-// to the network's explorer, and the git sha the site was built from.
+// The footer of every page opens with its Tools line, Replay and Editor, written in each page's HTML
+// (docs/STYLE_GUIDE.md §8). The pages that use the chain add the newest generation's contract
+// addresses, linked to the network's explorer, and the git sha the site was built from.
 
 import { CONTRACT_KEYS, type Deployment } from "./deployments";
 
@@ -27,7 +28,10 @@ export function footerEntries(deployment: Deployment | undefined, gitSha: string
   ];
 }
 
+/** Renders `entries` under the footer's Tools line, which it keeps. */
 export function renderFooter(footer: HTMLElement, entries: FooterEntry[]): void {
+  const tools = footer.querySelector(":scope > .tools");
+  if (tools === null) throw new Error("the footer has no Tools line");
   const list = document.createElement("dl");
   for (const { label, text, href } of entries) {
     const term = document.createElement("dt");
@@ -39,5 +43,5 @@ export function renderFooter(footer: HTMLElement, entries: FooterEntry[]): void 
     value.append(content);
     list.append(term, value);
   }
-  footer.replaceChildren(list);
+  footer.replaceChildren(tools, list);
 }
