@@ -372,6 +372,19 @@ are generated from the ABIs of `contracts/abi/` (plan M4.3), and CI checks them 
 node web/scripts/bindings.mjs        # after scripts/contracts/abi.sh changed contracts/abi/
 ```
 
+The pages read a network through its public RPC, and Arbitrum Sepolia also through a backup,
+PublicNode's `https://arbitrum-sepolia-rpc.publicnode.com` (plan M5.36; chain id, CORS for any
+origin, batches and `eth_getLogs` over 10,000 blocks checked on 2026-12-01). `readOnlyProvider`
+in `src/chain/networks.ts` returns a `FailoverProvider`, a `JsonRpcProvider` whose `_send` fails
+over request by request, so every caller, `send` included, is unchanged. A request that fails on
+the public RPC as the retries count it (`isRpcFailure`: no answer, a timeout or an HTTP error,
+429 at once rather than after ethers' throttle), and the calls of an ethers batch that it answers
+with a node's failure (`isNodeFailureAnswer` in `indexer/rpc.ts`, which the season index's Worker
+shares: -32005, or -32603 naming a timeout or a rate) or not at all, go to the backup with the same payload; the other calls of the
+batch keep the public RPC's answers. A revert, an error with revert data, is the chain's answer and
+never fails over. After a failure the backup goes first for 60 s (`BACKUP_PREFERRED_MS`), then the
+public RPC again. The backup is never in `rpcUrls`, which `wallet_addEthereumChain` sends a wallet.
+
 `web/scripts/chain-smoke.mjs` runs the module on a local chain: it loads `src/chain/` through
 Vite, connects a wallet backed by one of the node's unlocked accounts, finds the season accepting
 runs, and calls `startRun` for it with its number and fee:
@@ -489,7 +502,7 @@ the phone projects only.
 | `src/run/store.ts` | The runs, and the purchases whose run the page has not seen, in IndexedDB |
 | `src/run/runfile.ts` | The run file v1 of `docs/VERIFICATION.md`: writing, reading and replaying it |
 | `src/run/score.ts` | A run's score, ticks, clears and tickets, whether it scores, and the cheapest-first order of settlement |
-| `src/chain/networks.ts` | The networks the app plays on, with what a wallet needs to add them, the page's network, and a read-only provider |
+| `src/chain/networks.ts` | The networks the app plays on, with what a wallet needs to add them, the page's network, and a read-only provider that fails over to the backup RPC |
 | `src/chain/deployments.ts` | The newest generation of a deployment record, and the records the site was built with |
 | `src/chain/wallet.ts` | The injected wallet: connecting, the network check before each prompt and the switch, the signer, ETH amounts |
 | `src/chain/contracts.ts` | The contracts through the bindings: the newest season and whether it accepts runs, the player's runner, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
@@ -512,7 +525,7 @@ the phone projects only.
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
 | `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
 | `public/challenge.html` | The Challenge page's old URL, forwarded to the root with its query |
-| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
+| `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, the backup RPC's failover, single and batched, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |
 | `test/drive.ts` | Plays a level through the page's session on a fake clock, with the controls of a journal or a script, or any input source |
 | `test/fingers.ts` | Synthetic pointer events on the touch controls |
