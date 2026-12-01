@@ -5,7 +5,8 @@
 
 import { FetchRequest, type JsonRpcApiProviderOptions, type JsonRpcError, type JsonRpcPayload, JsonRpcProvider, type JsonRpcResult } from "ethers";
 import { ALCHEMY_FAUCET, ARBITRUM_SEPOLIA_FAUCETS, type Faucet } from "./faucets";
-import { isNodeFailureAnswer, isRpcFailure } from "./retry";
+import { isNodeFailureAnswer } from "../../indexer/rpc";
+import { isRpcFailure } from "./retry";
 
 export interface Network {
   name: string;

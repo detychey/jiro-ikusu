@@ -1,8 +1,8 @@
 // JSON-RPC over fetch, for the season index's cron step (plan M5.28): single calls and batches,
 // each failure an error that names the method, and a backup RPC that takes over the step's calls
-// once the first RPC fails (plan M5.36).
-
-import { isNodeFailureAnswer } from "../src/chain/retry";
+// once the first RPC fails (plan M5.36). The pages' FailoverProvider shares isNodeFailureAnswer,
+// which lives here because pages.yml's deploy job bundles this Worker from web/indexer alone,
+// with no web/src and no ethers.
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -22,6 +22,31 @@ function resultOf(answer: Answer, method: string): unknown {
   if (answer.error !== undefined) throw new Error(`${method}: the RPC answered error ${String(answer.error.code)}: ${String(answer.error.message)}`);
   if (!("result" in answer)) throw new Error(`${method}: the RPC answered neither a result nor an error`);
   return answer.result;
+}
+
+/** EIP-1474's limit exceeded: the node refuses the call for now, as a rate limit does. */
+const LIMIT_EXCEEDED = -32005;
+const INTERNAL_ERROR = -32603;
+/** What an internal error says when the node timed out or rate-limited the call. */
+const NODE_BUSY = /time ?out|timed out|\brate\b|ratelimit/i;
+const HEX_DATA = /^0x[0-9a-fA-F]*$/;
+
+/** The error of a JSON-RPC answer, as a node sends it. */
+export interface JsonRpcErrorAnswer {
+  code?: unknown;
+  message?: unknown;
+  data?: unknown;
+}
+
+/**
+ * Whether a JSON-RPC error answer is the node failing rather than the chain answering (plan
+ * M5.36): limit exceeded, or an internal error that names a timeout or a rate; never an error with
+ * revert data.
+ */
+export function isNodeFailureAnswer({ code, message, data }: JsonRpcErrorAnswer): boolean {
+  if (typeof data === "string" && HEX_DATA.test(data)) return false;
+  if (code === LIMIT_EXCEEDED) return true;
+  return code === INTERNAL_ERROR && typeof message === "string" && NODE_BUSY.test(message);
 }
 
 /** The RPC failing to answer: no answer, or an HTTP error. */

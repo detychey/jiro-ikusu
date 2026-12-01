@@ -35,31 +35,6 @@ export function isRpcFailure(error: unknown): boolean {
   return error instanceof TypeError && FETCH_FAILED.test(error.message);
 }
 
-/** EIP-1474's limit exceeded: the node refuses the call for now, as a rate limit does. */
-const LIMIT_EXCEEDED = -32005;
-const INTERNAL_ERROR = -32603;
-/** What an internal error says when the node timed out or rate-limited the call. */
-const NODE_BUSY = /time ?out|timed out|\brate\b|ratelimit/i;
-const HEX_DATA = /^0x[0-9a-fA-F]*$/;
-
-/** The error of a JSON-RPC answer, as a node sends it. */
-export interface JsonRpcErrorAnswer {
-  code?: unknown;
-  message?: unknown;
-  data?: unknown;
-}
-
-/**
- * Whether a JSON-RPC error answer is the node failing rather than the chain answering (plan
- * M5.36): limit exceeded, or an internal error that names a timeout or a rate; never an error with
- * revert data.
- */
-export function isNodeFailureAnswer({ code, message, data }: JsonRpcErrorAnswer): boolean {
-  if (typeof data === "string" && HEX_DATA.test(data)) return false;
-  if (code === LIMIT_EXCEEDED) return true;
-  return code === INTERNAL_ERROR && typeof message === "string" && NODE_BUSY.test(message);
-}
-
 /** Whether `error` is an RPC failure, or wraps one as its cause. */
 export function wrapsRpcFailure(error: unknown): boolean {
   return causesOf(error).some(isRpcFailure);

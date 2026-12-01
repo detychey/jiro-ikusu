@@ -3,7 +3,7 @@
 
 import { FetchRequest, JsonRpcProvider, makeError, type TransactionReceipt } from "ethers";
 import { describe, expect, it } from "vitest";
-import { isNodeFailureAnswer, isRpcFailure, readWithRetry, RETRY_WAITS_MS, wrapsRpcFailure } from "../src/chain/retry";
+import { isRpcFailure, readWithRetry, RETRY_WAITS_MS, wrapsRpcFailure } from "../src/chain/retry";
 
 const REVERT_DATA = "0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000474657374";
 const TRANSACTION = { to: null, data: "0x" };
@@ -30,20 +30,6 @@ describe("an RPC failure", () => {
 
   it("is found as the cause of an error that wraps it", () => {
     expect(wrapsRpcFailure(new Error("eth_getLogs of RunStarted in blocks 1 to 2", { cause: makeError("request timeout", "TIMEOUT") }))).toBe(true);
-  });
-});
-
-describe("a JSON-RPC error answer (plan M5.36)", () => {
-  it.each([
-    ["a rate limit, limit exceeded", { code: -32005, message: "limit exceeded" }, true],
-    ["an internal error that timed out", { code: -32603, message: "Request timeout on the free plan" }, true],
-    ["an internal error that names a rate", { code: -32603, message: "rate limited, retry later" }, true],
-    ["a revert, with its data", { code: 3, message: "execution reverted", data: REVERT_DATA }, false],
-    ["an internal timeout that carries revert data", { code: -32603, message: "timeout", data: REVERT_DATA }, false],
-    ["another internal error", { code: -32603, message: "could not generate the trace" }, false],
-    ["an invalid request", { code: -32600, message: "invalid request" }, false],
-  ])("is the node failing, or not: %s", (_, answer, failure) => {
-    expect(isNodeFailureAnswer(answer)).toBe(failure);
   });
 });
 

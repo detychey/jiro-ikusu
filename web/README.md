@@ -357,8 +357,8 @@ in `src/chain/networks.ts` returns a `FailoverProvider`, a `JsonRpcProvider` who
 over request by request, so every caller, `send` included, is unchanged. A request that fails on
 the public RPC as the retries count it (`isRpcFailure`: no answer, a timeout or an HTTP error,
 429 at once rather than after ethers' throttle), and the calls of an ethers batch that it answers
-with a node's failure (`isNodeFailureAnswer` in `src/chain/retry.ts`: -32005, or -32603 naming a
-timeout or a rate) or not at all, go to the backup with the same payload; the other calls of the
+with a node's failure (`isNodeFailureAnswer` in `indexer/rpc.ts`, which the season index's Worker
+shares: -32005, or -32603 naming a timeout or a rate) or not at all, go to the backup with the same payload; the other calls of the
 batch keep the public RPC's answers. A revert, an error with revert data, is the chain's answer and
 never fails over. After a failure the backup goes first for 60 s (`BACKUP_PREFERRED_MS`), then the
 public RPC again. The backup is never in `rpcUrls`, which `wallet_addEthereumChain` sends a wallet.
@@ -484,7 +484,7 @@ the phone projects only.
 | `src/chain/deployments.ts` | The newest generation of a deployment record, and the records the site was built with |
 | `src/chain/wallet.ts` | The injected wallet: connecting, the network check before each prompt and the switch, the signer, ETH amounts |
 | `src/chain/contracts.ts` | The contracts through the bindings: the newest season and whether it accepts runs, the player's runner, `startRun`, the entropy block's state, `revealRun`, `commitRun`, `closeSeason`, `claim`, decoded errors |
-| `src/chain/retry.ts` | Which errors and JSON-RPC answers are the RPC failing, and reads retried through them until a deadline |
+| `src/chain/retry.ts` | Which errors are the RPC failing, and reads retried through them until a deadline |
 | `src/chain/logs.ts` | `eth_getLogs` in chunks of blocks, and the first block at a timestamp |
 | `src/chain/players.ts` | A season's players from its events, with their games, tickets, prizes and claims |
 | `src/chain/calldata.ts` | A committed run's journals from its commit transaction, and its run file |

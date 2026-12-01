@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { followChain } from "../indexer/follow";
-import { jsonRpc } from "../indexer/rpc";
+import { isNodeFailureAnswer, jsonRpc } from "../indexer/rpc";
 import { memoryDatabase } from "./d1";
 import { ALICE, CONFIG, FakeChain, SEASON, SEASON_ADDRESS } from "./indexer";
 
@@ -35,6 +35,20 @@ function rpcs(answerers: Record<string, Answerer | { status: number } | Error>) 
 
 const result = (value: unknown): Answerer => ({ id }) => ({ jsonrpc: "2.0", id, result: value });
 const error = (failure: object): Answerer => ({ id }) => ({ jsonrpc: "2.0", id, error: failure });
+
+describe("a JSON-RPC error answer (plan M5.36)", () => {
+  it.each([
+    ["a rate limit, limit exceeded", { code: -32005, message: "limit exceeded" }, true],
+    ["an internal error that timed out", { code: -32603, message: "Request timeout on the free plan" }, true],
+    ["an internal error that names a rate", { code: -32603, message: "rate limited, retry later" }, true],
+    ["a revert, with its data", { code: 3, message: "execution reverted", data: REVERT_DATA }, false],
+    ["an internal timeout that carries revert data", { code: -32603, message: "timeout", data: REVERT_DATA }, false],
+    ["another internal error", { code: -32603, message: "could not generate the trace" }, false],
+    ["an invalid request", { code: -32600, message: "invalid request" }, false],
+  ])("is the node failing, or not: %s", (_, answer, failure) => {
+    expect(isNodeFailureAnswer(answer)).toBe(failure);
+  });
+});
 
 describe("the backup RPC", () => {
   it.each([
