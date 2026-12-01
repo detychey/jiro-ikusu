@@ -2157,8 +2157,8 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
 | M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
 | M5.31 | Paid-run safety: retries, purchase recovery, resume after the season's end | M5.22 | L | Merge before testnet-1's end, 2026-12-03 18:01 UTC |
-| M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
 | M5.33 | Season's Ranking, the nav and the share text | M5.28, M5.31 | L | none |
+| M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
 | M5.36 | Backup public RPC | M5.31 | M | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
