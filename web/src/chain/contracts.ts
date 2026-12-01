@@ -67,6 +67,24 @@ export function gasLimitOf(estimate: bigint): bigint {
   return (estimate * 3n) / 2n;
 }
 
+/**
+ * The fee fields a player's transaction is sent with: up to twice the latest block's base fee, and
+ * no tip, which Arbitrum does not pay. A wallet left to price the transaction itself may offer
+ * exactly Arbitrum's floor of 0.02 gwei, and its node then refuses it whenever the base fee is a
+ * little above that floor (testnet-1, MetaMask: "max fee per gas less than block base fee",
+ * 20,000,000 against 20,012,000 wei). Arbitrum charges the base fee, not the maximum.
+ */
+export function feesOf(baseFee: bigint): { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } {
+  return { maxFeePerGas: baseFee * 2n, maxPriorityFeePerGas: 0n };
+}
+
+/** The latest block's base fee on `reader`. */
+async function latestBaseFee(reader: Provider): Promise<bigint> {
+  const latest = await reader.getBlock("latest");
+  if (latest?.baseFeePerGas == null) throw new Error("the node returned no latest block with a base fee");
+  return latest.baseFeePerGas;
+}
+
 /** How long a transaction the wallet sent may take to show on the page's RPC (plan M5.31). */
 export const TRANSACTION_SEEN_MS = 60_000;
 /** How often the page asks its RPC for a transaction the wallet sent. */
@@ -105,7 +123,8 @@ async function seenTransaction(reader: Provider, hash: string, deadline: number,
  * chain lapses within its read window of under two minutes. So a transaction goes to the wallet
  * with its gas limit, the wallet answers its hash, and the transaction is then followed on
  * `reader`, which its `wait()` reads too, the RPC's failures retried and told to `onRetry` (plan
- * M5.31). The wallet's node failing to send is a WalletSendFailure (plan M5.37).
+ * M5.31). The wallet's node failing to send is a WalletSendFailure (plan M5.37). Its fee fields
+ * are the page's too (feesOf), from `reader`'s latest block.
  */
 export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider, onRetry: (error: unknown) => void = () => {}, clock: Clock = SYSTEM_CLOCK): ContractRunner {
   const from = signer.address;
@@ -116,9 +135,10 @@ export function playerRunner(signer: JsonRpcSigner, reader: JsonRpcProvider, onR
     resolveName: (name) => reader.resolveName(name),
     sendTransaction: async (transaction) => {
       const gasLimit = transaction.gasLimit ?? gasLimitOf(await reader.estimateGas({ ...transaction, from }));
+      const fees = transaction.maxFeePerGas == null ? feesOf(await latestBaseFee(reader)) : {};
       let hash: string;
       try {
-        hash = await signer.sendUncheckedTransaction({ ...transaction, gasLimit });
+        hash = await signer.sendUncheckedTransaction({ ...transaction, gasLimit, ...fees });
       } catch (error) {
         throw walletSendFailureOf(error);
       }
