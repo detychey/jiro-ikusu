@@ -33,7 +33,7 @@ import {
   WALLET_EVENTS,
   WrongNetwork,
 } from "../chain/wallet";
-import { type Core, fromHex, hex } from "../core";
+import { type Core, END_TITLES, fromHex, hex } from "../core";
 import { CaptureEffects } from "../effects";
 import { CONTROLS, HeldKeys, loadBindings } from "../input";
 import { clearError, downloadJson, element, exclusive, fitField, linkFeedback, loadCore, pending, showError, showFacts, showHud } from "../page";
@@ -56,8 +56,7 @@ import { runFileOf } from "../run/runfile";
 import { scoreRun, targetBpOf, ticketOf } from "../run/score";
 import { checkSeason, noSeasonText, seasonEntries } from "../run/season";
 import { openRunStore, type RunRecord, type RunStore, withRunLock } from "../run/store";
-import { levelLabel } from "../run/text";
-import { paidLevels } from "../shipped";
+import { levelTitle, paidLevels } from "../shipped";
 import { browserStorage } from "../storage";
 import { mountFundingPanel } from "./funding";
 import { KeyboardGate, SecondClick, touchOnly } from "./guards";
@@ -210,8 +209,8 @@ export function mount(): void {
     else buyButton.textContent = shown === undefined ? "Buy a run" : `Buy a run · ${formatEth(shown.runFee)}`;
   }
 
-  /** The label of a run's level in draw slot `slot`: "Heavy (03)". */
-  const labelOf = (loaded: Engine, slot: number) => levelLabel(loaded.names[slot] ?? `slot ${slot}`);
+  /** The title of a run's level in draw slot `slot`: "03 · Heavy". */
+  const labelOf = (loaded: Engine, slot: number) => levelTitle(loaded.names[slot] ?? `slot ${slot}`);
 
   /** The level line of `record`'s level at `levelIndex`. */
   function levelLineOf(loaded: Engine, record: RunRecord, levelIndex: number): string {
@@ -294,7 +293,7 @@ export function mount(): void {
           const { claimBp, targetBp } = loaded.core.snapshot();
           const level = loaded.levels[revealOf(running()).drawSlots[levelIndex] as number] as Uint8Array;
           const last = levelIndex === 5 ? "That was level 6: the run commits next." : "";
-          overlay.show(end, levelEndDetail(end, claimBp, targetBp, ticketOf({ endReason: end, claimBp }, level)), last, end);
+          overlay.show(END_TITLES[end], levelEndDetail(end, claimBp, targetBp, ticketOf({ endReason: end, claimBp }, level)), last, end);
         },
         transition: (nextLevelIndex, secondsLeft) => overlay.next(countdownLine(levelLineOf(loaded, running(), nextLevelIndex), secondsLeft, TRANSITION_MS / 1000)),
         margin: ({ onTime }) => {

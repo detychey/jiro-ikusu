@@ -22,6 +22,7 @@ export const CONFIG: IndexerConfig = {
   network: "arbitrum-sepolia",
   chainId: 421614,
   rpcUrl: "https://rpc.invalid",
+  backupRpcUrl: "https://backup-rpc.invalid",
   startBlock: 100,
   confirmations: 5,
   chunkBlocks: 10,

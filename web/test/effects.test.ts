@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../src/core";
-import { type Brush, CaptureEffects, GAIN_TICKS, MAX_SPARKS, MIN_GAP_TICKS, SPARK_TICKS } from "../src/effects";
+import { type Brush, CaptureEffects, GAIN_TICKS, LIFE_LOST, MAX_SPARKS, MIN_GAP_TICKS, SPARK_TICKS } from "../src/effects";
 import { CELL_PX, FIELD_PX } from "../src/render";
 
 interface Drawn {
@@ -30,9 +30,9 @@ function recordingBrush(): { brush: Brush; drawn: Drawn[] } {
   return { brush, drawn };
 }
 
-const snapshot = (ticksUsed: number, claimBp: number): Snapshot => ({
+const snapshot = (ticksUsed: number, claimBp: number, lives = 3): Snapshot => ({
   player: { x: 30, y: 59, cutting: false },
-  lives: 3,
+  lives,
   invulnerable: 0,
   bosses: [{ x: 20, y: 20, size: 5 }],
   minions: [],
@@ -152,5 +152,33 @@ describe("CaptureEffects", () => {
     effects.reset();
     effects.observe(snapshot(4, 500), block(5, 40, 10, 5));
     expect(drawnBy(effects).find((item) => item.kind === "gain")?.text).toBe("+5.00 %");
+  });
+
+  it('lets "-1" rise from the respawn cell when a life is lost', () => {
+    const effects = new CaptureEffects(true);
+    effects.observe(snapshot(10, 0), []);
+    effects.observe(snapshot(11, 0, 2), [59 * 60 + 30]);
+    expect(drawnBy(effects)).toEqual([{ kind: "gain", alpha: 1, x: 30 * CELL_PX, y: 59 * CELL_PX, text: LIFE_LOST }]);
+  });
+
+  it('starts no "-1" within the gap after a capture', () => {
+    const effects = captured();
+    effects.observe(snapshot(11, 1638, 2), []);
+    expect(drawnBy(effects).find((item) => item.kind === "gain")?.text).toBe("+16.38 %");
+  });
+
+  it('draws no "-1" for a player who asks for reduced motion', () => {
+    const effects = new CaptureEffects(false);
+    effects.observe(snapshot(10, 0), []);
+    effects.observe(snapshot(11, 0, 2), []);
+    expect(drawnBy(effects)).toEqual([]);
+  });
+
+  it("keeps the last effect running after the level's last tick, until its ticks have passed", () => {
+    const effects = captured();
+    effects.advance(GAIN_TICKS - 1);
+    const running = effects.active;
+    effects.advance(1);
+    expect([running, effects.active]).toEqual([true, false]);
   });
 });

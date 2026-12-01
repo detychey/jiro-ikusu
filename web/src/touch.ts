@@ -62,7 +62,7 @@ function inside({ x, y }: Point, box: Box): boolean {
 }
 
 /** The touch controls' pointers, sampled once per tick (docs/PHONE.md §3.4). The first pointer
- *  that lands on the stick's pad steers, its origin where it landed; any other holds nothing. */
+ *  that lands in the stick's zone steers, its origin where it landed; any other holds nothing. */
 export class TouchControls implements InputSource {
   private stick: { pointerId: number; origin: Point; at: Point } | undefined;
   /** The direction of the previous sample, as R4.5-1 resolves it, for the diagonal bands. */
@@ -74,14 +74,14 @@ export class TouchControls implements InputSource {
   private tapped = 0;
 
   constructor(
-    private readonly stickBox: () => Box,
+    private readonly zone: () => Box,
     private readonly params: TouchParams = TOUCH_DEFAULTS,
     private readonly changed: () => void = () => undefined,
   ) {}
 
   down({ pointerId, clientX: x, clientY: y }: TouchPointer): void {
     const at = { x, y };
-    if (this.stick !== undefined || !inside(at, this.stickBox())) return;
+    if (this.stick !== undefined || !inside(at, this.zone())) return;
     this.stick = { pointerId, origin: at, at };
     this.update();
   }
@@ -171,24 +171,28 @@ export function listenTouch(
   });
 }
 
-/** Places `part` at `at` in its pad `zone`, or back at the pad's center. */
-function place(part: HTMLElement, at: Point | undefined, zone: Box): void {
-  part.style.left = at === undefined ? "" : `${Math.round(at.x - zone.left)}px`;
-  part.style.top = at === undefined ? "" : `${Math.round(at.y - zone.top)}px`;
+/** Places `part` at `at`, relative to its `pad`, which may put it beside the pad, or back at the
+ *  pad's center. */
+function place(part: HTMLElement, at: Point | undefined, pad: Box): void {
+  part.style.left = at === undefined ? "" : `${Math.round(at.x - pad.left)}px`;
+  part.style.top = at === undefined ? "" : `${Math.round(at.y - pad.top)}px`;
 }
 
-/** The page's touch controls, `#touch`: the stick's pad takes its pointer, and shows the stick
- *  where the thumb is. */
+/** The page's touch controls, `#touch`: the whole controls bar is the stick's zone and takes the
+ *  first touch, and the stick shows where the thumb is, over its pad or beside it. The pad reads
+ *  "Drag to steer", `#stick-label`, until its first touch (docs/PHONE.md §3.4). */
 export function mountTouchControls(params: TouchParams = TOUCH_DEFAULTS): TouchControls {
+  const bar = element("touch");
   const stick = element("stick");
   const [ring, knob] = [element("stick-ring"), element("stick-knob")];
   for (const [part, radius] of [[ring, params.follow], [knob, params.deadZone]] as const) part.style.width = part.style.height = `${2 * radius}px`;
-  const controls: TouchControls = new TouchControls(() => stick.getBoundingClientRect(), params, () => {
-    const zone = stick.getBoundingClientRect();
-    place(ring, controls.stickAt?.origin, zone);
-    place(knob, controls.stickAt?.at, zone);
+  const controls: TouchControls = new TouchControls(() => bar.getBoundingClientRect(), params, () => {
+    const pad = stick.getBoundingClientRect();
+    place(ring, controls.stickAt?.origin, pad);
+    place(knob, controls.stickAt?.at, pad);
   });
-  listenTouch(controls, element("touch"));
+  listenTouch(controls, bar);
+  bar.addEventListener("pointerdown", () => (element("stick-label").hidden = true), { once: true });
   return controls;
 }
 

@@ -448,12 +448,18 @@ async function e2e(load, options) {
       const [settled] = await eventLogs(reader, challenge, "RunSettled", [scoring.runId], firstBlock, await reader.getBlockNumber());
       await checkReplayFromCalldata(readContracts, reader, scoring, settled.log.blockNumber);
     }
-    await forwarderRun(readContracts, reader, number);
+    const forwarded = await forwarderRun(readContracts, reader, number);
 
-    const open = await readSeason(readContracts, reader, number);
+    const open = await readSeason(readContracts, reader, number, { replays: { core: checker, levels, cache: new Map() } });
+    check("the Season's Ranking's settled and scoring runs", JSON.stringify([open.projected, open.ranking.settled, open.ranking.scoring]), JSON.stringify([true, played.length, played.length + 1]));
+    const forwardedRow = open.ranking.rows.find(({ player }) => player.toLowerCase() === forwarded.toLowerCase());
+    if (forwardedRow === undefined || forwardedRow.tickets !== 0n || forwardedRow.projectedTickets === 0n) {
+      fail(`the Season's Ranking does not project the unsettled run of ${forwarded} from its journals`);
+    }
+    log(`the Season's Ranking projects ${forwarded}'s unsettled run at tickets ${forwardedRow.projectedTickets} bp, a prize of ${formatEth(forwardedRow.projectedPrize)}`);
     for (const run of played) {
       const tally = await season.tallyOf(number, run.player);
-      const row = open.rows.find(({ player }) => player.toLowerCase() === run.player.toLowerCase());
+      const row = open.ranking.rows.find(({ player }) => player.toLowerCase() === run.player.toLowerCase());
       if (row === undefined) fail(`the season page has no row of ${run.player}`);
       check(`${run.player}'s row`, JSON.stringify([row.games, row.tickets, row.prize].map(String)), JSON.stringify([tally.games, tally.tickets, await season.prizeOf(number, run.player)].map(String)));
       log(`${row.player}: ${row.runs} run(s), ${row.games} games, tickets ${row.tickets} bp, prize ${formatEth(row.prize)} if it closed now: Season.tallyOf's and prizeOf's`);
@@ -470,7 +476,7 @@ async function e2e(load, options) {
     log(`account ${CLOSER} closes season ${closed.season}: rake ${formatEth(closed.rake)}, players' pot ${formatEth(closed.playersPot)}`);
     const shown = await readSeason(readContracts, reader, number);
     for (const run of played) {
-      const row = shown.rows.find(({ player }) => player.toLowerCase() === run.player.toLowerCase());
+      const row = shown.ranking.rows.find(({ player }) => player.toLowerCase() === run.player.toLowerCase());
       const contractClaim = await run.contracts.season.claim.staticCall(number);
       check(`${run.player}'s prize shown`, row.prize, contractClaim);
       const paid = await claim(run.contracts, number);
@@ -571,6 +577,7 @@ async function e2e(load, options) {
     }
     log(`run ${runId} loads from the commitRun call embedded in MockForwarder's call, and from the trace, and replays to the Outcomes of the journals it committed`);
     signer.provider.destroy();
+    return forwarder.getAddress();
   }
 
   /** The season accepting runs changes after the season check and before startRun. */

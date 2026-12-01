@@ -1,6 +1,7 @@
 // The levels the site ships: the 16 of levels/*.bin, by name in index order, which Training
 // scores (README §5); their paid copies of levels/paid/*.bin, which Challenge plays and a season's
-// draw slots name (README §8.2, D17); and Training's two unscored test levels.
+// draw slots name (README §8.2, D17), and which Training also offers with their ticket (§8.1);
+// Training's two unscored test levels; and the title the pages show for a level's name.
 
 import openField from "../../vectors/format/level-open-field.json";
 import wallsAndMinions from "../../vectors/format/level-walls-and-minions.json";
@@ -82,4 +83,10 @@ export function trainingLevels(core: Core, scoring: Calibration, bundled: [strin
     throw new Error("the bundled levels are not the calibration's 16 levels");
   }
   return levels as TrainingLevel[];
+}
+
+/** A level's name as people read it: "10-maze" is "10 · Maze"; other names stay as they are. */
+export function levelTitle(name: string): string {
+  const [, index, word] = /^(\d{2})-(.+)$/.exec(name) ?? [];
+  return index === undefined || word === undefined ? name : `${index} · ${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 }

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { CHALLENGE_ABI, connectChallenge } from "../src/chain/bindings/Challenge";
 import { ContractFailure, revertNameOf } from "../src/chain/contracts";
 import { RunFailure, stepFailure, unsentPurchaseFailure } from "../src/run/failure";
-import { claimText, clockText, durationText, levelLabel, ticketText, timeLeftText } from "../src/run/text";
+import { claimText, clockText, durationText, ticketText } from "../src/run/text";
 import { detectWallet, seasonCardText } from "../src/pages/landing";
 import { clockLine, countdownLine, levelEndDetail, nextText, resultText, storedRunText, ticketsLine } from "../src/pages/runView";
 
@@ -31,9 +31,6 @@ describe("the run's texts", () => {
     expect(durationText(seconds)).toBe(text);
   });
 
-  it("names a shipped level by its word and number", () => {
-    expect(levelLabel("03-heavy")).toBe("Heavy (03)");
-  });
 
   it("rounds a claim down, so that a level short of its target never reads as reaching it", () => {
     expect(claimText(4_999, 5_000)).toBe("49.9 % of 50 %");
@@ -43,14 +40,6 @@ describe("the run's texts", () => {
     expect(ticketText(9_999)).toBe("0.99");
   });
 
-  it.each([
-    [254_000n, "2 d 22 h"],
-    [18_720n, "5 h 12 min"],
-    [720n, "12 min"],
-    [30n, "under a minute"],
-  ])("a season with %i s left reads %s", (seconds, text) => {
-    expect(timeLeftText(seconds)).toBe(text);
-  });
 });
 
 describe("the run clock's line", () => {
@@ -69,11 +58,11 @@ describe("the run clock's line", () => {
 
 describe("the field's overlay", () => {
   it.each([
-    [3, "Level 3 of 6 · Ring (12) · 3"],
-    [2, "Level 3 of 6 · Ring (12) · 3 · 2"],
-    [1, "Level 3 of 6 · Ring (12) · 3 · 2 · 1"],
+    [3, "Level 3 of 6 · 12 · Ring · 3"],
+    [2, "Level 3 of 6 · 12 · Ring · 3 · 2"],
+    [1, "Level 3 of 6 · 12 · Ring · 3 · 2 · 1"],
   ])("counts down whole seconds, %i left, naming the next level", (left, text) => {
-    expect(countdownLine("Level 3 of 6 · Ring (12)", left, 3)).toBe(text);
+    expect(countdownLine("Level 3 of 6 · 12 · Ring", left, 3)).toBe(text);
   });
 
   it("gives a level's claim of its target and its ticket", () => {

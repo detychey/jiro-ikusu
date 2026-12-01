@@ -82,7 +82,7 @@ test("a wallet connected before reconnects with no prompt, and the run resumes w
   await reloadWith(page, { balance: ENOUGH }, (now) => storedRun(now), true);
   await expect(page.locator("#wallet-status")).toHaveText(`Connected as ${getAddress(ACCOUNT)}, on Arbitrum Sepolia.`);
   await expect(page.locator("#end-title")).toHaveText("Get ready");
-  await expect(page.locator("#end-next")).toHaveText(new RegExp(`^Level 1 of 6 · \\w[\\w ]* \\(\\d\\d\\) · 3`));
+  await expect(page.locator("#end-countdown")).toHaveText(/^Level 1 of 6 · \d\d · \w+ · 3/);
 });
 
 test("during a run, the page shows only the run panel and the field, the panel beside the field or above it", async ({ page }) => {
@@ -110,10 +110,10 @@ test("a level's end shows on the field, then a whole-second countdown naming the
   // until it has.
   const overlay = page.locator("#end");
   for (let ms = 0; ms < 181_000 && !(await overlay.isVisible()); ms += 67) await page.clock.runFor(67);
-  await expect(page.locator("#end-title")).toHaveText(/^(Cleared|Out of lives|Time limit)$/);
+  await expect(page.locator("#end-title")).toHaveText(/^(Cleared|Out of lives|Time's up)$/);
   await expect(page.locator("#end-detail")).toHaveText(/^(Claim \d+\.\d % of 50 % · ticket \d\.\d\d|Your last life was lost, so this level scores 0\.)$/);
-  const next = page.locator("#end-next");
-  await expect(next).toHaveText(/^Level 2 of 6 · .+ \(\d\d\) · 3$/);
+  const next = page.locator("#end-countdown");
+  await expect(next).toHaveText(/^Level 2 of 6 · \d\d · \w+ · 3$/);
   await page.clock.runFor(1_000);
   await expect(next).toHaveText(/ · 3 · 2$/);
 });

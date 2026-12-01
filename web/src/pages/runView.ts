@@ -3,7 +3,7 @@
 // "Get ready", a level's end and the countdown that names the next level; a question with two
 // answers in the run panel; and the results of a committed run, one row per level with its ticket.
 
-import { type EndReason, RUN_LEVELS } from "../core";
+import { END_TITLES, type EndReason, RUN_LEVELS } from "../core";
 import { element } from "../page";
 import type { RunClock } from "../run/flow";
 import { utcMinute } from "../run/season";
@@ -54,13 +54,13 @@ export class RunClockLine {
   }
 }
 
-/** "Level 3 of 6 · Ring (12)". */
+/** "Level 3 of 6 · 12 · Ring". */
 export function levelLine(levelIndex: number, label: string): string {
   return `Level ${levelIndex + 1} of 6 · ${label}`;
 }
 
 /** The countdown to `level`, a line of `levelLine`, with `secondsLeft` of `from` seconds to go:
- *  "Level 3 of 6 · Ring (12) · 3", then "· 3 · 2", then "· 3 · 2 · 1". */
+ *  "Level 3 of 6 · 12 · Ring · 3", then "· 3 · 2", then "· 3 · 2 · 1". */
 export function countdownLine(level: string, secondsLeft: number, from: number): string {
   const counted = Array.from({ length: from - secondsLeft + 1 }, (_, i) => from - i);
   return [level, ...counted].join(" · ");
@@ -87,7 +87,7 @@ export class FieldOverlay {
   }
 
   next(text: string): void {
-    const next = element("end-next");
+    const next = element("end-countdown");
     next.textContent = text;
     next.hidden = text === "";
   }
@@ -128,9 +128,9 @@ export interface LevelResult {
   watch: string;
 }
 
-/** A level's result in the results: "Cleared · 52.3 % of 50 % · ticket 1.00". */
+/** A level's result in the results: "Cleared · 52.3 % of 50 % · ticket 1.00", "Time's up · …". */
 export function resultText(end: EndReason, claimBp: number, targetBp: number, ticketBp: number): string {
-  return `${end} · ${claimText(claimBp, targetBp)} · ticket ${ticketText(ticketBp)}`;
+  return `${END_TITLES[end]} · ${claimText(claimBp, targetBp)} · ticket ${ticketText(ticketBp)}`;
 }
 
 /** The tickets line: "Tickets 4.62 of 6", or 0 for a run committed late (README §7.2). */

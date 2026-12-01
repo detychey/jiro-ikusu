@@ -6,8 +6,7 @@
 import { type Core, RUN_LEVELS } from "../core";
 import type { Renderer } from "../render";
 import { CHALLENGE, startSession } from "../session";
-import { projectedPlayersPot, utcMinute } from "../run/season";
-import { timeLeftText } from "../run/text";
+import { countdown, projectedPlayersPot, utcMinute } from "../run/season";
 import type { Wallet } from "../chain/wallet";
 
 /** How long the page waits for an EIP-6963 wallet to announce itself. */
@@ -46,7 +45,7 @@ export function seasonCardText(card: SeasonCard, now: bigint, eth: (wei: bigint)
   const pot = eth(projectedPlayersPot(card));
   if (!card.accepting) return `Season ${card.number} · ended ${utcMinute(card.end)} · no season accepts runs now · its pot: ${pot}`;
   const left = card.end > now ? card.end - now : 0n;
-  return `Season ${card.number} · open · ${timeLeftText(left)} left · a run: ${eth(card.runFee)} plus gas, ${RUN_LEVELS} levels · the pot so far: ${pot}`;
+  return `Season ${card.number} · open · ${countdown(left)} left · a run: ${eth(card.runFee)} plus gas, ${RUN_LEVELS} levels · the pot so far: ${pot}`;
 }
 
 /** No control held: the field before a run plays no tick. */

@@ -25,7 +25,7 @@ export default {
     const config = indexerConfig(env);
     const ranAt = Math.floor(Date.now() / 1000);
     try {
-      const step = await followChain(env.INDEX, jsonRpc(config.rpcUrl, fetch), config, ranAt);
+      const step = await followChain(env.INDEX, jsonRpc(config.rpcUrl, fetch, config.backupRpcUrl), config, ranAt);
       console.log("season index:", JSON.stringify(step));
       await recordStep(env.INDEX, { ranAt, outcome: "ok", detail: JSON.stringify(step) });
     } catch (error) {

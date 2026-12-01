@@ -112,7 +112,7 @@ button:disabled {
 
 /* Secondary actions, every button but the one primary action of its view: a claim ring with no
    shelf to drop onto, the same on hover and press. */
-button:is(#download, #bindings button, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected, #run-ask-no):enabled,
+button:is(#download, #bindings button, #stop, #run-file, #settle-file, #step, #go-to-mismatch, #new, #import-hex, #clear-log, #keyboard-connected, #run-ask-no, .secondary):enabled,
 a.button.secondary,
 ::file-selector-button {
   background: transparent;
@@ -133,11 +133,23 @@ a.button.secondary,
 .controls table { border-collapse: collapse; }
 .wallet { max-width: 480px; }
 .wallet p { margin: 0; overflow-wrap: anywhere; }
-/* The season's players' table: 560 px and its padding at most, so that beside the 360-px side column the
-   row ends at the 960-px content width; it scrolls sideways in its panel beyond. */
+/* A table's panel beside the side column, such as the probe's log: 560 px and its padding at most, so
+   that the row ends at the 960-px content width; it scrolls sideways in its panel beyond. */
 main > .wallet { flex: 1 1 480px; min-width: 0; max-width: 560px; overflow-x: auto; }
 main > .wallet:has(> .outcome:empty) { display: none; }
 main > .wallet tbody td { white-space: nowrap; }
+/* The Season's Ranking (plan M5.33): as wide as the row leaves it; numbers right-aligned under their
+   headers; below 512 px each player stacks as label and value lines. */
+main:has(> #ranking) { max-width: 960px; }
+#ranking { max-width: none; }
+#ranking tbody td:not(:nth-child(2)) { white-space: normal; }
+#ranking p { margin-top: 8px; }
+#ranking caption { margin-bottom: 8px; text-align: left; font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#ranking th { padding: 4px 8px 4px 0; text-align: left; font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); vertical-align: bottom; }
+#ranking :is(th, td):not(:nth-child(2)) { text-align: right; font-variant-numeric: tabular-nums; }
+#ranking td:first-child { color: var(--text); }
+#ranking .tag { font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--player); }
+#ranking tr.you td { color: var(--player); }
 
 /* An outcome table's row names are labels, but for Challenge's last row, the run's score alone. */
 label, .hud dt, footer dt, .outcome thead :is(td, th), #outcome td:first-child:not(:only-child) {
@@ -218,6 +230,8 @@ footer {
 }
 footer dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 footer dd { margin: 0; overflow-wrap: anywhere; }
+footer .tools { margin: 0 0 16px; }
+footer .tools a[aria-current="page"] { color: var(--player); }
 
 /* A section's h2 follows the ロ mark: a 12-px square ringed in claim, 8 px before its text. */
 section > h2 {
@@ -276,7 +290,7 @@ body.in-run :is(.intro, #season-card, #wallet, #funding, #season) { display: non
 #run-outcomes th, #run-outcomes td { padding: 4px 8px 4px 0; text-align: left; vertical-align: baseline; }
 #run-outcomes tbody th { font-weight: 400; }
 #run-score { color: var(--muted); font: 14px/20px var(--font-ui); }
-#end-next { font-variant-numeric: tabular-nums; }
+#end-countdown { font-variant-numeric: tabular-nums; }
 /* How a run works, and the season's details, under Buy. */
 .how h2 { margin: 8px 0 4px; font: 600 14px/20px var(--font-ui); }
 .how ul { margin: 0; padding-left: 20px; color: var(--muted); font: 14px/20px var(--font-ui); }
@@ -288,6 +302,32 @@ body.in-run :is(.intro, #season-card, #wallet, #funding, #season) { display: non
 .funding ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 .funding li + li { margin-top: 8px; }
 .funding .muted { color: var(--muted); font-size: 14px; line-height: 20px; }
+
+/* The replay viewer and the level editor (plan M5.35): under the field, as wide as it, the replay's
+   transport bar and the editor's legend; the replay's sources, collapsed to one line once a
+   recording loads; and what the referee saw. */
+:is(.replay-view, .editor-view) { display: flex; flex-direction: column; gap: 8px; }
+.under-field { display: flex; flex-direction: column; gap: 4px; contain: inline-size; line-height: 24px; }
+.transport .actions { justify-content: flex-start; align-items: center; }
+.transport .speed { flex-direction: row; align-items: center; gap: 8px; margin-bottom: var(--cell); }
+.under-field p, .hint, .status { margin: 0; color: var(--muted); font: 14px/20px var(--font-ui); }
+.position { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font: 14px/20px var(--font-ui); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { display: block; padding: 2px; background: var(--field); outline: 1px solid var(--line); }
+.swatch > span { display: block; width: 12px; height: 12px; }
+.sources { display: flex; flex-direction: column; gap: 16px; }
+#run-levels { justify-content: flex-start; }
+#run-levels button { min-width: 40px; padding: 12px 0; }
+.loaded p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.loaded button { margin: 0; }
+.advanced { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.advanced > button { align-self: flex-start; }
+.referee p, .referee dd { overflow-wrap: anywhere; }
+/* At scale 1 the field is 240 px wide: what is under it then takes the row's width. */
+@media (width < 512px) {
+  .under-field { contain: none; }
+}
 
 .field { position: relative; line-height: 0; }
 canvas { display: block; background: var(--field); image-rendering: pixelated; scroll-margin-top: 8px; }
@@ -320,9 +360,59 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
 }
 #field[data-end-reason="Out of lives"] ~ .end #end-title { text-shadow: 0 calc(1em / 12) 0 var(--danger); }
 
-/* The touch controls (docs/PHONE.md §3.4), on coarse pointers only, after the field until M3.14's
-   play view: the stick's pad, on the other side when mirrored for the left hand. A
-   drag on it never scrolls or selects. */
+/* Training (plan M5.34): the overlays sit over the canvas alone, in .screen; the hint under the
+   field never widens it. */
+.screen { position: relative; }
+.field-hint { width: 0; min-width: 100%; margin: 8px 0 0; color: var(--muted); font: 14px/20px var(--font-ui); }
+/* The first visit's "How to play" card, and the prompt that waits for the first direction. */
+.how-to {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  overflow: auto;
+  line-height: 24px;
+  background: rgb(11 13 18 / 0.85);
+}
+.how-to h2 { margin: 0; font: 24px/36px var(--font-pixel); font-synthesis: none; letter-spacing: 0; }
+.how-to ol { margin: 0; padding-left: 24px; }
+.how-to > button { align-self: flex-start; }
+.start-prompt {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  margin: 0;
+  padding: 8px;
+  background: var(--panel);
+  font: 24px/36px var(--font-pixel);
+  font-synthesis: none;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+.end-details { line-height: 24px; }
+.end-details > p { margin: 8px 0; }
+/* The HUD's cues (docs/STYLE_GUIDE.md §8): the lives in danger while invulnerable, a unit kept in
+   lower case in a label, and the twin-boss note under the claim; the compact HUD's parts show only
+   in the phone's play view. */
+.hud dd.danger { color: var(--danger); }
+.hud dt .unit { text-transform: none; }
+.hud-compact { display: none; }
+#hud-note { grid-column: 2; color: var(--muted); font: 14px/20px var(--font-ui); }
+#how-to-open { margin: 12px 0 0; }
+#bindings-reset { margin: 8px 0 0; }
+.controls th { padding: 4px 8px 4px 0; text-align: left; font: 600 12px/16px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.more { color: var(--muted); }
+.more[open] > summary { margin-bottom: 8px; }
+
+/* The touch controls (docs/PHONE.md §3.4), on coarse pointers only: the stick's pad, on the other
+   side when mirrored for the left hand, reading "Drag to steer" until its first touch. The whole
+   bar takes the first touch, and the stick shows where the thumb is, beside the pad too. A drag on
+   it never scrolls or selects. */
 .touch, .touch-help { display: none; }
 @media (pointer: coarse) {
   .keys-help { display: none; }
@@ -333,7 +423,9 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
     justify-content: space-between;
     align-items: flex-end;
     gap: 8px;
-    padding: 8px 0 16px;
+    position: relative;
+    overflow: hidden;
+    padding: 16px 0;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
@@ -341,8 +433,60 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
   }
 }
 .touch.mirrored { flex-direction: row-reverse; }
-.stick { position: relative; width: 144px; height: 144px; overflow: hidden; background: var(--panel); }
+.stick { position: relative; flex: none; width: 144px; height: 144px; background: var(--panel); }
 .stick > div { position: absolute; top: 50%; left: 50%; box-sizing: border-box; transform: translate(-50%, -50%); }
+.stick-label {
+  position: absolute;
+  inset: auto 0 8px;
+  color: var(--muted);
+  font: 600 12px/16px var(--font-ui);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Training's play view on a phone (docs/PHONE.md §4): before Play, the picker and Play first and
+   no field, HUD or stick; in play, the compact HUD, the field in whole cells and the controls fill
+   the screen, with no browser gesture on the field. */
+@media (pointer: coarse) {
+  .training { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .training .side { display: contents; }
+  .training:not(.playing) :is(.screen > canvas, .field-hint, #touch, #hud) { display: none; }
+  .training:not(.playing) .how-to { position: static; padding: 12px; background: var(--panel); }
+  .training:not(.playing) #setup { order: -1; }
+  .training.playing #hud { order: -2; }
+  .training.playing .field { order: -1; align-self: center; }
+  .training.playing .field-hint { display: none; }
+  .training.playing canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :root:has(.training.playing) { overscroll-behavior: none; }
+  .training #touch { flex: none; }
+  .training #hud {
+    grid-auto-flow: column;
+    grid-template-rows: 16px 24px;
+    grid-template-columns: none;
+    grid-auto-columns: max-content;
+    justify-content: start;
+    gap: 0 16px;
+    padding: 4px 12px;
+  }
+  #hud dd[id^="hud-"]:not(#hud-note) { font: 24px/24px var(--font-pixel); white-space: nowrap; }
+  #hud .hud-compact { display: inline; }
+  #hud .hud-wide { display: none; }
+  #hud-note { grid-row: 3; grid-column: 1 / -1; font: 12px/16px var(--font-ui); }
+  /* The end of a level stays over the field and runs on over the controls zone when it needs to. */
+  .training #end { position: absolute; inset: 0 0 auto; z-index: 1; min-height: 100%; box-sizing: border-box; align-items: center; text-align: center; background: rgb(11 13 18 / 0.85); }
+  .training #end .actions { justify-content: center; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .training.playing { display: grid; grid-template-columns: 160px max-content 160px; justify-content: center; align-items: start; }
+  .training.playing #hud { grid-area: 1 / 1; grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); }
+  .training.playing #hud dt:not(:first-child) { margin-top: 8px; }
+  .training.playing .field { grid-area: 1 / 2 / span 2; }
+  .training.playing #touch { grid-area: 1 / 3; padding: 0; }
+  .training.playing:has(#touch.mirrored) #hud { grid-column: 3; }
+  .training.playing:has(#touch.mirrored) #touch { grid-column: 1; }
+  .training.playing :is(#setup, .controls) { grid-column: 1 / -1; }
+}
 #stick-ring { border: 2px solid var(--claim); }
 #stick-knob { background: var(--player); }
 
@@ -350,6 +494,7 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
    level, which then follows the field as a panel, aligned left as panels are. */
 @media (width < 512px), (height < 640px) {
   .end { position: static; align-items: flex-start; text-align: left; background: var(--panel); }
+  .how-to { position: static; background: var(--panel); }
   .end .actions { justify-content: flex-start; }
   #end-title { font-size: 24px; line-height: 24px; }
 }
@@ -359,6 +504,11 @@ canvas { display: block; background: var(--field); image-rendering: pixelated; s
 @media (width < 512px) {
   footer dl { grid-template-columns: 1fr; }
   footer dd + dt { margin-top: 8px; }
+  #ranking thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #ranking :is(table, caption, tbody, tr, td) { display: block; }
+  #ranking tr + tr { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #ranking tbody td { display: flex; justify-content: space-between; gap: 16px; padding: 0; white-space: normal; text-align: right; }
+  #ranking tbody td::before { content: attr(data-label); flex: 0 1 auto; text-align: left; font: 600 12px/20px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 }
 @media (width >= 512px) {
   .banner img { width: 480px; height: 120px; }

@@ -5,20 +5,24 @@
 // to show each tick, and a seek plays them again from tick 0. Nothing here decides an outcome.
 // A committed Challenge run's journals load from its commit transaction (plan M5.3), through the
 // public RPC of the network `?network=<name>` names, Arbitrum Sepolia by default: no wallet.
+// `?run=2&level=1` loads a run's level at once (plan M5.35), and the transport bar under the
+// field plays it at five speeds, steps both ways and seeks, by its buttons or by keys.
 
 import calibration from "../../../seasons/calibration-2.json";
 import { type CommittedRun, committedRun } from "../chain/calldata";
 import { connectContracts } from "../chain/contracts";
 import { bundledDeployment, openBlockOf } from "../chain/deployments";
 import { networkOfPage, readOnlyProvider } from "../chain/networks";
-import { type Core, CoreError, fromHex, HASH_LEN, hex, type Outcome } from "../core";
+import { type Core, CoreError, fromHex, HASH_LEN, hex, type Outcome, RUN_LEVELS } from "../core";
+import { CaptureEffects } from "../effects";
 import { describeError } from "../errors";
 import { controlsOf } from "../input";
 import { type JournalEvent, journalEvents, journalLevelId } from "../journal";
-import { createLoop, type Loop } from "../loop";
-import { element, fitField, loadCore, messageOf, percent } from "../page";
+import { createLoop, type Loop, TICK_HZ } from "../loop";
+import { element, exclusive, fitField, loadCore, pending, percent, showError, showFacts, showHud } from "../page";
 import { Renderer } from "../render";
-import { paidLevels, shippedLevels, TEST_LEVELS, type TrainingLevel, trainingLevels } from "../shipped";
+import { ticketOf } from "../run/score";
+import { levelTitle, paidLevels, shippedLevels, TEST_LEVELS, type TrainingLevel, trainingLevels } from "../shipped";
 
 /** README §8.4: level_score = claim_bp × weight_bp / 10,000, so this weight scores the claim. */
 const CLAIM_WEIGHT_BP = 10_000;
@@ -164,18 +168,115 @@ function weight(value: unknown, source: string): number {
   return value;
 }
 
+/** The speeds the transport bar offers, in ticks played per tick of the clock. */
+export const SPEEDS = [0.5, 1, 2, 4, 8] as const;
+
+/** Where the view stands: "12.4 s of 14.1 s · tick 186 of 212". */
+export function positionLabel(tick: number, ticks: number): string {
+  const seconds = (count: number) => (count / TICK_HZ).toFixed(1);
+  return `${seconds(tick)} s of ${seconds(ticks)} s · tick ${tick} of ${ticks}`;
+}
+
+/** What a key does to a view at `tick` of `ticks`: play or pause, or seek to a tick, or nothing.
+ *  ← and → step a tick, a second with Shift; Home and End go to the ends. */
+export function keyAction(key: { key: string; shiftKey: boolean }, tick: number, ticks: number): "toggle" | { seek: number } | undefined {
+  const stride = key.shiftKey ? TICK_HZ : 1;
+  const seek = (target: number) => ({ seek: Math.max(0, Math.min(ticks, target)) });
+  switch (key.key) {
+    case " ":
+      return "toggle";
+    case "ArrowLeft":
+      return seek(tick - stride);
+    case "ArrowRight":
+      return seek(tick + stride);
+    case "Home":
+      return seek(0);
+    case "End":
+      return seek(ticks);
+    default:
+      return undefined;
+  }
+}
+
+/** A committed run's level that a link names: `?run=2&level=1`, the level 1 by default. */
+export interface RunLink {
+  runId: string;
+  level: number;
+}
+
+/** The run and level of the page's query, if it names a run. */
+export function runLinkOf(search: string): RunLink | undefined {
+  const query = new URLSearchParams(search);
+  const runId = query.get("run");
+  if (runId === null) return undefined;
+  const level = Number(query.get("level") ?? "1");
+  if (!Number.isInteger(level) || level < 1 || level > RUN_LEVELS) throw new Error(`a run has levels 1 to ${RUN_LEVELS}: ?level=${query.get("level")} names none`);
+  return { runId: runId.trim(), level };
+}
+
+/** The page's query for `link`, keeping its other parameters, such as `network`; with no link, the
+ *  query without a run. */
+export function querySearch(search: string, link: RunLink | undefined): string {
+  const query = new URLSearchParams(search);
+  query.delete("run");
+  query.delete("level");
+  if (link !== undefined) {
+    query.set("run", link.runId);
+    query.set("level", String(link.level));
+  }
+  const text = query.toString();
+  return text === "" ? "" : `?${text}`;
+}
+
+/** A transaction hash or an address, short enough for a phone: "0x555e…". */
+export function shortHex(value: string): string {
+  return `${value.slice(0, 6)}…`;
+}
+
+/** A link of the explorer `explorer` to `path`, its text `value` short in code, its title the
+ *  whole value; plain code where the network has no explorer. */
+function explorerLink(explorer: string | undefined, path: string, value: string): HTMLElement {
+  const code = document.createElement("code");
+  code.textContent = shortHex(value);
+  code.title = value;
+  if (explorer === undefined) return code;
+  const link = document.createElement("a");
+  link.href = `${explorer}/${path}/${value}`;
+  link.append(code);
+  return link;
+}
+
+/** A recording, and what the page says about where it came from. */
+interface Loaded {
+  recording: Recording;
+  /** The trace of a game vector, to compare. */
+  trace?: Uint8Array;
+  /** The one line the sources collapse to once it loads. */
+  name: string;
+  /** A committed run's level, read from the chain. */
+  run?: { link: RunLink; committed: CommittedRun; levelName: string; slot: number; level: Uint8Array };
+}
+
 /** Runs the page: replay.html. */
 export function mount(): void {
+  const canvas = element<HTMLCanvasElement>("field");
   const fieldView = element<HTMLElement>("field-view");
-  const loadError = element<HTMLParagraphElement>("load-error");
-  const player = element<HTMLDivElement>("player");
   const scrub = element<HTMLInputElement>("scrub");
   const playPause = element<HTMLButtonElement>("play-pause");
+  const speed = element<HTMLSelectElement>("speed");
+  const sources = element<HTMLDivElement>("sources");
+  const loadedLine = element<HTMLDivElement>("loaded");
+  const loadStatus = element<HTMLParagraphElement>("load-status");
+  const runForm = element<HTMLFormElement>("run-form");
+  const runIdField = element<HTMLInputElement>("run-id");
+  const result = element<HTMLDetailsElement>("result");
+  const audit = element<HTMLDetailsElement>("audit");
+  const referee = element<HTMLElement>("referee");
   const vectorFiles = element<HTMLInputElement>("vector-files");
   const weightField = element<HTMLInputElement>("weight");
-  const runIdField = element<HTMLInputElement>("run-id");
-  const runLevel = element<HTMLSelectElement>("run-level");
-  const runSource = element<HTMLParagraphElement>("run-source");
+  const levelButtons = Array.from(runForm.querySelectorAll<HTMLButtonElement>("button[type=submit]"));
+  const network = networkOfPage(window.location.search);
+  const explorer = network.blockExplorerUrls[0];
   const committedRuns = new Map<string, CommittedRun>();
   const part = (name: "level" | "journal") => ({
     name,
@@ -185,60 +286,52 @@ export function mount(): void {
   const levelPart = part("level");
   const journalPart = part("journal");
   const parts = [levelPart, journalPart];
-  const renderer = new Renderer(element<HTMLCanvasElement>("field"));
+  const renderer = new Renderer(canvas);
+  const effects = new CaptureEffects(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const loading = exclusive();
   let core: Core;
   /** The 16 levels with their weights, loaded with the first journal that needs them. */
   let scored: TrainingLevel[] | undefined;
-  /** Their 16 paid copies, loaded with the first journal that needs them. */
-  let paid: Uint8Array[] | undefined;
+  /** Their 16 paid copies by name, loaded with the first journal or run that needs them. */
+  let paid: [string, Uint8Array][] | undefined;
   let view: ReplayView | undefined;
   let expected: Uint8Array | undefined;
   let loop: Loop<true> | undefined;
 
-  /** One source at a time: choosing a vector clears the level, the journal and the run id;
-   *  choosing a file or typing hex for one of them clears the vector, the run id and that part's
-   *  other input; typing a run id clears the vector, the level and the journal. */
+  const paidCopies = async () => (paid ??= await paidLevels());
+
+  /** One source at a time: choosing a vector clears the level and the journal; choosing a file or
+   *  typing hex for one of them clears the vector and that part's other input. */
   function keepOneSource(): void {
-    const clearParts = () => {
-      for (const part of parts) {
-        part.file.value = "";
-        part.hex.value = "";
-      }
-    };
     vectorFiles.addEventListener("change", () => {
-      clearParts();
-      runIdField.value = "";
+      for (const { file, hex: hexField } of parts) {
+        file.value = "";
+        hexField.value = "";
+      }
     });
-    for (const part of parts) {
-      part.file.addEventListener("change", () => {
+    for (const { file, hex: hexField } of parts) {
+      file.addEventListener("change", () => {
         vectorFiles.value = "";
-        part.hex.value = "";
-        runIdField.value = "";
+        hexField.value = "";
       });
-      part.hex.addEventListener("input", () => {
+      hexField.addEventListener("input", () => {
         vectorFiles.value = "";
-        part.file.value = "";
-        runIdField.value = "";
+        file.value = "";
       });
     }
     weightField.addEventListener("input", () => {
       vectorFiles.value = "";
-      runIdField.value = "";
-    });
-    runIdField.addEventListener("input", () => {
-      vectorFiles.value = "";
-      clearParts();
     });
   }
 
   /** Run `runId`, read from the chain once, and kept for the page. */
   async function committed(runId: string): Promise<CommittedRun> {
-    if (!/^[1-9][0-9]*$/.test(runId)) throw new Error("a run id is a whole number from 1");
+    if (!/^[1-9][0-9]*$/.test(runId)) throw new Error("A run id is a whole number from 1.");
     const kept = committedRuns.get(runId);
     if (kept !== undefined) return kept;
-    const deployment = bundledDeployment(networkOfPage(window.location.search));
+    const deployment = bundledDeployment(network);
     const provider = readOnlyProvider(deployment.network);
-    const levels = (await paidLevels()).map(([, level]) => level);
+    const levels = (await paidCopies()).map(([, level]) => level);
     const run = await committedRun(connectContracts(deployment, provider), provider, core, levels, BigInt(runId), {
       openBlockOf: (season) => openBlockOf(deployment, season),
     });
@@ -246,13 +339,18 @@ export function mount(): void {
     return run;
   }
 
-  /** The chosen level of a committed run, with its season's weight. */
-  async function committedRecording(runId: string): Promise<Recording> {
-    const { file, weightsBp, source, transaction } = await committed(runId);
-    const i = Number(runLevel.value) - 1;
-    const slot = file.drawSlots[i] as number;
-    runSource.textContent = `Level ${i + 1} of run ${runId}, slot ${slot}: its journal is read from ${source}, transaction ${transaction}.`;
-    return { level: fromHex(file.levels[i] as string), journal: fromHex(file.journals[i] as string), weightBp: weight(weightsBp[slot], "the season") };
+  /** Level `link.level` of a committed run, with its season's weight. */
+  async function committedLevel(link: RunLink): Promise<Loaded> {
+    const run = await committed(link.runId);
+    const i = link.level - 1;
+    const slot = run.file.drawSlots[i] as number;
+    const level = fromHex(run.file.levels[i] as string);
+    const [name] = (await paidCopies())[slot] ?? [`slot ${slot}`];
+    return {
+      recording: { level, journal: fromHex(run.file.journals[i] as string), weightBp: weight(run.weightsBp[slot], "the season") },
+      name: `Run ${link.runId} · level ${link.level} of ${RUN_LEVELS}`,
+      run: { link, committed: run, levelName: levelTitle(name), slot, level },
+    };
   }
 
   const given = ({ file, hex: hexField }: ReturnType<typeof part>) => file.files?.[0] !== undefined || hexField.value.trim() !== "";
@@ -261,72 +359,117 @@ export function mount(): void {
     const chosenFile = file.files?.[0];
     if (chosenFile !== undefined) return new Uint8Array(await chosenFile.arrayBuffer());
     const text = hexField.value.trim();
-    if (text === "") throw new Error(`give the ${name} as a file or as hex`);
+    if (text === "") throw new Error(`Give the ${name} as a file or as hex.`);
     return fromHex(text);
   }
 
-  /** The recording and the trace to compare with: a game vector and its .trace file, a committed
-   *  run's level, or else a journal, from its file or its hex field, with the level it names or
-   *  the level given, and the weight given, if any. */
-  async function chosen(): Promise<[Recording, Uint8Array | undefined]> {
+  /** The recording of the advanced sources: a game vector and its .trace file, or else a journal,
+   *  from its file or its hex field, with the level it names or the level given, and the weight
+   *  given, if any. */
+  async function chosenFiles(): Promise<Loaded> {
     const files = Array.from(vectorFiles.files ?? []);
     if (files.length > 0) {
       const vectorFile = files.find((file) => file.name.endsWith(".json"));
       const traceFile = files.find((file) => file.name.endsWith(".trace"));
       if (vectorFile === undefined || files.length > (traceFile === undefined ? 1 : 2)) {
-        throw new Error("choose one game vector's .json file, with its .trace file to compare");
+        throw new Error("Choose one game vector's .json file, with its .trace file to compare.");
       }
       const trace = traceFile === undefined ? undefined : new Uint8Array(await traceFile.arrayBuffer());
-      return [vectorRecording(await vectorFile.text(), vectorFile.name), trace];
+      return { recording: vectorRecording(await vectorFile.text(), vectorFile.name), trace, name: `Game vector ${vectorFile.name}` };
     }
-    const runId = runIdField.value.trim();
-    if (runId !== "") return [await committedRecording(runId), undefined];
     const journal = await bytesOf(journalPart);
+    const name = `Journal ${journalPart.file.files?.[0]?.name ?? "from hex"}`;
     const weightBp = weightField.value === "" ? undefined : weight(weightField.valueAsNumber, "Weight");
-    if (given(levelPart)) return [{ level: await bytesOf(levelPart), journal, weightBp: weightBp ?? CLAIM_WEIGHT_BP }, undefined];
+    if (given(levelPart)) return { recording: { level: await bytesOf(levelPart), journal, weightBp: weightBp ?? CLAIM_WEIGHT_BP }, name };
     scored ??= trainingLevels(core, calibration, await shippedLevels());
-    paid ??= (await paidLevels()).map(([, level]) => level);
-    const found = journalRecording(core, journal, scored, paid);
-    if (found === undefined) throw new Error("the site ships no level with the id this journal names: give its level as a file or as hex");
-    return [weightBp === undefined ? found : { ...found, weightBp }, undefined];
+    const found = journalRecording(core, journal, scored, (await paidCopies()).map(([, level]) => level));
+    if (found === undefined) throw new Error("The site ships no level with the id this journal names: give its level as a file or as hex.");
+    return { recording: weightBp === undefined ? found : { ...found, weightBp }, name };
   }
 
-  async function load(): Promise<void> {
+  /** Loads what `source` gives, shows it at tick 0 and collapses the sources to one line. */
+  async function load(source: () => Promise<Loaded>): Promise<void> {
     pause();
-    loadError.textContent = "";
-    runSource.textContent = "";
-    fieldView.hidden = true;
-    player.hidden = true;
-    view = undefined;
-    try {
-      const [recording, trace] = await chosen();
-      const opened = ReplayView.open(core, recording);
-      if ("code" in opened) {
-        loadError.textContent = `The core rejects these bytes: ${describeError(opened.code)}.`;
-        return;
-      }
-      view = opened;
-      expected = trace;
-    } catch (error) {
-      loadError.textContent = messageOf(error);
-      return;
-    }
+    const loaded = await source();
+    const opened = ReplayView.open(core, loaded.recording);
+    if ("code" in opened) throw new Error(`The core rejects these bytes: ${describeError(opened.code)}.`);
+    view = opened;
+    expected = loaded.trace;
     scrub.max = String(view.ticks);
+    element("loaded-name").textContent = loaded.name;
     showOutcome(view.outcome);
     showCompare();
-    fieldView.hidden = false;
-    player.hidden = false;
-    show();
+    showReferee(loaded, view.outcome);
+    history.replaceState(null, "", `${location.pathname}${querySearch(location.search, loaded.run?.link)}`);
+    for (const shown of [fieldView, loadedLine, element("hud"), result, audit]) shown.hidden = false;
+    sources.hidden = true;
+    result.open = false;
+    draw(true);
+    canvas.focus({ preventScroll: true });
   }
 
-  function show(): void {
+  /** Loads level `link.level` of run `link.runId`, saying so while the chain answers. */
+  function loadRun(link: RunLink): Promise<boolean> {
+    const button = levelButtons[link.level - 1] as HTMLButtonElement;
+    runIdField.value = link.runId;
+    return loading(() =>
+      pending(
+        button,
+        async () => {
+          loadStatus.textContent = committedRuns.has(link.runId) ? "" : `Loading run ${link.runId} from ${network.chainName}…`;
+          try {
+            await load(() => committedLevel(link));
+          } finally {
+            loadStatus.textContent = "";
+          }
+        },
+        "load-error",
+      ),
+    );
+  }
+
+  /** For a committed run, what the referee saw: the journals match the run's commitment on
+   *  Challenge, in the transaction that committed them, and the level's draw, rules and ticket. */
+  function showReferee(loaded: Loaded, outcome: Outcome): void {
+    referee.hidden = loaded.run === undefined;
+    if (loaded.run === undefined) return;
+    const { link, committed: run, levelName, slot, level } = loaded.run;
+    element("referee-check").replaceChildren(
+      `✓ These six journals hash to run ${link.runId}'s commitment on Challenge `,
+      explorerLink(explorer, "address", run.file.challenge),
+    );
+    const ticketBp = ticketOf(outcome, level);
+    const facts = element("referee-facts");
+    showFacts(facts, [
+      { label: "Level", text: `${levelName}, slot ${slot}` },
+      { label: "Rules version", text: String(outcome.rulesVersion) },
+      { label: "Ticket", text: `${(ticketBp / 10_000).toFixed(2)} (${ticketBp.toLocaleString("en-US")} bp)` },
+      { label: "Journals", text: `read from ${run.source}` },
+    ]);
+    const term = document.createElement("dt");
+    term.textContent = "Commit";
+    const value = document.createElement("dd");
+    value.append(explorerLink(explorer, "tx", run.transaction));
+    facts.prepend(term, value);
+  }
+
+  /** Shows the view's tick: after a seek, the capture effects start again from it; after a step or
+   *  play, they show the captures of the ticks just played. */
+  function draw(afterSeek: boolean): void {
     if (view === undefined) return;
-    renderer.drawCells(core.grid(), core.dirtyCells());
-    renderer.frame(core.snapshot());
+    const changed = core.dirtyCells();
+    renderer.drawCells(core.grid(), changed);
+    const snapshot = core.snapshot();
+    if (afterSeek) effects.reset();
+    effects.observe(snapshot, afterSeek ? [] : changed);
+    renderer.frame(snapshot, effects);
+    showHud(snapshot);
     scrub.value = String(view.tick);
+    element("position").textContent = positionLabel(view.tick, view.ticks);
     element("tick").textContent = `${view.tick} of ${view.ticks}`;
     element("held").textContent = view.tick > 0 ? heldControls(view.held(view.tick - 1)) : "–";
     element("hash").textContent = hex(view.hash());
+    if (view.tick === view.ticks) result.open = true;
   }
 
   function showOutcome(outcome: Outcome): void {
@@ -352,14 +495,14 @@ export function mount(): void {
     }
   }
 
+  /** The trace row, shown only with a game vector's trace to compare. */
   function showCompare(): void {
     const compare = element("compare");
     const goTo = element<HTMLButtonElement>("go-to-mismatch");
     goTo.hidden = true;
-    if (view === undefined || expected === undefined) {
-      compare.textContent = "no trace to compare: load a vector with its .trace file";
-      return;
-    }
+    element("trace-term").hidden = expected === undefined;
+    element("trace-value").hidden = expected === undefined;
+    if (view === undefined || expected === undefined) return;
     const mismatch = firstMismatch(view.trace, expected);
     if (mismatch === undefined) {
       compare.textContent = `matches the vector's trace, ${view.ticks} ticks`;
@@ -373,15 +516,23 @@ export function mount(): void {
   function seek(tick: number): void {
     pause();
     view?.seek(tick);
-    show();
+    draw(true);
+  }
+
+  function step(): void {
+    pause();
+    view?.step();
+    draw(false);
   }
 
   function play(): void {
     if (view === undefined) return;
-    if (view.tick >= view.ticks) view.seek(0);
+    if (view.tick >= view.ticks) seek(0);
     const playing = view;
+    const rate = Number(speed.value);
+    const t0 = performance.now();
     loop = createLoop({
-      now: () => performance.now(),
+      now: () => t0 + (performance.now() - t0) * rate,
       sample: () => 0,
       tick: () => {
         playing.step();
@@ -397,12 +548,39 @@ export function mount(): void {
     playPause.textContent = "Play";
   }
 
+  function toggle(): void {
+    if (loop === undefined) play();
+    else pause();
+  }
+
   function frame(): void {
     if (loop === undefined) return;
     const end = loop.pump();
-    show();
+    draw(false);
     if (end === undefined) requestAnimationFrame(frame);
     else pause();
+  }
+
+  /** The transport's keys, wherever the focus is but in a field that takes text, and for Space, on
+   *  a control that Space already presses. */
+  function onKey(event: KeyboardEvent): void {
+    if (view === undefined || fieldView.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    if (target.matches("textarea, select, input:not([type=range])")) return;
+    if (event.key === " " && target.matches("button, a, summary")) return;
+    const action = keyAction(event, view.tick, view.ticks);
+    if (action === undefined) return;
+    event.preventDefault();
+    if (action === "toggle") toggle();
+    else if (action.seek === view.tick + 1) step();
+    else seek(action.seek);
+  }
+
+  function change(): void {
+    pause();
+    sources.hidden = false;
+    loadedLine.hidden = true;
+    runIdField.focus();
   }
 
   async function start(): Promise<void> {
@@ -410,20 +588,28 @@ export function mount(): void {
     fitField(renderer);
     window.addEventListener("resize", () => fitField(renderer));
     keepOneSource();
-    element<HTMLFormElement>("load").addEventListener("submit", (event) => {
+    runForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      void load();
+      const level = Number((event.submitter as HTMLButtonElement | null)?.value ?? "1");
+      void loadRun({ runId: runIdField.value.trim(), level });
     });
-    playPause.addEventListener("click", () => (loop === undefined ? play() : pause()));
-    element("step").addEventListener("click", () => {
-      pause();
-      view?.step();
-      show();
+    const fileForm = element<HTMLFormElement>("file-form");
+    fileForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void loading(() => pending(element("replay-files"), () => load(chosenFiles), "load-error"));
+    });
+    element("change").addEventListener("click", change);
+    playPause.addEventListener("click", toggle);
+    element("step").addEventListener("click", step);
+    element("step-back").addEventListener("click", () => seek((view?.tick ?? 0) - 1));
+    speed.addEventListener("change", () => {
+      if (loop !== undefined) play();
     });
     scrub.addEventListener("input", () => seek(Number(scrub.value)));
+    window.addEventListener("keydown", onKey);
+    const link = runLinkOf(location.search);
+    if (link !== undefined) await loadRun(link);
   }
 
-  start().catch((error: unknown) => {
-    loadError.textContent = messageOf(error);
-  });
+  start().catch((error: unknown) => showError("load-error", error));
 }

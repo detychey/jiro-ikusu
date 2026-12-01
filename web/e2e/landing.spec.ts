@@ -57,10 +57,10 @@ test("the field shows a paid level before any run", async ({ page }) => {
     .toBe(true);
 });
 
-test("the intro links Training, About and the Season page, and no longer Replay or the Editor", async ({ page }) => {
+test("the intro links the Season's Ranking, Training and How it works, and no longer Replay or the Editor", async ({ page }) => {
   await page.goto("/");
   const intro = page.locator(".intro");
-  await expect(intro.getByRole("link")).toHaveText(["Season, prizes and settlement", "Training", "About"]);
+  await expect(intro.getByRole("link")).toHaveText(["Season's Ranking", "Training", "How it works"]);
   await intro.getByRole("link", { name: "Training" }).click();
   await expect(page).toHaveURL(/\/training(\.html)?$/);
   await expect(page.locator('header.bar nav a[aria-current="page"]')).toHaveText("Training");
@@ -68,7 +68,7 @@ test("the intro links Training, About and the Season page, and no longer Replay 
 
 test("the root's intro links to the About page", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".intro").getByRole("link", { name: "About" }).click();
+  await page.locator(".intro").getByRole("link", { name: "How it works" }).click();
   await expect(page).toHaveURL(/\/about(\.html)?$/);
 });
 

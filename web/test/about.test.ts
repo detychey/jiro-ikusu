@@ -79,6 +79,18 @@ describe("the page's prose states the numbers of their owners", () => {
     expect([read("README.md").includes(phrase), prose.includes(phrase)]).toEqual([true, true]);
   });
 
+  it("says, as README §8.2 does, that prizes depend on no ranking, and what the Season's Ranking orders (plan M5.33)", () => {
+    const said = "Prizes depend on no ranking: there is no best run and no qualification.";
+    const ranking = "orders players by projected prize, for display only.";
+    expect([read("README.md").includes(said), read("README.md").includes(ranking), prose.includes(said), prose.includes(ranking), prose.includes("There is no ranking")]).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it("says that a reload's closed level plays on standing still, as README §7.2 does since rules version 6 (plan M5.31)", () => {
     const rule = "a closed level plays on with the player standing still until it ends";
     const said = "A reload closes the level in play. It plays on without you, standing still, until it ends";
@@ -142,7 +154,7 @@ describe("the season's terms as the page lists them", () => {
       ["Rake", "20 %: r, to the treasury"],
       ["Average prize", "≈ 0.00002347 ETH a game: (1 − r) × f"],
       ["Plain pot", "from an average ticket of 0.8: 1 − r"],
-      ["Length", "3 d 00 h 00 min 00 s"],
+      ["Length", "3 d 0 h"],
       ["Settlement", "until 24 h after the end"],
       ["Commit slack", "120 s"],
       ["Rules version", "6"],

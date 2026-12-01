@@ -1,9 +1,10 @@
 # The season index Worker (plan M5.28; docs/INDEXER.md), deployed by scripts/deploy/deploy.sh on
 # pushes to main, after the D1 migrations of migrations/. Its route sits in front of the Pages site
 # on jiro-ikusu.win for /api/index/*; it has no workers.dev URL, so its access checks cannot be
-# bypassed there. It reads the public RPC, the only one that serves eth_getLogs over 10,000 blocks
-# for free. Its one secret is INDEX_TOKEN, the operator's token (plan M5.30), which the owner sets on
-# the Worker in the Cloudflare dashboard and which deploys keep: it is never here.
+# bypassed there. It reads Arbitrum's public RPC, which serves eth_getLogs over 10,000 blocks for
+# free, and PublicNode's, which does too, once Arbitrum's fails (plan M5.36). Its one secret is
+# INDEX_TOKEN, the operator's token (plan M5.30), which the owner sets on the Worker in the
+# Cloudflare dashboard and which deploys keep: it is never here.
 name = "jiro-ikusu-index"
 main = "worker.ts"
 compatibility_date = "2026-10-13"
@@ -22,10 +23,11 @@ crons = ["* * * * *"]
 # The network and how it is followed (docs/INDEXER.md). The index starts at the earliest season's
 # open, from the record's openBlocks (plan M5.27); START_BLOCK stands in for the seasons opened
 # before openBlocks existed: testnet-0's SeasonOpened, the earliest. CONFIRMATIONS is how far behind
-# the head the index stays. A mainnet is another [env.<name>] with its own vars, route and database.
+# the head the index stays. BACKUP_RPC_URL takes the step's calls once RPC_URL fails (rpc.ts). A mainnet is another [env.<name>] with its own vars, route and database.
 [vars]
 NETWORK = "arbitrum-sepolia"
 RPC_URL = "https://sepolia-rollup.arbitrum.io/rpc"
+BACKUP_RPC_URL = "https://arbitrum-sepolia-rpc.publicnode.com"
 START_BLOCK = "327552759"
 CONFIRMATIONS = "64"
 CHUNK_BLOCKS = "10000"
