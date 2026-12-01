@@ -17,6 +17,8 @@ export interface IndexerConfig {
   chainId: number;
   /** The RPC the logs, blocks and commit transactions are read from. */
   rpcUrl: string;
+  /** The RPC read once `rpcUrl` fails, for the rest of the cron step (plan M5.36). */
+  backupRpcUrl: string;
   /** The first block indexed, the earliest season's open (startBlockOf): no indexed event of a season is older. */
   startBlock: number;
   /** How far behind the head the index stays, in blocks, so that a reorg rarely reaches it. */
@@ -33,6 +35,7 @@ export interface IndexerConfig {
 export interface IndexerVars {
   NETWORK: string;
   RPC_URL: string;
+  BACKUP_RPC_URL: string;
   START_BLOCK: string;
   CONFIRMATIONS: string;
   CHUNK_BLOCKS: string;
@@ -47,6 +50,12 @@ function positiveInteger(vars: IndexerVars, name: keyof IndexerVars): number {
     throw new Error(`the Worker's var ${name} is ${JSON.stringify(text)}, not a positive integer`);
   }
   return Number(text);
+}
+
+function httpUrl(vars: IndexerVars, name: "RPC_URL" | "BACKUP_RPC_URL"): string {
+  const text = vars[name];
+  if (typeof text !== "string" || !/^https?:\/\//.test(text)) throw new Error(`the Worker's var ${name} is not an http(s) URL`);
+  return text;
 }
 
 /** A generation of a deployment record, as far as the index reads it. */
@@ -101,11 +110,11 @@ export function startBlockOf(record: unknown, network: string, fallback: number)
 export function indexerConfig(vars: IndexerVars, records: Record<string, unknown> = RECORDS): IndexerConfig {
   const record = records[vars.NETWORK];
   if (record === undefined) throw new Error(`the Worker bundles no deployment record of the network ${JSON.stringify(vars.NETWORK)}`);
-  if (typeof vars.RPC_URL !== "string" || !/^https?:\/\//.test(vars.RPC_URL)) throw new Error("the Worker's var RPC_URL is not an http(s) URL");
   return {
     network: vars.NETWORK,
     ...generationsOf(record, vars.NETWORK),
-    rpcUrl: vars.RPC_URL,
+    rpcUrl: httpUrl(vars, "RPC_URL"),
+    backupRpcUrl: httpUrl(vars, "BACKUP_RPC_URL"),
     startBlock: startBlockOf(record, vars.NETWORK, positiveInteger(vars, "START_BLOCK")),
     confirmations: positiveInteger(vars, "CONFIRMATIONS"),
     chunkBlocks: positiveInteger(vars, "CHUNK_BLOCKS"),

@@ -1,5 +1,8 @@
 // JSON-RPC over fetch, for the season index's cron step (plan M5.28): single calls and batches,
-// each failure an error that names the method.
+// each failure an error that names the method, and a backup RPC that takes over the step's calls
+// once the first RPC fails (plan M5.36).
+
+import { isNodeFailureAnswer } from "../src/chain/retry";
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -21,12 +24,45 @@ function resultOf(answer: Answer, method: string): unknown {
   return answer.result;
 }
 
-export function jsonRpc(url: string, fetcher: Fetch): Rpc {
+/** The RPC failing to answer: no answer, or an HTTP error. */
+class RpcUnavailable extends Error {}
+
+/** Whether `answers`, one answer or a batch's, hold a node's failure rather than the chain's answer. */
+function holdsNodeFailure(answers: unknown): boolean {
+  return (Array.isArray(answers) ? answers : [answers]).some((answer: Answer | null) => answer?.error !== undefined && isNodeFailureAnswer(answer.error));
+}
+
+/**
+ * JSON-RPC to `url`. With `backupUrl`, a call or batch that `url` fails, by no answer, an HTTP
+ * error or a node's failure in an answer (isNodeFailureAnswer), is sent again to `backupUrl`, which
+ * then takes every later call: one cron step, a minute at most, after which the next step's
+ * jsonRpc starts on `url` again, and a failing RPC costs the step one subrequest.
+ */
+export function jsonRpc(url: string, fetcher: Fetch, backupUrl?: string): Rpc {
   let nextId = 1;
-  async function post(body: unknown, what: string): Promise<unknown> {
-    const response = await fetcher(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!response.ok) throw new Error(`${what}: the RPC answered HTTP ${response.status}`);
+  let primaryFailed = false;
+  async function postTo(target: string, body: unknown, what: string): Promise<unknown> {
+    let response: Response;
+    try {
+      response = await fetcher(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch (error) {
+      throw new RpcUnavailable(`${what}: ${target} did not answer`, { cause: error });
+    }
+    if (!response.ok) throw new RpcUnavailable(`${what}: ${target} answered HTTP ${response.status}`);
     return response.json();
+  }
+  async function post(body: unknown, what: string): Promise<unknown> {
+    if (backupUrl === undefined) return postTo(url, body, what);
+    if (!primaryFailed) {
+      try {
+        const answers = await postTo(url, body, what);
+        if (!holdsNodeFailure(answers)) return answers;
+      } catch (error) {
+        if (!(error instanceof RpcUnavailable)) throw error;
+      }
+      primaryFailed = true;
+    }
+    return postTo(backupUrl, body, what);
   }
   return {
     async call<T>(method: string, params: unknown[]): Promise<T> {

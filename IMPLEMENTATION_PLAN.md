@@ -2,7 +2,7 @@
 
 **Status: adopted on 2026-10-27. On 2026-10-28 the owner answered every open decision (README §13), and on 2026-10-29 D14, which M0.7's review raised. M0's rules freeze closed with M0.7: M0.1-M0.7 have all merged. M2, the browser, closed with M2.10 on 2026-10-31, and M1, the core, with M1.13 on 2026-11-02. M4, the referees and the contracts, closed with M4.14 on 2026-11-09: a run settled end to end on Arbitrum Sepolia. On 2026-11-10 the owner made the browser the game's platform, with a phone version later (README §13 D1). On 2026-11-11 the owner scheduled M3, that phone version, as the same web client made touch-first (README §13 D16); its first item is M3.11. On 2026-11-27 the owner put the phone version's remaining items (M3.14-M3.23) aside to reach testnet-1 faster, and chose the v1 payout for it (M5.14-M5.17). On 2026-11-30, the day testnet-1 opened, the owner chose a season index on Cloudflare for the season's history, with the chain as the referee (README §13 D24, M5.28), reversing M5.3's leaderboard without an indexer.** This file is `IMPLEMENTATION_PLAN.md`, at the repository root. The PR that adds it also lists it in the README's "Repository files" and links it from README §9. It covers README §9 milestones M0 to M5. M6 (Superchallenge) is deferred ([`TODO.md`](TODO.md)).
 
-[`README.md`](README.md) is the normative specification, and this plan turns it into 94 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
+[`README.md`](README.md) is the normative specification, and this plan turns it into 95 work items. Six are conditional (M1.14, M1.15, M3.21, M3.22, M4.10, M4.15) and three are optional (M3.20, M3.23, M4.13). A coding agent completes and checks each item as one pull request in the cloud container, and the user reviews and merges it. If this plan and the README disagree, the README wins. An item that needs a README change makes that change in its own PR and says so in the PR body.
 
 The order:
 
@@ -13,7 +13,7 @@ The order:
 5. **dApp and a testnet season** (M5).
 6. **Phone version** (M3), from M3.11: the same web client made touch-first, on its own chain off M5's critical path (§12); phone Challenge after testnet-1 (P23).
 
-Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 29. Review findings split out of M4.12 add items from M4.17 on.
+Item count: M0 7, M1 18, M2 11, M3 13, M4 16, M5 30. Review findings split out of M4.12 add items from M4.17 on.
 
 ## Contents
 
@@ -2157,6 +2157,7 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.28 | The season index: a Cloudflare copy of the season's history, with the chain as the referee | M5.25 | L | Give the Cloudflare token D1 and Workers permissions, then merge (round G6) |
 | M5.30 | Index access | M5.28 | M | Set the Worker secret `INDEX_TOKEN` and export it as `JIRO_INDEX_TOKEN`; optionally add the WAF rate-limiting rule (round G7) |
 | M5.31 | Paid-run safety: retries, purchase recovery, resume after the season's end | M5.22 | L | Merge before testnet-1's end, 2026-12-03 18:01 UTC |
+| M5.36 | Backup public RPC | M5.31 | M | none |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2697,6 +2698,21 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Done when:** the web typecheck, lint, tests and build pass, with tests of `isRpcFailure` and `readWithRetry`, the runner, the lost payment found or not, the lapsed runs, the network check before each prompt, a run resumed after its season's end and the page's guards; the Playwright suite passes on chromium and chromium-phone; the contract scripts' tests pass; the local-chain e2e passes, `--reload-after-season-end` included; the reviewers' harness shows R-1, R-2, R-3, R-4, R-12 and R-14 failing on `main` and fixed on the branch; `ci.yml` is green; **(user)** merged before testnet-1's end.
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
 - **Skills:** `frontend-ux`. **README:** none: README §7.2 already lets a run bought before the season's end reveal and commit after it. **Needs user:** merge before testnet-1's end, 2026-12-03 18:01 UTC, so that a run bought before it resumes after it.
+
+#### M5.36 Backup public RPC
+
+- **Goal:** the pages and the season index keep reading Arbitrum Sepolia when Arbitrum's public RPC fails, through a second public RPC.
+- **Why:** filed on 2026-12-01, testnet-1 being open. Every page read, and the season index's cron step, went through `https://sepolia-rollup.arbitrum.io/rpc` alone; M5.31 retries its failures, but a run's reveal and commit have deadlines that an RPC down for minutes would pass. The owner: "a second public RPC as fallback: the page switches to it when Arbitrum's public RPC fails."
+- **The backup:** PublicNode's `https://arbitrum-sepolia-rpc.publicnode.com`, checked on 2026-12-01: chain id 0x66eee, `access-control-allow-origin: *` with its preflight, JSON-RPC batches, and `eth_getLogs` over 10,000 blocks.
+- **Deliverables:**
+  - `web/src/chain/networks.ts`: the network's `backupRpcUrl`, never in `rpcUrls`, which `wallet_addEthereumChain` sends a wallet; `FailoverProvider`, a `JsonRpcProvider` whose `_send` fails over request by request, so that every call site, `send` included, is unchanged (ethers' `FallbackProvider` has no `send`, which the funding panel uses): a request that fails on the first RPC (`isRpcFailure`: no answer, a timeout, an HTTP error, a 429 at once rather than after ethers' throttle), and the calls of a batch that it answers with a node's failure or not at all, go to the other RPC with the same payload, the batch's other answers kept; a revert never fails over; after a failure the backup goes first for 60 s, then the public RPC again; `readOnlyProvider` returns it on a network with a backup;
+  - `web/src/chain/retry.ts`: `isNodeFailureAnswer`, a JSON-RPC error that is the node failing: -32005, or -32603 naming a timeout or a rate, never an error with revert data;
+  - `web/indexer/`: `BACKUP_RPC_URL` in `wrangler.toml`'s vars and `config.ts`; `jsonRpc` sends a call or batch that `RPC_URL` fails, by no answer, an HTTP error or a node's failure in an answer, to the backup, which takes the rest of the cron step;
+  - `web/README.md`, `docs/INDEXER.md`, `docs/DEPLOYMENT.md` §1.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): reads only. It changes neither `core/` nor `levels/`, the hidden-page policy, the frame-gap bound nor the run timing.
+- **Done when:** the web typecheck, lint, tests and build pass, with unit tests of the failover on a fake transport, single and batched (the primary down sends to the backup, a revert does not fail over, the primary is used again after the cool-down) and of the Worker's (a call, a batch and a whole cron step through the backup); `preview-files.mjs absent` passes; the Playwright suite passes on chromium and chromium-phone; the contract scripts' tests and the local-chain e2e pass; `ci.yml` is green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`, `indexing`. **README:** none. **Needs user:** none.
 
 ## 11. Decision schedule
 
