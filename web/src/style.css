@@ -291,7 +291,7 @@ body.in-run :is(.intro, #season-card, #wallet, #funding, #season) { display: non
 #run-outcomes tbody th { font-weight: 400; }
 #run-score { color: var(--muted); font: 14px/20px var(--font-ui); }
 #end-countdown { font-variant-numeric: tabular-nums; }
-/* How a run works, and the season's details, under Buy. */
+/* How a run works, above Buy, and the season's details, under it. */
 .how h2 { margin: 8px 0 4px; font: 600 14px/20px var(--font-ui); }
 .how ul { margin: 0; padding-left: 20px; color: var(--muted); font: 14px/20px var(--font-ui); }
 .how li + li { margin-top: 4px; }
