@@ -57,14 +57,6 @@
         </section>
         <section id="season" class="wallet" aria-label="Season" hidden>
           <p id="season-status" role="status" hidden></p>
-          <div id="keyboard-notice" hidden>
-            <p>Challenge runs need a keyboard for now. Play <a href="training.html">Training</a> on this device, it has touch controls, or buy runs from a computer.</p>
-            <button id="keyboard-connected" type="button">I have a keyboard connected</button>
-            <p id="keyboard-hint" hidden>Press a key you move with, such as an arrow key, and Buy comes back.</p>
-          </div>
-          <button id="buy" type="button" disabled>Buy a run</button>
-          <p id="buy-status" role="status" hidden></p>
-          <p id="season-error" class="error" role="alert"></p>
           <div class="how">
             <h2 id="how-title">How a run works</h2>
             <ul aria-labelledby="how-title">
@@ -73,6 +65,14 @@
               <li><strong>Move with the arrow keys,</strong> and keep this tab in front until the commit.</li>
             </ul>
           </div>
+          <div id="keyboard-notice" hidden>
+            <p>Challenge runs need a keyboard for now. Play <a href="training.html">Training</a> on this device, it has touch controls, or buy runs from a computer.</p>
+            <button id="keyboard-connected" type="button">I have a keyboard connected</button>
+            <p id="keyboard-hint" hidden>Press a key you move with, such as an arrow key, and Buy comes back.</p>
+          </div>
+          <button id="buy" type="button" disabled>Buy a run</button>
+          <p id="buy-status" role="status" hidden></p>
+          <p id="season-error" class="error" role="alert"></p>
           <details class="facts">
             <summary>Season details</summary>
             <dl id="season-facts" class="hud"></dl>
