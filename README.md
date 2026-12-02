@@ -1012,6 +1012,7 @@ M0.7 also closed five contract decisions of the plan ([`IMPLEMENTATION_PLAN.md`]
 - [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md): the style guide, with the name in three scripts, colors, type, logo, banner and icons, and the rules for using them.
 - [`brand/`](brand/): the identity's text sources and `build.mjs`, which builds the logo, banner and icons into `web/public/`.
 - [`docs/verification-review/`](docs/verification-review/README.md): the review of 2026-11-10 of how level completion is verified, with the proof-bounty design it proposes and its working notes. It records proposals and the owner's decisions; it sets no rule.
+- [`docs/refactor-review/`](docs/refactor-review/README.md): the code refactoring and optimisation review of 2026-12-02, with the measurements of verification cost it rests on, its findings and its working notes. It records proposals; it sets no rule.
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the work breakdown of milestones M0 to M5.
 - [`docs/PHONE.md`](docs/PHONE.md): the phone version's specification (M3, D16), whose work items are in the plan's §8.
 - [`docs/INDEXER.md`](docs/INDEXER.md): the season index (D24), a Cloudflare copy of the season's history, and why it is a cache, never the referee.

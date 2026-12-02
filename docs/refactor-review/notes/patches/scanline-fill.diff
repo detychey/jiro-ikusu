@@ -1,0 +1,104 @@
+--- a/core/src/grid.rs
++++ b/core/src/grid.rs
+@@ -1,11 +1,9 @@
+ use core::num::{NonZeroU16, NonZeroU32};
+ 
+-use crate::consts::{BP, CAPTURE_STACK, CELLS};
++use crate::consts::{BP, CAPTURE_STACK, CELLS, W};
+ use crate::level::Level;
+ use crate::types::{Cell, CellIndex, Pos};
+ 
+-const NEIGHBORS_4: [(i8, i8); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+-
+ const NEIGHBORS_8: [(i8, i8); 8] = [
+     (-1, -1),
+     (0, -1),
+@@ -63,15 +61,19 @@
+     }
+ 
+     /// Marks `BOSS_ZONE` the seeds and every `EMPTY` cell 4-connected to them, with `TRAIL` and
+-    /// `CLAIMED` as walls, by the stack fill of README §4.8 [R4.8-2, R4.8-3]. The seeds must be
+-    /// `EMPTY`. A cell is marked when it is pushed, so it is pushed at most once, and only
+-    /// `EMPTY` cells, which are interior cells, are pushed: `stack` never overflows. `None` would
+-    /// mean it did.
++    /// `CLAIMED` as walls [R4.8-2, R4.8-3], by a scanline fill, which marks the same cells as
++    /// README §4.8's stack fill. The seeds must be `EMPTY`. A popped cell's row is marked
++    /// left and right up to the walls; then, in the rows above and below that span, the first
++    /// `EMPTY` cell of each run is marked and pushed. A cell is marked when it is pushed, so it
++    /// is pushed at most once, and only `EMPTY` cells, which are interior cells, are pushed:
++    /// `stack` never overflows, and a span never leaves its row, since the border is `CLAIMED`.
++    /// `None` would mean that one of these failed.
+     pub fn mark_boss_zone(
+         &mut self,
+         seeds: impl IntoIterator<Item = CellIndex>,
+         stack: &mut [u16; CAPTURE_STACK],
+     ) -> Option<()> {
++        const ROW: usize = W as usize;
+         let mut len: usize = 0;
+         for seed in seeds {
+             self.set(seed, Cell::BossZone);
+@@ -79,22 +81,41 @@
+             len = len.checked_add(1)?;
+         }
+         while let Some(top) = len.checked_sub(1) {
+-            let cell = CellIndex::from_raw(*stack.get(top)?)?;
++            let cell = usize::from(*stack.get(top)?);
+             len = top;
+-            for (dx, dy) in NEIGHBORS_4 {
+-                let Some(next) = cell.pos().offset(dx, dy).and_then(CellIndex::new) else {
+-                    continue;
+-                };
+-                if self.get(next) == Cell::Empty {
+-                    self.set(next, Cell::BossZone);
+-                    *stack.get_mut(len)? = next.raw();
+-                    len = len.checked_add(1)?;
++            let mut first = cell;
++            while let Some(slot) = self.empty_slot(first.wrapping_sub(1)) {
++                *slot = Cell::BossZone;
++                first = first.wrapping_sub(1);
++            }
++            let mut last = cell;
++            while let Some(slot) = self.empty_slot(last.wrapping_add(1)) {
++                *slot = Cell::BossZone;
++                last = last.wrapping_add(1);
++            }
++            let span = last.checked_sub(first)?;
++            for from in [first.checked_sub(ROW)?, first.checked_add(ROW)?] {
++                let mut in_run = false;
++                let row = self.cells.get_mut(from..)?.get_mut(..=span)?;
++                for (offset, slot) in row.iter_mut().enumerate() {
++                    if *slot != Cell::Empty {
++                        in_run = false;
++                    } else if !in_run {
++                        in_run = true;
++                        *slot = Cell::BossZone;
++                        *stack.get_mut(len)? = u16::try_from(from.checked_add(offset)?).ok()?;
++                        len = len.checked_add(1)?;
++                    }
+                 }
+             }
+         }
+         Some(())
+     }
+ 
++    fn empty_slot(&mut self, index: usize) -> Option<&mut Cell> {
++        self.cells.get_mut(index).filter(|slot| **slot == Cell::Empty)
++    }
++
+     pub fn count(&self, cell: Cell) -> u16 {
+         self.cells.iter().filter(|&&other| other == cell).count() as u16
+     }
+--- a/core/src/types.rs
++++ b/core/src/types.rs
+@@ -133,11 +133,6 @@
+             .map(Self)
+     }
+ 
+-    /// The index stored in a cell stack, if it is a cell's.
+-    pub(crate) fn from_raw(raw: u16) -> Option<Self> {
+-        (usize::from(raw) < CELLS).then_some(Self(raw))
+-    }
+-
+     pub(crate) fn raw(self) -> u16 {
+         self.0
+     }

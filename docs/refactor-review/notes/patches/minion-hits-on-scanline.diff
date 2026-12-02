@@ -1,0 +1,29 @@
+--- a/core/src/hits.rs
++++ b/core/src/hits.rs
+@@ -9,18 +9,20 @@
+ /// swaps cells with it across one sub-step (swap), or ends on the cell a fast cut passed
+ /// through (pass) [R4.9-6 to R4.9-12, PIN-11].
+ pub fn minion_hits(moves: &Moves, minions: &[Option<Moved>; MINION_SLOTS]) -> bool {
+-    let entered = || moves.entered.iter().flatten().copied();
+-    let last = entered().last().unwrap_or(moves.from);
++    let mut entered = moves.entered.iter().flatten().copied();
++    let (first, second) = (entered.next(), entered.next());
++    let steps = [first.map(|first| (moves.from, first)), first.zip(second)];
++    let last = second.or(first).unwrap_or(moves.from);
+     let passed = match moves.entered {
+         [Some(first), Some(_)] => Some(first),
+         _ => None,
+     };
+     minions.iter().flatten().any(|minion| {
+         let share = minion.to == last;
+-        let swap = core::iter::once(moves.from)
+-            .chain(entered())
+-            .zip(entered())
+-            .any(|(before, after)| minion.from == after && minion.to == before);
++        let swap = steps
++            .iter()
++            .flatten()
++            .any(|&(before, after)| minion.from == after && minion.to == before);
+         share || swap || passed == Some(minion.to)
+     })
+ }
