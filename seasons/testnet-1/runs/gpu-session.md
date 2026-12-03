@@ -30,7 +30,7 @@
 ## Session 2, after the season's end, 2026-12-03
 
 - **Pod:** RunPod secure cloud, one NVIDIA GeForce RTX 4090, 0.89 USD an hour, pod `gm7sxkbzbndnw6`, the same image. No key on it.
-- **Started:** 2026-12-03 17:31 UTC, ahead of the export. **Terminated:** 18:45 UTC. 74 minutes, about 1.10 USD.
+- **Started:** 2026-12-03 17:31 UTC, ahead of the export. **Terminated:** 18:43 UTC. 72 minutes, about 1.05 USD.
 - **Checkout:** `main` at the fixed path, with the run files of `ops/testnet-1-runs` at `2422a21`.
 - **Set-up:** about 190 s. **Build** with `--features cuda`: 1,091 s, done at 17:52 UTC.
 - **`zk-host`:** sha256 `998b85c8ef7cbef5d6c9f3c8758de193d37e01fc0ad1a65f9861b26553071190`; `zk-host image-id` printed `0x796e514e18f7c57afebf8b56643d47f8ce5abf3f3070283a9ccc8a07b4fa7d22` before any proof.
