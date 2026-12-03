@@ -1,0 +1,38 @@
+# testnet-1: settlements
+
+Each scoring run's `settleRun`, sent by the deployer with `settle.mjs` and the proofs of [`gpu-session.md`](gpu-session.md). Gas from each transaction's receipt on Arbitrum Sepolia; L1 is the receipt's `gasUsedForL1`, part of the gas.
+
+## Session 1, settled on 2026-12-01
+
+14 runs, 14,499,130 gas in all, of which 7,784,866 L1 (54 %), 980,998 to 1,163,154 a run: 0.000290 ETH.
+
+| Run | Transaction |
+|---:|---|
+| 2 | `0x7d9bbb5116332e9914dec15f0d2b8ff4946297d3d7164633169fdb740f7eb4d7` |
+| 3 | `0x650bbc6c8ac63af706058586720d55bd069cd1ba3295e75761117489b2b395b5` |
+| 5 | `0x68d1ea1e821e3ce8a99127dbcab2e0632f990a3b3d589818811d5c2220f95d19` |
+| 6 | `0xeb20da3c125ff63a0f8b9171dd1aab66cc5765459edad2ec70c373aaf7f226c2` |
+| 7 | `0x2d70b494a2a8df87822c574aa4c75b543fce388df40fd09b7743f42535efd821` |
+| 8 | `0xfd519679f9dae8698d62bce93406d4f7143eb99eeb4cba02272c4f73ac582438` |
+| 10 | `0xb2df5319a40b23762445cc78167a83d4409ea8cac3811eb59e55d02f87e8b6a6` |
+| 11 | `0xa9adae1012f3c4dd75b1b77961ced2557e5e2037760164d3e13d2839da762ca9` |
+| 13 | `0xcb46686e78730033211ef00ddcb2c02a44ffdd353849105072ade139857d79c0` |
+| 14 | `0x08ecb3224efbf236d741ad1f5d1f5c33469207f7af2134af23937e313286aa87` |
+| 15 | `0xb6a0eb0755d834718ad7f385fe0aeeb6ce617fb10d6a09681ecddfb841a73faf` |
+| 16 | `0xe166c45e2f6bef3b356c3fa9c60d8f61378fb22cdea1dc39d075456489394a3d` |
+| 17 | `0x8b91bf2a9f3d62c04dfe5e9141b953a4c1f0e7e94ed51176bc28099e1c350ec3` |
+| 18 | `0xce9bf3d1e5f02383be7c08303e6dfa3f1c0d3798d0bd070e8186d64bd1e4c9ec` |
+
+## Session 2, settled on 2026-12-03 after the season's end
+
+7 runs, 11758824 gas in all, of which 8401137 L1 (71 %): 0.000236 ETH.
+
+| Run | Transaction | Gas | L1 gas | ETH |
+|---:|---|---:|---:|---:|
+| 19 | `0xec2a7cb9708b424205602ebe4754c24668f1ff9e1c3b50d16c71b421196b033f` | 1909299 | 1424423 | 0.00003819 |
+| 20 | `0xb554d6fee608ad71d8821d1a848a137fbd2cfcab03af54017d8d84084c8ba734` | 1571403 | 1094552 | 0.00003159 |
+| 21 | `0xaa24b59bb702d509b4693b664d9dec03da293f9b576041b8717593fd6b2cca20` | 1703440 | 1224090 | 0.00003422 |
+| 22 | `0x9c1574079b20b49d436e4baff028f4a0d41ff6a6c0d6d36725525bd7dc8e4efb` | 1549865 | 1074074 | 0.00003104 |
+| 23 | `0xd7fb72a53c6b03f047252c10a5ce958c237c52a4096f401eb6e57fbefb0c8414` | 1583237 | 1104454 | 0.00003166 |
+| 24 | `0xbf54d4d9cdbf7fe4d057534f6e981d41190714ac768792b33f69e88d90308acf` | 1623965 | 1146340 | 0.00003251 |
+| 25 | `0x505ea9e28e00b16a97a13f2bb4fd6d4fa10e6873fd8a3f31f9b13eaa7b5d83c5` | 1817615 | 1333204 | 0.00003635 |
