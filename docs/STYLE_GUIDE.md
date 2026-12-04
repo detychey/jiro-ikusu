@@ -40,7 +40,7 @@ This guide owns the rules. [`brand/src/`](../brand/src/) owns the numbers: every
 
 **Every hero image is an attract frame.** When nobody plays, a cabinet plays itself: every banner and card shows that demo stopped one move before a capture, the name inside the land the next move takes. A one-cell red trail leaves claimed land, wraps the name with stepped shoulders at different heights, and stops at the white player, one cell from land; the magenta boss waits outside, its two afterimages aimed at the cut; a one-cell halo, dark blue around white and dark red around red, lights it without blur.
 
-**The name is one level.** 极 (pole) is the field, a black polar plain; 络 (net, thread; silk radical 纟) the rail, and the red thread spun off it; 益 (gain) the claimed land; 克 (overcome) the boss, never destroyed but overcome by taking the field around it; 司 (take charge) Commit (X), and the referee that settles paid runs.
+**The name is one level.** 极 (pole) is the field, a black polar plain; 络 (net, thread; silk radical 纟) the rail, and the red thread spun off it; 益 (gain) the claimed land; 克 (overcome) the boss, never destroyed but overcome by taking the field around it; 司 (take charge) the commit that fixes a run's journals onchain, and the referee that settles paid runs.
 
 **The game's colors are the palette:** black is open, blue is held, red is live; white is you, magenta is the boss, green is the minion ([§3](#3-color)).
 

@@ -36,7 +36,7 @@ jobs:
       run:
         shell: bash
     env:
-      BOT_SEASON: testnet-1
+      BOT_SEASON: testnet-2
       # The operator's RPC (plan M5.27), a provider URL with its key, which Actions masks in the log;
       # empty on a pull request, or while the secret is unset, and the scripts then read the public RPC.
       ARBITRUM_SEPOLIA_RPC_URL: ${{ github.event_name != 'pull_request' && secrets.ARBITRUM_SEPOLIA_RPC_URL || '' }}
