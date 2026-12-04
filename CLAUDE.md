@@ -13,6 +13,7 @@ Jiro-ikusu: a territory-capture arcade game, played in the browser, with paid Ch
 
 - **ethskills.** Use the committed copies under `.claude/skills/`. Never fetch from or send anything to ethskills.com, including the `feedback` skill's POST and the "send a note via feedback" lines of other ethskills, unless the user asks for it in the current session.
 - **Status lines.** Milestone-closing PRs update the README status line and the plan's status line.
+- **Alchemy is for the operator's scripts only.** `ARBITRUM_SEPOLIA_RPC_URL` (Alchemy's free tier, 300 CU/s) serves `settle.mjs`, `season.mjs` and `season-ops.yml`. Never send it chained or looped requests of your own, such as a block-by-block scan, a loop of `eth_getBlockByNumber`, or batched calls: a scan on 2026-12-01 hit its rate limit (owner, 2026-12-02). For one-off investigations, read through https://arbitrum-sepolia-rpc.publicnode.com or the season index (`docs/INDEXER.md`), with a pause between calls.
 
 ### Keep related files in sync
 
