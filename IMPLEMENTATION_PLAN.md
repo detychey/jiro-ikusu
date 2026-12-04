@@ -2302,7 +2302,7 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
     - rejected settlements;
     - payouts, the rake sent to the treasury, and `isSolvent` after every claim;
     - suspicious patterns found in the published journals;
-    - how players use the commit (X): from the published journals, the share of levels each person and each bot ended with X, which informs whether X stays (`TODO.md`, owner, 2026-11-27);
+    - no statistics of the commit (X): this question, filed on 2026-11-27 (`TODO.md`), was settled before testnet-1 opened, when rules version 6 removed X (owner, 2026-11-29: "Remove X and keep the zero"; M5.24);
     - per paid level, the share of people's games that ran out of lives and the people's average ticket, from replaying every committed journal, which the owner uses to replace a level at the next open (owner, 2026-11-27: between seasons, decided by a person, replace, never remove, at most one new level a season) and to tune the paid levels toward an average ticket of 0.80 to 0.85;
     - a summary of the tester feedback.
   - `deployments/arbitrum-sepolia.json`, with a new generation appended if anything was redeployed.
