@@ -126,7 +126,7 @@ export async function mount(): Promise<void> {
     element("rules-version").textContent = String(engine.wasm.rules_version());
     const tallies = await replayAll(
       engine,
-      (path) => fetch(`/vectors/${path}`),
+      (path) => fetch(`vectors/${path}`),
       (file) => (status.textContent = `Replaying ${file}…`),
     );
     show(tallies);
