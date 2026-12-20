@@ -2164,6 +2164,11 @@ Commands below use Foundry. If M0.2 chose ethblockdigger's harness (P2), M0.2's 
 | M5.35 | Replay and the Level editor | M5.3, M5.31 | L | none |
 | M5.36 | Backup public RPC | M5.31 | M | none |
 | M5.37 | Wallet send failures: name them and re-prompt | M5.32, M5.36 | M | none |
+| M5.38 | The keeper: README and docs | M5.25, M5.37 | M | Approve the keeper design, `docs/keeper-design/`, and answer its decisions K1 to K10 (round G8) |
+| M5.39 | The keeper in the contracts: anyone reveals, and the player's signed commit | M5.38 | M | none |
+| M5.40 | The keeper service: a Cloudflare Worker with a Durable Object | M5.39 | L | none |
+| M5.41 | Challenge with the keeper: sign the commit, follow the keeper's reveal, keep the fallbacks | M5.39, M5.40 | L | Play a run on the preview against generation 5, then merge |
+| M5.42 | Generation 5 on Arbitrum Sepolia, with the keeper live | M5.39, M5.40 | M | Approve deploying generation 5 (round F9); set the keeper's key and fund it (round G9) |
 
 Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4.11) with MockReferee, `e2e.yml` on nitro-devnode with the real referee, or Arbitrum Sepolia.
 
@@ -2816,6 +2821,66 @@ Each verify line says which chain it uses: the local chain of `localnet.mjs` (M4
 - **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node web/scripts/preview-files.mjs absent`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
 - **Skills:** `frontend-ux`. **README:** none. **Needs user:** none.
 
+#### M5.38 The keeper: README and docs
+
+- **Goal:** README and the docs say how a run is revealed and committed from generation 5: anyone may reveal, the operator's keeper reveals at once, the player signs the commit as an EIP-712 message that anyone may send, and the player's own reveal and commit stay as fallbacks.
+- **Why:** filed on 2026-12-04, the day testnet-1's settlement ended. Players' wallets were testnet-1's weak point: wallet RPCs failed to send reveals, which lapsed; run 9's commit came 345 s late after refused sends; MetaMask failed many sends (M5.31, M5.37). The owner decided on 2026-12-01 that a keeper reveals each run as soon as its entropy block exists (decision 9), and that the player signs the commit for the keeper to send, so that the purchase is the player's only transaction; decision 13, a stop that keeps the claim, was dropped, since it re-opens X. [`docs/keeper-design/`](docs/keeper-design/README.md) is the design; this item and M5.39 to M5.42 wait for the owner's approval of it (round G8).
+- **Deliverables:** README §7.2 (steps 2 and 3, the deadline's sentence), §7.4 (the bot's gas), §8.4 (the costs table and the house condition's cap) and a new §13 D25, from the design's §7 as the owner amends it; `docs/ECONOMY.md` §2 (the keeper's gas), §3 (nonce preview, censorship or latency near the deadline, and a row for the keeper's key and liveness) and §4 (the keeper key's custody before mainnet); `docs/SEASON_RUNBOOK.md` §2 (the keeper's code and the page's fallback thresholds freeze as client policies), §1 and §6 (the keeper's daily balance check); `docs/TESTNET.md` §4 (a run in two steps, the fallbacks); the design's §12 with the owner's answers.
+- **Done when:** the README and docs edits match the owner's answers; every relative link resolves; `ci.yml` is green.
+- **Verify with:** a link check over the changed files; `bash scripts/check-rule-tags.sh`.
+- **Skills:** `onchain-referee`, `concepts`. **README:** §7.2, §7.4, §8.4, §13 D25. **Needs user:** approve the keeper design and answer its decisions K1 to K10 (round G8).
+
+#### M5.39 The keeper in the contracts: anyone reveals, and the player's signed commit
+
+- **Goal:** generation 5's `Challenge`: `revealRun` callable by anyone, and `commitRunSigned(runId, bytes[6] journals, bytes signature)`, which anyone may send with the run's player's EIP-712 signature of `Commit(uint256 runId, bytes32 commitment)`; the player's `commitRun` unchanged.
+- **Why:** filed on 2026-12-04 with M5.38, from [`docs/keeper-design/`](docs/keeper-design/README.md) §4.
+- **Deliverables:**
+  - `contracts/src/Challenge.sol`: `onlyPlayer` off `revealRun`; OpenZeppelin's `EIP712` with the domain `Jiro-ikusu`, version `1`; `COMMIT_TYPEHASH`, `commitDigestOf(runId, commitment)` and `eip712Domain()`; `commitRunSigned`, which runs `commitRun`'s checks, computes the commitment with `RunDerivations.runCommitment`, checks the signature with `SignatureChecker.isValidSignatureNow(run.player, …)` and reverts with `BadCommitSignature(runId)` otherwise, then records the commit through the private function `commitRun` shares; `RunRevealed` and `RunCommitted` unchanged;
+  - `contracts/test/Challenge.t.sol`: a reveal by a third address gives the player's run nonce; a signed commit by a third address records the commitment `commitRun` would; it reverts with another key's signature, a changed journal, another run's id, another chain id and another `Challenge`'s domain; a second commit, signed or direct, reverts `AlreadyCommitted`; the bound applies to both paths; an ERC-1271 account (a mock beside `MockForwarder`) commits with its signature, and one that reverts or returns another value does not; the gas of `commitRunSigned` with the fixture's and six full journals; `RunDerivations.t.sol`'s digest against ethers' `TypedDataEncoder` (`vectors/derivations.json` gains the worked example);
+  - `contracts/abi/` regenerated; `web/src/chain/bindings/` regenerated;
+  - `scripts/contracts/fork-rehearsal.mjs` and `e2e.mjs`: the design's §8 steps 3, 4 and 6 (a third address reveals, the tester signs and a third address commits, a bad signature reverts, the direct commit still works, the full commit goes in signed), with the gas printed;
+  - `docs/ECONOMY.md` §3's rows covered by the new tests.
+- **Done when:** `forge test`, `forge lint` and the contract scripts' tests pass; the invariant suite passes with the new calls in its handler; the fork rehearsal passes on anvil forking Arbitrum Sepolia; `ci.yml` is green.
+- **Verify with:** `forge test`; `node --test scripts/contracts/*.test.mjs`; `node scripts/contracts/fork-rehearsal.mjs`.
+- **Skills:** `onchain-referee`, `security`, `testing`, `journal-codec`. **README:** none beyond M5.38's. **Needs user:** none.
+
+#### M5.40 The keeper service: a Cloudflare Worker with a Durable Object
+
+- **Goal:** a keeper that reveals every run of the newest generation within a few seconds of its entropy block and relays the players' signed commits, with no privilege in the contracts and a capped hot key.
+- **Why:** filed on 2026-12-04 with M5.38, from [`docs/keeper-design/`](docs/keeper-design/README.md) §5. Cloudflare's cron runs at most once a minute, which does not fit a read window of 64 to 91 s; a Durable Object's alarm does.
+- **Deliverables:**
+  - `web/keeper/`: the Worker `jiro-ikusu-keeper` on `jiro-ikusu.win/api/keeper/*`, with one Durable Object per network that holds the pending reveals, serializes every send under one nonce, and sets its alarm at the next entropy block's expected time, then every second while a reveal is pending, every 10 s otherwise to scan `RunStarted` logs near the head; `POST runs`, `POST commits` and `GET health` as the design's §5.5 says, each send simulated first, journals of at most 8,171 bytes that decode as journal v1, fees by `feesOf`; the RPC failover of `web/indexer/rpc.ts` shared, not copied; access and rate limits as the index's (M5.30); the secret `KEEPER_KEY`, without which it idles and says so;
+  - `scripts/contracts/keeper.mjs`: the same module under Node, for the local chain, the fork rehearsal and the operator's backup;
+  - `scripts/deploy/deploy.sh` and `pages.yml`: the Worker deployed from `main` and bundled on pull requests, as the index is;
+  - `docs/DEPLOYMENT.md` §13 (deploying it, its secret, funding, rotation), `docs/SEASON_RUNBOOK.md` §1 (the health and balance checks), `season.mjs status`'s keeper balance row, `web/README.md`.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests on a fake clock and chain of the alarm schedule, a reveal at the entropy block, a run revealed by someone else, a lapsed run, the log scan, a valid commit relayed, each refusal of `POST commits`, the nonce under concurrent requests, the RPC failover and the idle keeper without its secret; the Node runner reveals and commits on `localnet.mjs --up`; `pages.yml`'s deploy job bundles the Worker; the CPU time of a full commit is measured against the Free plan's 10 ms and recorded; `ci.yml` and `pages.yml` are green.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `node --test scripts/contracts/*.test.mjs`; `scripts/deploy/node_modules/.bin/wrangler deploy --dry-run --config web/keeper/wrangler.toml --outdir <dir>`; `node scripts/contracts/keeper.mjs --rpc http://127.0.0.1:8545` beside `web/scripts/challenge-e2e.mjs`.
+- **Skills:** `wallets`, `concepts`, `indexing`. **README:** none. **Needs user:** none for the PR; the key and its funding are round G9.
+
+#### M5.41 Challenge with the keeper: sign the commit, follow the keeper's reveal, keep the fallbacks
+
+- **Goal:** on generation 5, a player confirms one transaction, the purchase, and one signature, the commit; the page falls back to the player's own reveal and commit when the keeper does not act in time.
+- **Why:** filed on 2026-12-04 with M5.38, from [`docs/keeper-design/`](docs/keeper-design/README.md) §9 and §10.
+- **Deliverables:**
+  - `web/src/run/flow.ts`: after the purchase, the run announced to the keeper and `revealedAt` followed; the reveal stored and "Get ready" started when it turns non-zero; the page's `revealRun` from 128 blocks past the entropy block, with M5.37's re-prompts; at the run's end, the commitment computed, the domain read from `eip712Domain()`, `requireNetwork`, the signature asked, the journals and the signature posted to the keeper, `committedAt` followed, and the direct `commitRun` 30 s after the signature, on the keeper's refusal or silence, or at once on a rejected signature; generation 4's flow kept for its runs;
+  - `web/src/chain/contracts.ts`: `signCommit`, `commitRunSigned`; `web/src/run/text.ts` and `failure.ts`: the two steps' copy and the fallbacks' messages;
+  - `web/src/chain/calldata.ts`: `commitRunSigned` calls found by selector and run id, as `commitRun`'s are, for the replay viewer, Season's Ranking and `settle.mjs`;
+  - `web/src/chain/funding.ts`: a run needs the fee and `startRun`'s gas;
+  - unit tests; `web/e2e/challenge.spec.ts` on the chain stub with a keeper stub that reveals, relays, is slow or is down; `web/scripts/challenge-e2e.mjs` with the Node keeper, and with no keeper; `web/README.md`, `docs/TESTNET.md` §4 and §6, `docs/PHONE.md` where it names the run's prompts.
+- **The freeze** (`docs/SEASON_RUNBOOK.md` §2): it changes the run flow and the fallback thresholds, so it merges once M5.42 has recorded generation 5 and before testnet-2 opens, while no run can be committed on time.
+- **Done when:** the web typecheck, lint, tests and build pass, with tests of the keeper's reveal followed, each fallback's trigger, the typed data against the contract's digest, the readers of `commitRunSigned`, and funding; the Playwright suite passes on chromium and chromium-phone; the local-chain e2e passes with and without the keeper, every case of `ci.yml`'s loop; `ci.yml` is green; **(user)** a run played on the preview against generation 5 with MetaMask, its reveal and commit sent by the keeper.
+- **Verify with:** `npm --prefix web run typecheck`, `lint`, `test`, `build`; `npm --prefix web run e2e -- --project=chromium --project=chromium-phone`; `node --test scripts/contracts/*.test.mjs`; `node web/scripts/challenge-e2e.mjs --rpc http://127.0.0.1:8545` with each case of `ci.yml`'s loop, on `localnet.mjs --up`.
+- **Skills:** `frontend-ux`, `wallets`. **README:** none beyond M5.38's. **Needs user:** play a run on the preview against generation 5, then merge.
+
+#### M5.42 Generation 5 on Arbitrum Sepolia, with the keeper live
+
+- **Goal:** generation 5 on Arbitrum Sepolia, M5.39's `Challenge` with `Season`, `ZkReferee` and `ArbBlockhashEntropy` as in generation 4, and the keeper revealing and committing its runs, the generation testnet-2 opens on.
+- **Why:** filed on 2026-12-04 with M5.38. A new `Challenge` is a new generation of all four contracts (`docs/DEPLOYMENT.md` §4). If the core changes in the break between seasons, generation 5 pins its new image id, with its four proof fixtures proven again as M5.25 did; otherwise it keeps generation 4's ([`docs/keeper-design/`](docs/keeper-design/README.md) K9).
+- **Deliverables:** `docs/DEPLOYMENT.md` §2's preflight; the fork rehearsal of the design's §8 with the season file testnet-2 opens with; the deployment from the PR's head, the Sourcify verification and the solvency check; the record in `deployments/arbitrum-sepolia.json`, with the keeper's address beside the generation; a `docs/DEPLOYMENT.md` section with the gas of `revealRun` by the keeper and of `commitRunSigned`; a run bought and played on the preview, revealed and committed by the keeper, its latencies recorded; it opens no season.
+- **Done when:** generation 5 is the newest generation of `deployments/arbitrum-sepolia.json`, earlier generations unchanged; its four sources are an `exact_match` on Sourcify; `preflight.mjs --check-solvent` reads `ready: yes`; `verify-proof.mjs --fixture challengeRun` is accepted; `season.mjs status` passes, with the keeper's balance row; `/api/keeper/health` reads the head; a run on the preview was revealed by the keeper within 4 s of its entropy block and committed by it with the player's signature.
+- **Verify with:** M5.25's commands; `curl -s https://jiro-ikusu.win/api/keeper/health`.
+- **Skills:** `onchain-referee`, `security`, `ship`, `wallets`. **README:** none. **Needs user:** approve deploying generation 5 (round F9); generate the keeper's key, set it as the Worker secret `KEEPER_KEY` and fund its address (round G9).
+
 ## 11. Decision schedule
 
 Each decision, or each part of one, is closed by the owner or by exactly one item, before its first use. Where the owner answered on 2026-10-28, the items named pin the details and propose what the answer left open. A decision item is approved by merging it.
@@ -3011,6 +3076,7 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [x] **F6, critical** (M5.17 ready: M5.12, M5.15 and M5.16 merged, the fork rehearsal and preflight done): approve deploying generation 3 on Arbitrum Sepolia from M5.17's PR head, at rules version 5 with the v1 payout, as generation 2 was deployed. Approved in advance (owner, 2026-11-28: "you have my approval for F6 already"); deployed from `e658bc9` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9).
 - [ ] **F7** (M5.19 ready): play levels 10, 13, 15 and 16 with twin bosses on the PR preview, and approve them.
 - [x] **F8, critical** (M5.24 merged, its four fixtures proven again on rules version 6, the fork rehearsal and preflight done): approve deploying generation 4 on Arbitrum Sepolia, the `ZkReferee` of rules version 6 with image id `0x796e514e…7d22`, as generation 3 was deployed; testnet-1 opens on it. Approved (owner, 2026-11-29: "do it for testnet-1"), under generation 3's F6 gates; M5.25 deployed it from `ee6f42b` the same day ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §10).
+- [ ] **F9** (M5.42 ready: M5.39 and M5.40 merged, the fork rehearsal and preflight done): approve deploying generation 5 on Arbitrum Sepolia from M5.42's PR head, with the keeper's `Challenge` (M5.39) and the image id of the core the break leaves, as generation 4 was deployed; testnet-2 opens on it.
 
 ### Round G: testnet season
 
@@ -3030,6 +3096,8 @@ To answer a (user) line, comment on the PR (text, or JSON in a code block) or up
 - [ ] **G5** (M5.27 ready; does not gate the season): create an Alchemy key on the free plan, with Arbitrum Sepolia enabled (the owner's choice, 2026-11-30; M5.27's PR compares the free tiers), then add `https://arb-sepolia.g.alchemy.com/v2/<key>` as the Actions repository secret `ARBITRUM_SEPOLIA_RPC_URL`. On the operator's machine, export the URL as `ARBITRUM_SEPOLIA_RPC_URL` before `settle.mjs`, or, where a network secret injects `Authorization: Bearer <key>` for `arb-sepolia.g.alchemy.com`, `https://arb-sepolia.g.alchemy.com/v2/` with no key in it.
 - [ ] **G6** (M5.28 ready; does not gate the season): give `CLOUDFLARE_API_TOKEN` D1 Edit and Workers Scripts Edit on the account, and Workers Routes Edit on the `jiro-ikusu.win` zone, then merge M5.28: the deploy on `main` creates the D1 database `jiro-ikusu-index`, applies its migration and deploys the Worker `jiro-ikusu-index` on `jiro-ikusu.win/api/index/*`. It needs no secret. About an hour later, once it has caught up, `https://jiro-ikusu.win/api/index/head` trails the chain by about a minute, and the season page says "Players from the season index".
 - [ ] **G7** (M5.30 ready; does not gate the season): generate a token (`openssl rand -hex 32`), set it as the secret `INDEX_TOKEN` of the Worker `jiro-ikusu-index` (Workers & Pages, `jiro-ikusu-index`, Settings, Variables and Secrets), export the same value as `JIRO_INDEX_TOKEN` on the operator's machine, and merge M5.30; optionally add the WAF rate-limiting rule on `/api/*` of [`docs/DEPLOYMENT.md` §11](docs/DEPLOYMENT.md#11-the-season-index). Then `curl -s https://jiro-ikusu.win/api/index/head` answers 403, with the token it gives the head, and the season page still says "Players from the season index".
+- [ ] **G8** (`docs/keeper-design/` ready, after testnet-1): approve the keeper design and answer its decisions K1 to K10, each with a recommendation ([`docs/keeper-design/` §12](docs/keeper-design/README.md#12-decisions-for-the-owner)); M5.38 then writes them into README.
+- [ ] **G9** (M5.40 merged, before M5.42's deployment): generate a key for the keeper alone, never the deployer's, operator's or tester's; set it as the secret `KEEPER_KEY` of the Worker `jiro-ikusu-keeper` (Workers & Pages, `jiro-ikusu-keeper`, Settings, Variables and Secrets); fund its address with at most the cap K7 sets (0.005 ETH recommended) of Arbitrum Sepolia ETH; and, if M5.40 found the Free plan's CPU limit binding, move the account to the Workers Paid plan (K6).
 
 ### Round H: phone version
 
