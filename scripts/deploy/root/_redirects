@@ -1,0 +1,17 @@
+# The game moved to /archive/ after testnet-1 (docs/POSTMORTEM.md): its old links keep working.
+/challenge /archive/ 301
+/challenge.html /archive/ 301
+/training /archive/training 301
+/training.html /archive/training 301
+/season /archive/season 301
+/season.html /archive/season 301
+/replay /archive/replay 301
+/replay.html /archive/replay 301
+/editor /archive/editor 301
+/editor.html /archive/editor 301
+/about /archive/about 301
+/about.html /archive/about 301
+/feedback /archive/feedback 301
+/feedback.html /archive/feedback 301
+/wipui /archive/ 301
+/wipui/* /archive/:splat 301
