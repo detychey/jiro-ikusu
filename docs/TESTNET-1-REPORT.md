@@ -2,7 +2,7 @@
 
 The report of testnet-1, season 1 of generation 4 on Arbitrum Sepolia (rules version 6, the zk referee), as plan M5.6 asks. It opened on 2026-11-30 at 18:01:40 UTC, ended on 2026-12-03 at 18:01:40 UTC, and closed on 2026-12-04 at 18:04:10 UTC, after its 24 h of settlement. The season file is [`seasons/testnet-1.json`](../seasons/testnet-1.json); the run files, proofs, proving logs and settlement records are on branch `ops/testnet-1-runs`, under `seasons/testnet-1/runs/` (`gpu-session.md`, `settlements.md`). This report owns none of the season's parameters.
 
-**Status: closed; claims open.** Every committed journal was replayed, every scoring run settled, and the rake went to the treasury. The claims section is filled when the first prize is claimed.
+**Status: closed and paid out.** Every committed journal was replayed, every scoring run settled, the rake went to the treasury, and every prize was claimed on 2026-12-20 (§8).
 
 ## 1. Summary
 
@@ -123,7 +123,7 @@ The page's own RPC also moved: a backup RPC behind the public one (#133, M5.36),
 
 ## 7. Tester feedback
 
-The feedback form's messages reach the owner's inbox, which this report does not read; the owner adds their summary here. What the owner reported during the season, by message, led to:
+The feedback form's messages reach the owner's inbox, which this report does not read, and the owner added no summary of them. What the owner reported during the season, by message, led to:
 
 - the wallet fixes of §5;
 - the UX review of 2026-12-01 and its changes: the landing page with its two paths (#137), the Season's Ranking page (#134), the play cues (#136), the replay and editor links (#135), the "Get ready" countdown and the question before a late commit (#137);
@@ -131,10 +131,14 @@ The feedback form's messages reach the owner's inbox, which this report does not
 
 ## 8. Claims
 
-Filled when prizes are claimed: each claim's transaction, the amount `Season.prizeOf` gives, and `isSolvent` after it. At the close, `season.mjs status` reports the pot of 0.00352 ETH unclaimed, 2 wei of rounding dust, and the season solvent:
+Every player claimed on 2026-12-20: the owner from both wallets, and the operator for the house bot, from the tester key (`season.mjs claim`). Each claim paid exactly what `Season.prizeOf` gives, and `isSolvent` held after each, read at the claim's block. No game was paid more than its fee: the highest prize a game, the bot's, is 0.0000279 ETH against a fee of 0.0000293 ETH a game.
 
-| Player | Games | Tickets | Prize |
-|---|---:|---:|---:|
-| `0xeA25…0512` | 84 | 72 | 0.002011428571428571 ETH |
-| `0xAC9b…875e` | 48 | 36 | 0.001005714285714285 ETH |
-| `0x5343…11B6`, the bot | 18 | 18 | 0.000502857142857142 ETH |
+| Player | Games | Tickets | Prize | Claim | Season's balance after | `isSolvent` after |
+|---|---:|---:|---:|---|---:|---|
+| `0xeA25…0512` | 84 | 72 | 0.002011428571428571 ETH | [`0xc0470a12…4867ae`](https://sepolia.arbiscan.io/tx/0xc0470a127f966b75e5b706943a60508585dd3de169d8d9d8d807c7b98a4867ae), block 339,317,256 | 0.001508571428571429 ETH | true |
+| `0xAC9b…875e` | 48 | 36 | 0.001005714285714285 ETH | [`0x3b3c233f…b2b904`](https://sepolia.arbiscan.io/tx/0x3b3c233f61d0a44f3e741c02e6fa58b5630aff8357fdc2977d62342e98b2b904), block 339,317,749 | 0.000502857142857144 ETH | true |
+| `0x5343…11B6`, the bot | 18 | 18 | 0.000502857142857142 ETH | [`0x571b47b9…6e27e7`](https://sepolia.arbiscan.io/tx/0x571b47b99cec21311a3c3a295f935b8054f000dc26a1a8d2c0fce082996e27e7), block 339,318,159 | 2 wei | true |
+
+The pot of 0.00352 ETH less the three prizes leaves 2 wei of rounding dust, under one wei per claimant, which stays in `Season`. The bot's prize returned to the tester key, as README §7.4 has it for a house bot in an unpaid season.
+
+**A person played:** every run of `0xeA25…0512` and `0xAC9b…875e`, among them run 18, settled, was played by the owner in the browser.
