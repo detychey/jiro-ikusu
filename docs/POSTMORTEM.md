@@ -1,6 +1,6 @@
 # Jiro-ikusu: post-mortem
 
-From the first commit on 2026-10-26 to the close of testnet-1 on 2026-12-04: what was built, pull request by pull request, which design choice each step made and why, and what the first live playtest showed. It is written for the owner and for a blockchain game designer joining the project. [`README.md`](../README.md) remains the specification, [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) the work breakdown, and testnet-1's full report is `docs/TESTNET-1-REPORT.md`, open in [detychey/jiro-ikusu#144](https://github.com/detychey/jiro-ikusu/pull/144) until the first prize is claimed. Where this page summarizes, they win.
+From the first commit on 2026-10-26 to the close of testnet-1 on 2026-12-04: what was built, pull request by pull request, which design choice each step made and why, and what the first live playtest showed. It is written for the owner and for a blockchain game designer joining the project. [`README.md`](../README.md) remains the specification, [`IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) the work breakdown, and [`TESTNET-1-REPORT.md`](TESTNET-1-REPORT.md) the season's full report. Where this page summarizes, they win.
 
 ## 1. The game in one page
 
@@ -211,8 +211,8 @@ Every one of these came from the owner playing testnet-1 (§4).
 | #141 | Buy under "How a run works" | — |
 | #142 | Alchemy kept to the operator's scripts | An agent's block-by-block scan had hit the provider's rate limit |
 | #143 | testnet-1's close | The bot moved to testnet-2; stale X wording removed |
-| #144 *(open)* | testnet-1's report | Waits for the first claim |
-| #145 *(open)* | Keeper design for generation 5 | Waits for the owner's decisions K1–K10 |
+| #144 | testnet-1's report | Merged once every prize was claimed, on 2026-12-20. M5 closed with it |
+| #145 | Keeper design for generation 5 | A keeper reveals each run and sends the commit the player signs, so the purchase is the player's only transaction. Merged with its decisions K1–K10 still to answer |
 
 ## 4. The design choices that shaped the game
 
@@ -266,8 +266,8 @@ The choices a newcomer most needs, with the reason each was taken.
 
 ## 6. For a designer joining the project
 
-- **Start with** README §1, §7.2 and §8.4, then the two open pull requests: testnet-1's report ([detychey/jiro-ikusu#144](https://github.com/detychey/jiro-ikusu/pull/144)) and the keeper design ([detychey/jiro-ikusu#145](https://github.com/detychey/jiro-ikusu/pull/145)).
+- **Start with** README §1, §7.2 and §8.4, then [`TESTNET-1-REPORT.md`](TESTNET-1-REPORT.md) and the keeper design, [`keeper-design/`](keeper-design/README.md).
 - **The open decisions** are the keeper design's K1 to K10, the code review's eight decisions (`docs/refactor-review/` §9), the level review between seasons (`docs/SEASON_RUNBOOK.md` §7), and whether testnet-2 waits for generation 5.
 - **What to change, and what not.** Changing a rule means a new rules version and, for paid play, a new referee and a new season; changing a contract means a new generation. Levels, season parameters and the client change freely between seasons.
 - **What the next playtest needs most:** more players than the owner, harder paid levels, and the purchase as the only wallet transaction.
-- **The game is archived** at [jiro-ikusu.win/archive](https://jiro-ikusu.win/archive/). Training plays there as before, and testnet-1's prizes can still be claimed from its Season's Ranking page.
+- **The game is archived** at [jiro-ikusu.win/archive](https://jiro-ikusu.win/archive/). Training plays there as before. Every testnet-1 prize was claimed on 2026-12-20.
