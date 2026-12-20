@@ -1,6 +1,6 @@
 # Testing Jiro-ikusu on Arbitrum Sepolia
 
-Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at 18:00 UTC to 3 December at 18:00 UTC, with test ETH only. Testnet seasons follow one another with a 24-hour break between them, while we adjust the game from your feedback. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
+Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at 18:00 UTC to 3 December at 18:00 UTC, with test ETH only. Testnet seasons follow one another with a 24-hour break between them, while we adjust the game from your feedback. You play Challenge runs in the browser at [jiro-ikusu.win](https://jiro-ikusu.win/archive/); every run that scores is settled for you, and the season's pot is shared among all its games, each by its ticket. [`SEASON_RUNBOOK.md`](SEASON_RUNBOOK.md) gives the season's dates and how it is operated.
 
 ## 1. Before you play
 
@@ -10,10 +10,10 @@ Testnet season 1 runs for 72 hours on Arbitrum Sepolia, from 30 November 2026 at
   | Option | What it requires | What it gives |
   |---|---|---|
   | [Alchemy Arbitrum Sepolia faucet](https://www.alchemy.com/faucets/arbitrum-sepolia) | At least 0.001 ETH and some past transactions on Ethereum mainnet, at the same address | 0.1 ETH every 24 hours |
-  | [Ask us](https://jiro-ikusu.win/feedback) | The Feedback page's private form: send your address | Enough for a few runs |
+  | [Ask us](https://jiro-ikusu.win/archive/feedback) | The Feedback page's private form: send your address | Enough for a few runs |
 
   The other faucets were down on 2026-11-30 (owner); if you have no mainnet history, ask us.
-- **Practice first** in [Training](https://jiro-ikusu.win/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
+- **Practice first** in [Training](https://jiro-ikusu.win/archive/training): it is free, needs no wallet, and plays the 16 levels. Challenge plays their paid copies, which are easier: 3 more lives and a target of 50 % (§3).
 
 ## 2. Controls
 
@@ -34,20 +34,20 @@ There is no other control: no key ends a level early (rules version 6). Every di
 
 ## 4. A Challenge run, step by step
 
-The Challenge page is the [home page](https://jiro-ikusu.win). Without a wallet it shows the season and offers Training; with one, connect it. A wallet you connected before reconnects by itself when you come back. During a run, the page shows only the run panel, beside the field, and the field; a line under the step, the run clock, always shows the time left for what comes next.
+The Challenge page is the [home page](https://jiro-ikusu.win/archive/). Without a wallet it shows the season and offers Training; with one, connect it. A wallet you connected before reconnects by itself when you come back. During a run, the page shows only the run panel, beside the field, and the field; a line under the step, the run clock, always shows the time left for what comes next.
 
 1. **Buy.** Press "Buy a run · 0.000176 ETH", then "Step 1 of 3 · Confirm the payment in your wallet": confirm `startRun` and its fee. If your wallet cannot pay a run, the button says how much test ETH one needs. If the wallet reports an error once you have confirmed, the page checks the chain for your payment, and says "Payment found" and goes on with the run, or that nothing was paid. On a phone or a tablet with no keyboard, the page offers Training in place of Buy: Challenge needs a keyboard for now.
 2. **Reveal.** "Waiting for the draw (10–20 s)…", while the run clock counts down to the run's entropy block. Then "Step 2 of 3 · Confirm the reveal (gas only)": confirm `revealRun` before the run clock ("Confirm the reveal within 0:52") runs out, or the run and its fee are lost. If you cancel it, the page waits for you: press "Reveal run N now" in time.
 3. **Get ready, then play** the six levels. A 3-s countdown on the field comes first; it uses 3 s of the run's 120 s of slack. The run's clock runs from the reveal: the run must commit within its playing time plus 120 s, which covers the countdown, the level transitions, a reload and the transactions, and the run clock shows what is left as "Time to spare". Each level's end shows on the field, with its claim and ticket, and a countdown to the next level. "End the run early" takes a second click within 4 s: the level in play and the levels left then play on without you, and usually score 0.
 4. **Commit.** After level 6, "Step 3 of 3 · Confirm the commit": confirm `commitRun` before the run clock runs out. If the run is already late, the page asks first: a late run's games earn a ticket of 0, so you may commit it anyway, which publishes them and costs gas, or skip it. The results then list each level's claim and ticket, the run's tickets out of 6, and when the season settles and pays.
-5. **Nothing else to do.** The operator settles every run with a ticket above 0 from the chain's data, so you send nothing. If you want to prove and settle a run yourself, download its run file from the [season page](https://jiro-ikusu.win/season.html) and settle it before the season's settlement ends.
+5. **Nothing else to do.** The operator settles every run with a ticket above 0 from the chain's data, so you send nothing. If you want to prove and settle a run yourself, download its run file from the [season page](https://jiro-ikusu.win/archive/season.html) and settle it before the season's settlement ends.
 6. **Claim.** Once the season has closed, one day after its end, connect to the season page and claim the prize of your games: every player who bought a run has one.
 
 ## 5. Feedback
 
 Two channels, both read by the team:
 
-- **The [Feedback page](https://jiro-ikusu.win/feedback.html)**, linked from every page's header: a short private form, mailed to the team. From the Challenge and Season pages, it attaches the page, season and run you were on, without showing them. Leave a contact if you want an answer.
+- **The [Feedback page](https://jiro-ikusu.win/archive/feedback.html)**, linked from every page's header: a short private form, mailed to the team. From the Challenge and Season pages, it attaches the page, season and run you were on, without showing them. Leave a contact if you want an answer.
 - **An issue on [GitHub](https://github.com/detychey/jiro-ikusu/issues)**, in public. For a problem with a run, attach its run file from the season page, or the journal you downloaded from Training, and say what you saw.
 
 Anyone can replay a committed run from the chain, so a run id is enough to start.

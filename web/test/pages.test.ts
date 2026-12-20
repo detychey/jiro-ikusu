@@ -2,14 +2,15 @@
 // Training, Season's Ranking, How it works and Feedback, marks the page's own link current; every
 // footer opens with the Tools line, Replay and Editor, marking its own; each page carries the head
 // tags of the identity and a region labeled by its h1, and Training's h1 is the banner. Challenge is
-// the root (plan M5.22); the nav and the Tools line are plan M5.33's.
+// the site's home (plan M5.22), linked as ./ so that the site also serves under /archive/; the nav and
+// the Tools line are plan M5.33's.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /** The header bar's nav, in order: each link and its name (plan M5.33). */
 const NAV = [
-  ["/", "Challenge"],
+  ["./", "Challenge"],
   ["training.html", "Training"],
   ["season.html", "Season's Ranking"],
   ["about.html", "How it works"],
@@ -24,7 +25,7 @@ const TOOLS = [
 
 /** Every page, and the link of the nav or the Tools line that names it, if any. */
 const PAGES = [
-  ["index.html", "/"],
+  ["index.html", "./"],
   ["training.html", "training.html"],
   ["season.html", "season.html"],
   ["about.html", "about.html"],
@@ -57,7 +58,7 @@ const SHARED_HEAD = [
   '<link rel="manifest" href="/site.webmanifest" />',
   '<meta property="og:type" content="website" />',
   '<meta property="og:description" />',
-  '<meta property="og:image" content="https://jiro-ikusu.win/brand/social-card-1200x630.png" />',
+  '<meta property="og:image" content="https://jiro-ikusu.win/archive/brand/social-card-1200x630.png" />',
   '<meta property="og:image:width" content="1200" />',
   '<meta property="og:image:height" content="630" />',
   '<meta property="og:image:alt" content="Jiro-ikusu (ジロイクス, 极络益克司): a red cut about to close around the name. Cut. Claim. Commit." />',
@@ -108,9 +109,9 @@ describe("each page", () => {
     expect(contents).toEqual([description, description]);
   });
 
-  it.each(PAGES)("%s opens its body with the header bar, the wordmark linked to the root, Challenge", (page) => {
+  it.each(PAGES)("%s opens its body with the header bar, the wordmark linked to Challenge", (page) => {
     expect(source(page)).toContain(
-      '<body>\n    <header class="bar">\n      <a href="/"><img src="/brand/wordmark.svg" width="368" height="44" alt="Jiro-ikusu" /></a>\n      <nav>',
+      '<body>\n    <header class="bar">\n      <a href="./"><img src="/brand/wordmark.svg" width="368" height="44" alt="Jiro-ikusu" /></a>\n      <nav>',
     );
   });
 

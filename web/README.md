@@ -44,8 +44,10 @@ name in three scripts. The field is sized to the viewport, so the banner never c
 step, and Play scrolls the field to the top. Each page's head carries the guide's meta tags, Open
 Graph and Twitter card included, the link to `public/site.webmanifest`, and the preload of Jiro
 Pixel 12, the UI's pixel face, which `public/fonts/` serves with its license (`brand/README.md`
-builds it). `public/_redirects` sends the URLs of the preview the identity was first served as,
-`/wipui` and every page below it, to the same page at the root (Cloudflare Pages).
+builds it). The build uses relative URLs (`base: "./"`), so it serves at the root in tests and
+previews, and under `/archive/` on jiro-ikusu.win, where `scripts/deploy/deploy.sh` places it
+below `scripts/deploy/root/`, the post-mortem's page. That folder's `_redirects` sends the game's
+old URLs, and those of the `/wipui` preview, to the archive (Cloudflare Pages).
 `test/pages.test.ts` checks the pages' header bar, head tags and banner, and the smoke test that
 the root loads its font and that Play scrolls the field to the top.
 
@@ -589,7 +591,7 @@ the phone projects only.
 | `src/style.css` | The pages' stylesheet: the tokens and components of the style guide's §8, and the Jiro Pixel 12 font |
 | `public/fonts/` | Jiro Pixel 12, the subset of Fusion Pixel that `brand/README.md` builds, with its license |
 | `public/site.webmanifest` | The web app manifest: the name, the colors and the icons |
-| `public/_redirects` | Cloudflare Pages redirects: the old `/wipui` preview's URLs to the root |
+| `../scripts/deploy/root/` | The site's root page, the post-mortem's, and its Cloudflare Pages redirects: the game's old URLs and the `/wipui` preview's to `/archive/` |
 | `public/challenge.html` | The Challenge page's old URL, forwarded to the root with its query |
 | `test/*.test.ts` | vitest: the clock, the bindings, the touch controls, play by keys and by touch, Training, replay and the level editor through the wasm build, the error names, the chain module on a mock EIP-1193 wallet, and the wallet-free pages' imports; the draw and run commitment, the deadline fixtures, the season check, the run's levels with reloads, what a reload resumes, the run store and its lock, the run file, and the gate that plays one run at a time in a tab; the players and chunked logs, the season page's phases, close and pot, tickets, the scoring runs and their settlement, the runs the operator settles, and a committed run's journals from calldata or a trace; the cost of a run and the funding panel; the RPC failures and the retries, the backup RPC's failover, single and batched, a lost payment found or not, the runs whose reveal lapsed unseen, the wallet's network before each prompt, a run resumed after its season's end, and the Challenge page's guards; the pages' header bar, head tags and banner; the vectors page's replay, and the probe's clock probe, frame gaps and edge distances |
 | `test/challenge.ts` | Plays a revealed run's levels without a chain, on a fake clock, with scripted keys and reloads |

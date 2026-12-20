@@ -2,7 +2,7 @@
 
 A deterministic, onchain-verifiable area-capture game in the spirit of *Qix* and *Volfied*. It plays in the browser; a phone version comes later. An independent training app is available for the [wedgie](https://wedgie.dev/) and maintained [here](https://github.com/jdetychey/jiro-ikusu-wedgie). 
 
-Play the browser build of `main` at [jiro-ikusu.win](https://jiro-ikusu.win). Every pull request that touches the game gets its own preview, linked in a comment on the pull request. The site wears the visual identity of the style guide, [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md).
+The project's [post-mortem](docs/POSTMORTEM.md) tells how the game was built and what its first test season, testnet-1, showed; [jiro-ikusu.win](https://jiro-ikusu.win) links it. The browser build of `main` is archived at [jiro-ikusu.win/archive](https://jiro-ikusu.win/archive/). Every pull request that touches the game gets its own preview, linked in a comment on the pull request. The site wears the visual identity of the style guide, [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md).
 
 > **Status: rules frozen (milestone M0, 2026-10-28); the browser game is done (milestone M2, 2026-10-31): all 16 levels, calibrated with bots, play in Training with local scores. The core is done (milestone M1, 2026-11-02): golden vectors, property tests, RISC Zero chosen as the zkVM with its cycle counts recorded, and the native build, wasm and RISC Zero's executor agreeing on random games. The referees and the contracts are done (milestone M4, 2026-11-09): the zk referee over RISC Zero's Groth16 verifier, and the contracts deployed on Arbitrum Sepolia, where a bot run was proven and settled end to end ([`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). The phone version, milestone M3, was scheduled on 2026-11-11: the same web client, touch-first, installable for Training, with Challenge in wallet browsers ([§13](#13-open-decisions) D16, [`docs/PHONE.md`](docs/PHONE.md)).** This README is the project specification. It grew out of an original draft, and it fixes the parts of that draft that would break determinism or the economics, and records the decisions, taken and still open, in [§13](#13-open-decisions). A rule tied to a decision is tagged with its ID, e.g. *(D3)*.
 
@@ -40,7 +40,7 @@ There are three modes ([§8](#8-game-modes-and-economy)):
 
 ## 2. Platform
 
-The game plays in the browser *(D1)*: [jiro-ikusu.win](https://jiro-ikusu.win) serves the build of `main`. On phones it is the same web client, made touch-first *(D16)* in milestone M3 ([§9](#9-roadmap), [`docs/PHONE.md`](docs/PHONE.md)).
+The game plays in the browser *(D1)*: [jiro-ikusu.win/archive](https://jiro-ikusu.win/archive/) serves the build of `main`, under the post-mortem's page at the root. On phones it is the same web client, made touch-first *(D16)* in milestone M3 ([§9](#9-roadmap), [`docs/PHONE.md`](docs/PHONE.md)).
 
 The draft names the controls a joystick and Key0–Key3. The keys map to A, B, X, Y in that order *(D8)*:
 
@@ -1012,6 +1012,7 @@ M0.7 also closed five contract decisions of the plan ([`IMPLEMENTATION_PLAN.md`]
 - [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md): the style guide, with the name in three scripts, colors, type, logo, banner and icons, and the rules for using them.
 - [`brand/`](brand/): the identity's text sources and `build.mjs`, which builds the logo, banner and icons into `web/public/`.
 - [`docs/verification-review/`](docs/verification-review/README.md): the review of 2026-11-10 of how level completion is verified, with the proof-bounty design it proposes and its working notes. It records proposals and the owner's decisions; it sets no rule.
+- [`docs/POSTMORTEM.md`](docs/POSTMORTEM.md): the project's post-mortem, from the first commit to testnet-1's close: each pull request and the design choice it made, the choices that shaped the game, and the first live playtest.
 - [`docs/refactor-review/`](docs/refactor-review/README.md): the code refactoring and optimisation review of 2026-12-02, with the measurements of verification cost it rests on, its findings and its working notes. It records proposals; it sets no rule.
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the work breakdown of milestones M0 to M5.
 - [`docs/PHONE.md`](docs/PHONE.md): the phone version's specification (M3, D16), whose work items are in the plan's §8.
