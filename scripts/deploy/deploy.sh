@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploys web/dist to the Cloudflare Pages project jiro-ikusu (plan M2.2): a preview branch
+# Deploys the site to the Cloudflare Pages project jiro-ikusu (plan M2.2): root/ at the root, and
+# web/dist, the game, under /archive/. A preview branch
 # pr-<number> for a pull request, production for main. It creates the project if it is missing,
 # adds the custom domain jiro-ikusu.win and its DNS record when they are missing, and prints the
 # deployment URL and the domain's status between `=== BEGIN <name> ===` and `=== END <name> ===`
@@ -42,8 +43,14 @@ if ! cf "$pages/$project" >/dev/null 2>&1; then
   "$wrangler" pages project create "$project" --production-branch=main
 fi
 
+# The site: the root page and its redirects of root/, and the game's build under /archive/, where
+# it moved after testnet-1 (docs/POSTMORTEM.md).
+site="$(mktemp -d)"
+cp -R "$here/root/." "$site/"
+cp -R web/dist "$site/archive"
+
 log="${RUNNER_TEMP:-/tmp}/deploy.log"
-"$wrangler" pages deploy web/dist --project-name="$project" --branch="$branch" \
+"$wrangler" pages deploy "$site" --project-name="$project" --branch="$branch" \
   --commit-dirty=true | tee "$log"
 url="$(grep -oE 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$log" | tail -1)"
 [[ -n "$url" ]] || { echo "deploy: no deployment URL in wrangler's output" >&2; exit 1; }

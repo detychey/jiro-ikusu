@@ -40,6 +40,9 @@ function previewVectors(): Plugin {
 export default defineConfig(({ mode }) => {
   const preview = mode === PREVIEW_MODE;
   return {
+    // Relative URLs, so that one build serves at the root, in tests and previews, and under
+    // jiro-ikusu.win/archive/, where the site moved after testnet-1 (docs/POSTMORTEM.md).
+    base: "./",
     // The wasm module, the vectors and the deployment records live outside web/, in the repository.
     server: { fs: { allow: [".."] } },
     define: { __GIT_SHA__: JSON.stringify(GIT_SHA) },
